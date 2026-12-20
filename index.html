@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RIDESHARE">
+<meta name="theme-color" content="#0b0d18">
+<title>rideshare — back seat</title>
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+
+<style>
+  :root{
+    --bg:#0b0d18;
+    --bg-2:#141830;
+    --ink:#f4f6ff;
+    --ink-dim:#aab2d5;
+    --line:rgba(255,255,255,.12);
+    --accent:#7c5cff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+    overscroll-behavior:none; -webkit-user-select:none; user-select:none;}
+  body{overflow:hidden;}
+  button{font:inherit; color:inherit; background:none; border:0; cursor:pointer;}
+
+  .screen{position:fixed; inset:0; display:none; flex-direction:column;}
+  .screen.active{display:flex;}
+
+  /* ── Screensaver ─────────────────────────────────────────────── */
+  #saver{align-items:center; justify-content:center; text-align:center;
+    background:
+      radial-gradient(1200px 800px at 15% 0%, rgba(124,92,255,.28), transparent 60%),
+      radial-gradient(900px 700px at 100% 100%, rgba(0,180,216,.18), transparent 60%),
+      var(--bg);}
+  #saver .wrap{max-width:900px; padding:0 6vw;}
+  #saver .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:clamp(11px,1.4vw,16px); color:var(--ink-dim);}
+  #saver h1{font-size:clamp(44px,8.5vw,104px); line-height:1.02; margin:.28em 0 .18em;
+    letter-spacing:-.02em; font-weight:700;}
+  #saver .why{font-size:clamp(20px,2.8vw,34px); color:var(--ink); opacity:.94; line-height:1.35;
+    max-width:26ch; margin:0 auto;}
+  #saver .stats{display:flex; gap:clamp(20px,4vw,64px); justify-content:center; margin-top:clamp(24px,4.5vh,56px);}
+  #saver .stat .n{font-size:clamp(30px,4.4vw,56px); font-weight:700; letter-spacing:-.02em;}
+  #saver .stat .l{font-size:clamp(11px,1.2vw,14px); letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim); margin-top:.3em;}
+  #saver .tap{margin-top:clamp(28px,6vh,72px); font-size:clamp(13px,1.5vw,17px); color:var(--ink-dim);}
+
+  /* ── Home ────────────────────────────────────────────────────── */
+  #home{background:linear-gradient(160deg,#10142a, #0b0d18);}
+  .topbar{display:flex; align-items:center; justify-content:space-between;
+    padding:max(18px, env(safe-area-inset-top)) 28px 12px;}
+  .brand{font-size:clamp(16px,1.8vw,22px); letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim); font-weight:600;}
+  .clock{font-variant-numeric:tabular-nums; font-size:clamp(16px,1.8vw,22px); color:var(--ink-dim);}
+  .tiles{flex:1; display:grid; grid-template-columns:repeat(3,1fr); gap:20px; padding:20px 28px 28px;}
+  .tile{position:relative; border-radius:26px; padding:clamp(20px,2.4vw,36px);
+    display:flex; flex-direction:column; justify-content:flex-end; text-align:left;
+    min-height:180px; overflow:hidden; border:1px solid var(--line);
+    transition:transform .12s ease; font-weight:600; font-size:clamp(22px,3vw,40px); letter-spacing:-.01em;}
+  .tile:active{transform:scale(.985);}
+  .tile .glow{position:absolute; inset:0; background:linear-gradient(135deg, var(--g1), var(--g2)); opacity:.9;}
+  .tile .label{position:relative; z-index:2;}
+  .tile .sub{position:relative; z-index:2; font-weight:400; font-size:clamp(12px,1.4vw,17px);
+    color:rgba(255,255,255,.78); margin-top:.35em; letter-spacing:0;}
+  .tile[data-kind="music"]{--g1:#4c2ea8; --g2:#1a1038;}
+  .tile[data-kind="tv"]{--g1:#0b5f8a; --g2:#082033;}
+  .tile[data-kind="map"]{--g1:#1f6f5c; --g2:#0c2320;}
+
+  /* ── Channel grid ────────────────────────────────────────────── */
+  .headrow{display:flex; align-items:center; gap:16px; padding:max(16px, env(safe-area-inset-top)) 24px 10px;}
+  .back{width:56px; height:56px; border-radius:18px; background:rgba(255,255,255,.08);
+    display:grid; place-items:center; font-size:26px; border:1px solid var(--line);}
+  .headrow h2{margin:0; font-size:clamp(24px,3vw,40px); letter-spacing:-.02em;}
+  .scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:8px 24px 40px;}
+  .categories{display:flex; gap:10px; padding:6px 24px 14px; flex-wrap:wrap;}
+  .chip{padding:12px 20px; border-radius:999px; border:1px solid var(--line);
+    background:rgba(255,255,255,.05); font-size:clamp(13px,1.4vw,17px); color:var(--ink-dim);}
+  .chip.on{background:var(--ink); color:#0b0d18; border-color:transparent; font-weight:600;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:16px;}
+  .card{position:relative; border-radius:22px; padding:18px; min-height:150px;
+    display:flex; flex-direction:column; justify-content:space-between; text-align:left;
+    border:1px solid var(--line); background:rgba(255,255,255,.04); overflow:hidden;
+    transition:transform .12s ease;}
+  .card:active{transform:scale(.98);}
+  .card .dot{width:46px; height:46px; border-radius:14px; display:grid; place-items:center;
+    font-weight:700; font-size:15px; letter-spacing:.02em; color:#08101f;}
+  .card .nm{font-size:clamp(17px,1.8vw,22px); font-weight:650; letter-spacing:-.01em; margin-top:14px;}
+  .card .nt{font-size:clamp(12px,1.2vw,14px); color:var(--ink-dim); margin-top:.25em;}
+  .card.playing{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset;}
+  .card.playing::after{content:"● LIVE"; position:absolute; top:14px; right:14px;
+    font-size:10px; letter-spacing:.2em; color:#ff6b6b;}
+
+  /* ── Now playing ─────────────────────────────────────────────── */
+  #player{background:#0b0d18;}
+  #player .stage{flex:1; display:flex; min-height:0;}
+  #player .art{flex:1.1; position:relative; overflow:hidden; display:grid; place-items:center;}
+  #player .art .halo{position:absolute; inset:0; opacity:.9;}
+  #player .art .glyph{position:relative; z-index:2; font-size:clamp(56px,10vw,140px); font-weight:800; letter-spacing:-.03em; color:rgba(255,255,255,.92);}
+  #player .video{width:100%; height:100%; background:#000; display:none; object-fit:contain;}
+  #player .meta{flex:1; display:flex; flex-direction:column; justify-content:center; padding:clamp(18px,3vw,54px); gap:14px; min-width:0;}
+  #player .now-label{font-size:12px; letter-spacing:.28em; text-transform:uppercase; color:var(--ink-dim);}
+  #player .ch-name{font-size:clamp(26px,3.6vw,52px); font-weight:750; letter-spacing:-.02em; line-height:1.05;}
+  #player .track{font-size:clamp(18px,2.2vw,30px); color:var(--ink); line-height:1.3; margin-top:6px;}
+  #player .sub{font-size:clamp(13px,1.5vw,18px); color:var(--ink-dim);}
+  #player .controls{display:flex; gap:14px; margin-top:clamp(12px,3vh,30px); flex-wrap:wrap;}
+  .btn{padding:18px 26px; border-radius:18px; border:1px solid var(--line);
+    background:rgba(255,255,255,.07); font-size:clamp(15px,1.6vw,20px); font-weight:600;}
+  .btn.primary{background:var(--ink); color:#0b0d18; border-color:transparent;}
+  .btn:active{transform:scale(.98);}
+  #player .state{font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim);}
+
+  /* ── Map ────────────────────────────────────────────────────── */
+  #map{background:#0b0d18;}
+  #map .mapwrap{flex:1; position:relative;}
+  #map iframe{width:100%; height:100%; border:0; filter:invert(.92) hue-rotate(180deg) saturate(.7) brightness(.92);}
+  #map .note{padding:14px 24px max(16px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:13px;}
+
+  @media (max-width:700px){
+    .tiles{grid-template-columns:1fr;}
+    #player .stage{flex-direction:column;}
+  }
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+
+<!-- 1 · SCREENSAVER -->
+<section id="saver" class="screen active" aria-label="Screensaver">
+  <div class="wrap">
+    <div class="eyebrow">Your driver</div>
+    <h1 id="saver-name">Devin</h1>
+    <p class="why" id="saver-why">Rideshare driver · 1,000 rides and counting</p>
+    <div class="stats">
+      <div class="stat"><div class="n" id="saver-rating">4.9★</div><div class="l">Rating</div></div>
+      <div class="stat"><div class="n" id="saver-rides">1,000</div><div class="l">Rides</div></div>
+      <div class="stat"><div class="n" id="saver-since">2019</div><div class="l">Driving since</div></div>
+    </div>
+    <div class="tap">Tap anywhere to start</div>
+  </div>
+</section>
+
+<!-- 2 · HOME -->
+<section id="home" class="screen" aria-label="Home">
+  <div class="topbar">
+    <div class="brand">rideshare</div>
+    <div class="clock" id="clock">—</div>
+  </div>
+  <div class="tiles">
+    <button class="tile" data-kind="music" data-go="music"><span class="glow"></span><span class="label">Music</span><span class="sub">Pick a station</span></button>
+    <button class="tile" data-kind="tv" data-go="tv"><span class="glow"></span><span class="label">Watch</span><span class="sub">Pick a channel</span></button>
+    <button class="tile" data-kind="map" data-go="map"><span class="glow"></span><span class="label">Map</span><span class="sub">Where we are</span></button>
+  </div>
+</section>
+
+<!-- 3 · CHANNEL GRID -->
+<section id="grid" class="screen" aria-label="Channels">
+  <div class="headrow">
+    <button class="back" id="grid-back" aria-label="Back">‹</button>
+    <h2 id="grid-title">Music</h2>
+  </div>
+  <div class="categories" id="chips"></div>
+  <div class="scroll"><div class="grid" id="cards"></div></div>
+</section>
+
+<!-- 4 · NOW PLAYING -->
+<section id="player" class="screen" aria-label="Now playing">
+  <div class="stage">
+    <div class="art" id="art">
+      <div class="halo" id="art-halo"></div>
+      <div class="glyph" id="art-glyph">GS</div>
+      <video class="video" id="video" playsinline referrerpolicy="no-referrer"></video>
+    </div>
+    <div class="meta">
+      <div class="now-label" id="pl-label">Now playing</div>
+      <div class="ch-name" id="pl-name">—</div>
+      <div class="track" id="pl-track">—</div>
+      <div class="sub" id="pl-sub"></div>
+      <div class="state" id="pl-state"></div>
+      <div class="controls">
+        <button class="btn primary" id="pl-change">Change channel</button>
+        <button class="btn" id="pl-done">Done</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · MAP -->
+<section id="map" class="screen" aria-label="Map">
+  <div class="headrow">
+    <button class="back" id="map-back" aria-label="Back">‹</button>
+    <h2>Where we are</h2>
+  </div>
+  <div class="mapwrap"><iframe id="map-frame" title="Map" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
+  <div class="note">Live position from this tablet. Not connected to the ride app.</div>
+</section>
+
+<audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
+
+<script src="channels.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ── Config (driver profile shown on the screensaver) ──────────────
+  var PROFILE = {
+    name: "Devin",
+    why: "Rideshare driver · 1,000 rides and counting",
+    rating: "4.9★",
+    rides: "1,000",
+    since: "2019"
+  };
+  var IDLE_MS = 90000;           // return to screensaver after this much inactivity
+
+  var $ = function(id){ return document.getElementById(id); };
+  var SCREENS = ["saver","home","grid","player","map"];
+  var state = { screen: "saver", kind: "music", channel: null, idleTimer: 0 };
+
+  function show(name){
+    state.screen = name;
+    SCREENS.forEach(function(s){ $(s).classList.toggle("active", s === name); });
+    if (name !== "player") stopAll();   // leaving the player silences the stream
+    if (name === "home") tickClock();
+    if (name === "map") loadMap();
+    armIdle();
+  }
+
+  // ── Screensaver content ───────────────────────────────────────────
+  $("saver-name").textContent = PROFILE.name;
+  $("saver-why").textContent  = PROFILE.why;
+  $("saver-rating").textContent = PROFILE.rating;
+  $("saver-rides").textContent  = PROFILE.rides;
+  $("saver-since").textContent  = PROFILE.since;
+
+  // ── Idle → screensaver ────────────────────────────────────────────
+  function armIdle(){
+    clearTimeout(state.idleTimer);
+    if (state.screen === "saver") return;         // already there
+    state.idleTimer = setTimeout(function(){
+      if (state.screen === "player") stopAll();
+      show("saver");
+    }, IDLE_MS);
+  }
+  ["pointerdown","keydown","touchstart","input"].forEach(function(ev){
+    document.addEventListener(ev, armIdle, {passive:true});
+  });
+
+  // ── Screensaver tap → home ────────────────────────────────────────
+  $("saver").addEventListener("click", function(){ show("home"); });
+
+  // ── Home tiles ────────────────────────────────────────────────────
+  document.querySelectorAll(".tile").forEach(function(t){
+    t.addEventListener("click", function(){
+      var go = t.getAttribute("data-go");
+      if (go === "map") { show("map"); return; }
+      state.kind = go;                       // "music" | "tv"
+      openGrid(go);
+    });
+  });
+
+  // ── Clock ─────────────────────────────────────────────────────────
+  function tickClock(){
+    var d = new Date();
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+    $("clock").textContent = h + ":" + String(m).padStart(2,"0") + " " + ap;
+  }
+  tickClock();
+  setInterval(function(){ if (state.screen === "home") tickClock(); }, 15000);
+
+  // ── Channel grid ─────────────────────────────────────────────────
+  var chipsEl = $("chips"), cardsEl = $("cards"), gridTitle = $("grid-title");
+  var currentList = [];
+
+  function openGrid(kind){
+    state.kind = kind;
+    gridTitle.textContent = kind === "music" ? "Music" : "Watch";
+    currentList = window.CHANNELS.filter(function(c){ return c.category === kind; });
+    buildChips(currentList);
+    renderCards(currentList);
+    show("grid");
+  }
+
+  function buildChips(list){
+    chipsEl.innerHTML = "";
+    var cats = [];
+    list.forEach(function(c){ if (c.tag && cats.indexOf(c.tag) === -1) cats.push(c.tag); });
+    if (!cats.length) return;
+    ["All"].concat(cats).forEach(function(tag){
+      var b = document.createElement("button");
+      b.className = "chip" + (tag === "All" ? " on" : "");
+      b.textContent = tag;
+      b.addEventListener("click", function(){
+        Array.prototype.forEach.call(chipsEl.children, function(x){ x.classList.remove("on"); });
+        b.classList.add("on");
+        renderCards(tag === "All" ? list : list.filter(function(c){ return c.tag === tag; }));
+      });
+      chipsEl.appendChild(b);
+    });
+  }
+
+  function renderCards(list){
+    cardsEl.innerHTML = "";
+    list.forEach(function(c){
+      var b = document.createElement("button");
+      b.className = "card" + (state.channel && state.channel.id === c.id ? " playing" : "");
+      b.style.setProperty("--accent", c.accent || "#7c5cff");
+      b.innerHTML =
+        '<span class="dot" style="background:' + (c.accent || "#7c5cff") + '">' + (c.short || "") + '</span>' +
+        '<span><span class="nm">' + esc(c.name) + '</span><span class="nt">' + esc(c.note || "") + '</span></span>';
+      b.addEventListener("click", function(){ playChannel(c); });
+      cardsEl.appendChild(b);
+    });
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]; }); }
+
+  $("grid-back").addEventListener("click", function(){ show("home"); });
+
+  // ── Player ───────────────────────────────────────────────────────
+  var audio = $("audio"), video = $("video");
+  var metaTimer = null, hls = null;
+  // Some streams (SomaFM) 403 any request that carries a Referer. Send none.
+  audio.referrerPolicy = "no-referrer";
+  video.referrerPolicy = "no-referrer";
+
+  function killHls(){
+    if (hls){ try { hls.destroy(); } catch(e){} hls = null; }
+  }
+
+  // Short videos (15s–2min cards, per the JourneyTV format) roll on to the next channel.
+  video.addEventListener("ended", function(){
+    if (!state.channel || !state.channel.video) return;
+    var list = window.CHANNELS.filter(function(c){ return c.category === state.channel.category; });
+    var i = -1;
+    for (var k = 0; k < list.length; k++) if (list[k].id === state.channel.id) { i = k; break; }
+    if (i >= 0) playChannel(list[(i + 1) % list.length]);
+  });
+
+  // Media element events are wired once here rather than per channel switch.
+  video.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
+  video.addEventListener("waiting",  function(){ $("pl-state").textContent = "Buffering…"; });
+  video.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
+  audio.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
+  audio.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
+
+  function playChannel(c){
+    state.channel = c;
+    // reset both media elements
+    audio.pause(); audio.removeAttribute("src"); audio.load();
+    video.pause(); video.removeAttribute("src"); video.load();
+    $("art-halo").style.background = "linear-gradient(135deg," + (c.accent||"#7c5cff") + ", #0b0d18)";
+    $("art-glyph").textContent = c.short || "♪";
+    $("pl-name").textContent = c.name;
+    $("pl-track").textContent = c.note || "";
+    $("pl-sub").textContent = "";
+    $("pl-label").textContent = c.video ? "Now watching" : "Now playing";
+    $("pl-state").textContent = "Connecting…";
+
+    if (c.video){
+      $("art-glyph").style.display = "none";
+      video.style.display = "block";
+      if (/\.m3u8(\?|$)/i.test(c.url) && window.Hls && window.Hls.isSupported()){
+        // hls.js where Media Source is available (Chrome, Edge, Firefox, desktop Safari)
+        hls = new window.Hls({lowLatencyMode:false});
+        hls.loadSource(c.url);
+        hls.attachMedia(video);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, function(){
+          video.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
+        });
+        hls.on(window.Hls.Events.ERROR, function(_, d){
+          if (d && d.fatal) $("pl-state").textContent = "Channel unavailable";
+        });
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")){
+        video.src = c.url;                       // iPad Safari: native HLS
+        video.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
+      } else {
+        video.src = c.url;
+        video.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
+      }
+    } else {
+      video.style.display = "none";
+      $("art-glyph").style.display = "block";
+      audio.src = c.url;
+      audio.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
+      startMeta(c);
+    }
+    show("player");
+  }
+
+  $("pl-change").addEventListener("click", function(){
+    stopAll();
+    openGrid(state.kind);
+  });
+  $("pl-done").addEventListener("click", function(){ stopAll(); show("home"); });
+
+  function stopAll(){
+    clearInterval(metaTimer); metaTimer = null;
+    killHls();
+    try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch(e){}
+    try { video.pause(); video.removeAttribute("src"); video.load(); } catch(e){}
+    state.channel = null;
+  }
+
+  // ── Now-playing metadata ─────────────────────────────────────────
+  // Only sources with CORS-enabled JSON endpoints are wired up:
+  //   SomaFM  https://somafm.com/songs/<id>.json
+  //   KEXP    https://api.kexp.org/v2/plays/?format=json&limit=1
+  function startMeta(c){
+    clearInterval(metaTimer); metaTimer = null;
+    var m = c.meta;
+    if (!m) return;
+    var url = null;
+    if (m.type === "somafm") url = "https://somafm.com/songs/" + encodeURIComponent(m.id) + ".json";
+    if (m.type === "kexp")   url = "https://api.kexp.org/v2/plays/?format=json&limit=1";
+    if (!url) return;
+
+    function pull(){
+      fetch(url, {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(d){
+        if (state.channel !== c) return;      // channel changed since request
+        if (m.type === "somafm"){
+          var s = d && d.songs && d.songs[0];
+          if (s) $("pl-track").textContent = (s.artist ? s.artist + " — " : "") + (s.title || "");
+        } else if (m.type === "kexp"){
+          var p = d && d.results && d.results[0];
+          if (p) $("pl-track").textContent = ((p.artist || "") + " — " + (p.track || "")).replace(/^ — | — $/g,"");
+        }
+      }).catch(function(){ /* leave note in place */ });
+    }
+    pull();
+    metaTimer = setInterval(pull, 20000);
+  }
+
+  // ── Map ──────────────────────────────────────────────────────────
+  var mapLoaded = false;
+  function loadMap(){
+    if (mapLoaded) { recenter(); return; }
+    var frame = $("map-frame");
+    frame.src = "https://www.openstreetmap.org/export/embed.html?bbox=-122.55%2C37.85%2C-122.35%2C37.95&layer=mapnik&marker=37.9,-122.45";
+    mapLoaded = true;
+    if (navigator.geolocation){
+      navigator.geolocation.getCurrentPosition(function(pos){
+        var la = pos.coords.latitude.toFixed(5), lo = pos.coords.longitude.toFixed(5);
+        var d = 0.03;
+        frame.src = "https://www.openstreetmap.org/export/embed.html?bbox=" +
+          (parseFloat(lo)-d) + "%2C" + (parseFloat(la)-d) + "%2C" +
+          (parseFloat(lo)+d) + "%2C" + (parseFloat(la)+d) +
+          "&layer=mapnik&marker=" + la + "," + lo;
+      }, function(){ /* keep fallback map */ }, {enableHighAccuracy:true, timeout:8000});
+    }
+  }
+  function recenter(){ /* no-op fallback: reload frame */ }
+  $("map-back").addEventListener("click", function(){ show("home"); });
+
+  // ── Wake lock (keep the tablet awake while playing) ──────────────
+  var wakeLock = null;
+  function requestWakeLock(){
+    if (!("wakeLock" in navigator)) return;
+    navigator.wakeLock.request("screen").then(function(l){ wakeLock = l; }).catch(function(){});
+  }
+  requestWakeLock();
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "visible") requestWakeLock();
+    else armIdle();
+  });
+
+  // ── Startup ──────────────────────────────────────────────────────
+  show("saver");
+})();
+</script>
+</body>
+</html>

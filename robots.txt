@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /
+
+# Demo-only for now. Flip to Allow and add a sitemap when the public launch page ships.
