@@ -31,6 +31,28 @@ Music, Watch, and (later) News all use the same engine: a list of stream URLs.
 - Idle for 90s returns to the screensaver (`IDLE_MS` in `index.html`).
 - Screensaver profile text is the `PROFILE` object at the top of the script.
 
+## 10-tap reset
+
+Tap the screen **10 times within 3 seconds** (any screen) to reset the session:
+
+1. The trip tracker restarts from zero (timer, miles, trail).
+2. The default music station (`DEFAULT_CHANNEL` in `index.html`, currently `rp-main`)
+   is set playing.
+3. The screen goes to `RESET_SCREEN` (currently `saver`; change to `"home"` to land on
+   the tiles instead).
+
+Constants at the top of the script: `DEFAULT_CHANNEL`, `RESET_SCREEN`, `RESET_TAPS`,
+`RESET_WINDOW`.
+
+Music keeps playing when you leave the player screen (car-stereo behaviour). Video
+channels stop when you navigate away.
+
+## Trip tracker
+
+GPS only — no destination, no ETA. Shows time on trip, miles, live MPH, and a trail
+canvas that auto-fits. `trip` state lives in `index.html`; `startTrip`/`stopTrip`
+watch `navigator.geolocation`. The 10-tap reset wipes it.
+
 ## Later
 
 - App Store: a separate native project; a web wrapper would be rejected (App Store 4.2).

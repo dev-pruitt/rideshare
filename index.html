@@ -253,6 +253,12 @@
   };
   var IDLE_MS = 90000;           // return to screensaver after this much inactivity
 
+  // Default music station for the reset gesture (10 taps). Must match a channel id
+  // in channels.js. The reset re-opens this station and returns to the reset screen.
+  var DEFAULT_CHANNEL = "rp-main";
+  var RESET_SCREEN = "saver";     // where the 10-tap reset lands ("saver" | "home")
+  var RESET_TAPS = 10, RESET_WINDOW = 3000;   // 10 taps within 3 seconds
+
   var $ = function(id){ return document.getElementById(id); };
   var SCREENS = ["saver","home","grid","player","map"];
   var state = { screen: "saver", kind: "music", channel: null, idleTimer: 0 };
@@ -260,7 +266,8 @@
   function show(name){
     state.screen = name;
     SCREENS.forEach(function(s){ $(s).classList.toggle("active", s === name); });
-    if (name !== "player") stopAll();   // leaving the player silences the stream
+    // Music is the car stereo: it keeps playing across screens. Video stops when you leave.
+    if (name !== "player" && state.channel && state.channel.video) stopAll();
     if (name === "home") tickClock();
     if (name === "map") startTrip(); else stopTrip();
     armIdle();
@@ -278,8 +285,7 @@
     clearTimeout(state.idleTimer);
     if (state.screen === "saver") return;         // already there
     state.idleTimer = setTimeout(function(){
-      if (state.screen === "player") stopAll();
-      show("saver");
+      show("saver");                          // music keeps playing; video stops in show()
     }, IDLE_MS);
   }
   ["pointerdown","keydown","touchstart","input"].forEach(function(ev){
@@ -288,6 +294,51 @@
 
   // ── Screensaver tap → home ────────────────────────────────────────
   $("saver").addEventListener("click", function(){ show("home"); });
+
+  // ── 10-tap reset ──────────────────────────────────────────────────
+  // Ten taps inside RESET_WINDOW seconds wipes the session: the trip tracker
+  // restarts from zero, the default music station is set, and the screen goes
+  // back to RESET_SCREEN. Works from any screen.
+  var taps = [];
+  document.addEventListener("pointerdown", function(){
+    var now = Date.now();
+    taps.push(now);
+    taps = taps.filter(function(t){ return now - t <= RESET_WINDOW; });
+    if (taps.length >= RESET_TAPS){
+      taps = [];
+      resetAll();
+    }
+  }, {passive:true});
+
+  function resetAll(){
+    swallowUntil = Date.now() + 600;   // drop the click the 10th tap will fire
+    // 1 · stop whatever is playing and wipe the trip
+    stopAll();
+    stopTrip();
+    trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0 };
+    $("trip-elapsed").textContent = "0:00";
+    $("trip-dist").textContent = "0.0";
+    $("trip-speed").textContent = "—";
+    $("trip-note").textContent = "Waiting for GPS…";
+    show(RESET_SCREEN);            // leave the player/screen first — show() stops audio
+    drawTrail();
+
+    // 2 · set the default music station (play it without jumping to the player)
+    var def = null;
+    for (var i = 0; i < window.CHANNELS.length; i++){
+      if (window.CHANNELS[i].id === DEFAULT_CHANNEL){ def = window.CHANNELS[i]; break; }
+    }
+    if (def) playChannel(def, { silent: true });
+  }
+
+  // While a tap burst is in progress, or just after a reset, swallow the click
+  // so the burst doesn't also navigate (screensaver → home, a tile → grid, etc.).
+  var swallowUntil = 0;
+  document.addEventListener("click", function(e){
+    if (taps.length >= 3 || Date.now() < swallowUntil){
+      e.stopPropagation(); e.preventDefault();
+    }
+  }, true);
 
   // ── Home tiles ────────────────────────────────────────────────────
   document.querySelectorAll(".tile").forEach(function(t){
@@ -385,7 +436,8 @@
   audio.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
   audio.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
 
-  function playChannel(c){
+  function playChannel(c, opts){
+    opts = opts || {};
     state.channel = c;
     // reset both media elements
     audio.pause(); audio.removeAttribute("src"); audio.load();
@@ -426,6 +478,7 @@
       audio.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
       startMeta(c);
     }
+    if (opts.silent) return;      // set the station without leaving the current screen
     show("player");
   }
 
