@@ -113,11 +113,28 @@
   .btn:active{transform:scale(.98);}
   #player .state{font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim);}
 
-  /* ── Map ────────────────────────────────────────────────────── */
-  #map{background:#0b0d18;}
-  #map .mapwrap{flex:1; position:relative;}
-  #map iframe{width:100%; height:100%; border:0; filter:invert(.92) hue-rotate(180deg) saturate(.7) brightness(.92);}
-  #map .note{padding:14px 24px max(16px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:13px;}
+  /* ── Trip tracker (seatback style) ──────────────────────────── */
+  #map{background:linear-gradient(160deg,#0f1428,#0b0d18);}
+  #map .live{display:inline-flex; align-items:center; gap:8px; margin-left:auto;
+    font-size:12px; letter-spacing:.22em; color:#ff6b6b;}
+  #map .live i{width:9px; height:9px; border-radius:50%; background:#ff5a5a;
+    box-shadow:0 0 0 0 rgba(255,90,90,.7); animation:pulse 1.8s infinite;}
+  @keyframes pulse{ 70%{box-shadow:0 0 0 12px rgba(255,90,90,0);} 100%{box-shadow:0 0 0 0 rgba(255,90,90,0);} }
+  #map .tripwrap{flex:1; display:flex; min-height:0; gap:clamp(14px,2vw,30px);
+    padding:6px 24px 10px;}
+  #map .side{width:clamp(220px,25vw,330px); display:flex; flex-direction:column;
+    justify-content:center; gap:clamp(14px,2.6vh,30px);}
+  #map .kpi-n{font-size:clamp(52px,8vw,112px); font-weight:750; letter-spacing:-.03em;
+    line-height:.95; font-variant-numeric:tabular-nums;}
+  #map .kpi-l{font-size:clamp(11px,1.1vw,14px); letter-spacing:.22em; text-transform:uppercase;
+    color:var(--ink-dim); margin-top:.4em;}
+  #map .kpi-row{display:flex; gap:clamp(18px,2.4vw,40px);}
+  #map .kpi.small .kpi-n{font-size:clamp(28px,3.6vw,54px);}
+  #map .trip-note{font-size:13px; color:var(--ink-dim); min-height:1.2em;}
+  #map .trailwrap{flex:1; min-width:0; border-radius:26px; border:1px solid var(--line);
+    background:rgba(255,255,255,.03); overflow:hidden; position:relative;}
+  #map canvas{width:100%; height:100%; display:block;}
+  #map .note{padding:10px 24px max(14px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:12px;}
 
   @media (max-width:700px){
     .tiles{grid-template-columns:1fr;}
@@ -152,7 +169,7 @@
   <div class="tiles">
     <button class="tile" data-kind="music" data-go="music"><span class="glow"></span><span class="label">Music</span><span class="sub">Pick a station</span></button>
     <button class="tile" data-kind="tv" data-go="tv"><span class="glow"></span><span class="label">Watch</span><span class="sub">Pick a channel</span></button>
-    <button class="tile" data-kind="map" data-go="map"><span class="glow"></span><span class="label">Map</span><span class="sub">Where we are</span></button>
+    <button class="tile" data-kind="map" data-go="map"><span class="glow"></span><span class="label">Ride</span><span class="sub">Trip progress</span></button>
   </div>
 </section>
 
@@ -188,14 +205,34 @@
   </div>
 </section>
 
-<!-- 5 · MAP -->
-<section id="map" class="screen" aria-label="Map">
+<!-- 5 · TRIP TRACKER (Delta-style, no street map) -->
+<section id="map" class="screen" aria-label="Trip tracker">
   <div class="headrow">
     <button class="back" id="map-back" aria-label="Back">‹</button>
-    <h2>Where we are</h2>
+    <h2>The ride</h2>
+    <span class="live"><i></i>LIVE</span>
   </div>
-  <div class="mapwrap"><iframe id="map-frame" title="Map" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
-  <div class="note">Live position from this tablet. Not connected to the ride app.</div>
+  <div class="tripwrap">
+    <div class="side">
+      <div class="kpi">
+        <div class="kpi-n" id="trip-elapsed">0:00</div>
+        <div class="kpi-l">Time on trip</div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi small">
+          <div class="kpi-n" id="trip-dist">0.0</div>
+          <div class="kpi-l">Miles</div>
+        </div>
+        <div class="kpi small">
+          <div class="kpi-n" id="trip-speed">—</div>
+          <div class="kpi-l">MPH</div>
+        </div>
+      </div>
+      <div class="trip-note" id="trip-note">Waiting for GPS…</div>
+    </div>
+    <div class="trailwrap"><canvas id="trail"></canvas></div>
+  </div>
+  <div class="note">Your position from this tablet. Not connected to the ride app.</div>
 </section>
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
@@ -225,7 +262,7 @@
     SCREENS.forEach(function(s){ $(s).classList.toggle("active", s === name); });
     if (name !== "player") stopAll();   // leaving the player silences the stream
     if (name === "home") tickClock();
-    if (name === "map") loadMap();
+    if (name === "map") startTrip(); else stopTrip();
     armIdle();
   }
 
@@ -435,26 +472,140 @@
     metaTimer = setInterval(pull, 20000);
   }
 
-  // ── Map ──────────────────────────────────────────────────────────
-  var mapLoaded = false;
-  function loadMap(){
-    if (mapLoaded) { recenter(); return; }
-    var frame = $("map-frame");
-    frame.src = "https://www.openstreetmap.org/export/embed.html?bbox=-122.55%2C37.85%2C-122.35%2C37.95&layer=mapnik&marker=37.9,-122.45";
-    mapLoaded = true;
-    if (navigator.geolocation){
-      navigator.geolocation.getCurrentPosition(function(pos){
-        var la = pos.coords.latitude.toFixed(5), lo = pos.coords.longitude.toFixed(5);
-        var d = 0.03;
-        frame.src = "https://www.openstreetmap.org/export/embed.html?bbox=" +
-          (parseFloat(lo)-d) + "%2C" + (parseFloat(la)-d) + "%2C" +
-          (parseFloat(lo)+d) + "%2C" + (parseFloat(la)+d) +
-          "&layer=mapnik&marker=" + la + "," + lo;
-      }, function(){ /* keep fallback map */ }, {enableHighAccuracy:true, timeout:8000});
-    }
+  // ── Trip tracker (seatback progress view, no street map) ─────────
+  // GPS only: no destination, no ETA. Shows time on trip, miles travelled,
+  // current speed, and the trail drawn as a single glowing line.
+  var trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0 };
+
+  function haversineMiles(a, b){
+    var R = 3958.8;
+    var dLat = (b.lat - a.lat) * Math.PI / 180;
+    var dLon = (b.lon - a.lon) * Math.PI / 180;
+    var la1 = a.lat * Math.PI / 180, la2 = b.lat * Math.PI / 180;
+    var h = Math.sin(dLat/2)*Math.sin(dLat/2) +
+            Math.cos(la1)*Math.cos(la2)*Math.sin(dLon/2)*Math.sin(dLon/2);
+    return 2 * R * Math.asin(Math.sqrt(h));
   }
-  function recenter(){ /* no-op fallback: reload frame */ }
-  $("map-back").addEventListener("click", function(){ show("home"); });
+
+  function fmtElapsed(s){
+    var m = Math.floor(s / 60), sec = Math.floor(s % 60);
+    return m + ":" + String(sec).padStart(2, "0");
+  }
+
+  function drawTrail(){
+    var cv = $("trail"); if (!cv) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){
+      cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+    }
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+
+    var pts = trip.trail;
+    if (!pts.length) return;
+
+    // Fit trail into the canvas with padding.
+    var pad = 36;
+    var lats = pts.map(function(p){ return p.lat; }), lons = pts.map(function(p){ return p.lon; });
+    var minLa = Math.min.apply(null,lats), maxLa = Math.max.apply(null,lats);
+    var minLo = Math.min.apply(null,lons), maxLo = Math.max.apply(null,lons);
+    // Guard against a zero-span (first fix) and keep aspect roughly square.
+    var spanLa = Math.max(maxLa - minLa, 0.0002);
+    var spanLo = Math.max(maxLo - minLo, 0.0002);
+    var scale = Math.min((w - pad*2) / spanLo, (h - pad*2) / spanLa) * 0.92;
+    var ox = (w - spanLo*scale) / 2, oy = (h - spanLa*scale) / 2;
+    function px(p){
+      return [ ox + (p.lon - minLo) * scale,
+               h - (oy + (p.lat - minLa) * scale) ];
+    }
+
+    // Single point: nothing to fit — sit it in the middle of the canvas.
+    if (pts.length === 1){
+      var mid = [w/2, h/2];
+      ctx.fillStyle = "rgba(124,92,255,.25)";
+      ctx.beginPath(); ctx.arc(mid[0], mid[1], 22, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(mid[0], mid[1], 7, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = "#7c5cff"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(mid[0], mid[1], 12, 0, Math.PI*2); ctx.stroke();
+      return;
+    }
+
+    // Faint grid so the empty state still reads as a display, not a blank.
+    ctx.strokeStyle = "rgba(255,255,255,.05)"; ctx.lineWidth = 1;
+    for (var gx = 0; gx < w; gx += 48){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,h); ctx.stroke(); }
+    for (var gy = 0; gy < h; gy += 48){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(w,gy); ctx.stroke(); }
+
+    // The trail: thick glowing line, rounded joins.
+    if (pts.length > 1){
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(124,92,255,.28)"; ctx.lineWidth = 16;
+      ctx.beginPath(); pts.forEach(function(p,i){ var q = px(p); i ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1]); }); ctx.stroke();
+      ctx.strokeStyle = "#7c5cff"; ctx.lineWidth = 5;
+      ctx.beginPath(); pts.forEach(function(p,i){ var q = px(p); i ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1]); }); ctx.stroke();
+    }
+
+    // Current position: pulsing dot.
+    var c = px(pts[pts.length-1]);
+    ctx.fillStyle = "rgba(124,92,255,.25)";
+    ctx.beginPath(); ctx.arc(c[0], c[1], 22, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(c[0], c[1], 7, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "#7c5cff"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(c[0], c[1], 12, 0, Math.PI*2); ctx.stroke();
+  }
+
+  function onPosition(pos){
+    var lat = pos.coords.latitude, lon = pos.coords.longitude;
+    var now = Date.now();
+    if (!trip.t0) trip.t0 = now;
+    var p = { lat: lat, lon: lon, t: now };
+    var prev = trip.last;
+    if (prev){
+      var d = haversineMiles(prev, p);
+      // Ignore GPS jitter (< ~25 ft jumps) so the trail stays clean.
+      if (d > 0.005){ trip.miles += d; trip.trail.push(p); trip.last = p; }
+    } else {
+      trip.trail.push(p); trip.last = p;
+    }
+    // Speed from the GPS fix if available, else from distance/time.
+    if (pos.coords.speed != null && !isNaN(pos.coords.speed)){
+      trip.speed = Math.max(0, pos.coords.speed * 2.23694);
+    }
+    $("trip-speed").textContent = Math.round(trip.speed);
+    $("trip-dist").textContent = trip.miles.toFixed(1);
+    $("trip-note").textContent = "";
+    drawTrail();
+  }
+
+  function startTrip(){
+    if (trip.watch) return;                    // already tracking
+    $("trip-note").textContent = "Waiting for GPS…";
+    if (!navigator.geolocation){ $("trip-note").textContent = "No GPS on this device"; return; }
+    trip.watch = navigator.geolocation.watchPosition(onPosition, function(err){
+      $("trip-note").textContent = err && err.code === 1
+        ? "Location permission needed (Settings → Safari)"
+        : "GPS signal unavailable";
+    }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
+
+    clearInterval(trip.timer);
+    trip.timer = setInterval(function(){
+      if (trip.t0){
+        $("trip-elapsed").textContent = fmtElapsed((Date.now() - trip.t0) / 1000);
+      }
+    }, 1000);
+    window.addEventListener("resize", drawTrail);
+  }
+
+  function stopTrip(){
+    if (trip.watch){ navigator.geolocation.clearWatch(trip.watch); trip.watch = null; }
+    clearInterval(trip.timer); trip.timer = 0;
+  }
+
+  $("map-back").addEventListener("click", function(){ stopTrip(); show("home"); });
 
   // ── Wake lock (keep the tablet awake while playing) ──────────────
   var wakeLock = null;
