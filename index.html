@@ -668,7 +668,17 @@
 
   // ── Bottom nav bar taps ──────────────────────────────────────────
   document.querySelectorAll(".navbtn").forEach(function(b){
-    b.addEventListener("click", function(){ show(navTarget(b.getAttribute("data-nav"))); });
+    b.addEventListener("click", function(){
+      var dest = b.getAttribute("data-nav");
+      // Music/Watch don't have their own screen — they open the channel grid
+      // (or jump back to the player if that category is already playing).
+      if (dest === "music" || dest === "tv"){
+        if (navTarget(dest) === "player"){ show("player"); }
+        else { openGrid(dest); }
+        return;
+      }
+      show(navTarget(dest));
+    });
   });
 
   // ── Home tiles ────────────────────────────────────────────────────
