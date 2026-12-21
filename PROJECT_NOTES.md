@@ -1,0 +1,91 @@
+# Project notes — rideshare.t64.org
+
+Context for anyone (human or agent) picking this project up. Read this before changing anything.
+
+## What this is
+
+A back-seat screen for a single-driver rideshare car (Devin's). One iPad, Safari,
+installed to the Home Screen as a PWA. The rider picks a music channel or a video
+channel; the driver never has to DJ. When idle, a screensaver shows the driver's
+story. A trip tracker shows miles/minutes/speed, and the map suggests nearby
+places the rider can scan to their phone.
+
+Product thesis: the incumbents (RidePlay, Enroute View, Vugo, Firefly, Uber
+JourneyTV, Play Octopus) are all ad networks that happen to own a screen. Nobody
+sells the *passenger* a better 20 minutes. This app is the inversion — experience
+first, no ads, no third-party hardware, no 100-rides/month obligation.
+
+## Architecture (deliberate constraints)
+
+- **Static site only** — no backend. `index.html` + `channels.js` + assets.
+  Everything (music, TV, map, places, QR) works client-side.
+- **One channel engine.** Music and Watch are the same code path: a channel is
+  a row in `channels.js` with `category: "music" | "tv"`. Adding a channel is a
+  data edit, not a code change. A future News tab is the same engine again.
+- **Audio is the car stereo.** The iPad pairs to the car via Bluetooth; the
+  rider's channel choice plays through it. Music keeps playing when the rider
+  navigates away from the player screen (car-stereo behaviour). Video stops
+  when they leave.
+- **No login, no accounts, no search.** Passengers pick a channel, not a song.
+  This is intentional: no Spotify/Apple Music/Pandora integration is possible
+  without subscriptions/APIs; internet-radio streams were the durable answer.
+
+## Non-obvious technical facts (learned the hard way)
+
+1. **`referrerpolicy="no-referrer"` on media elements + `<meta name="referrer">`
+   at page level are load-bearing.** SomaFM returns 403 to any request carrying
+   a Referer header. Do not remove these.
+2. **iPad Safari plays HLS natively; Chrome/Firefox need hls.js.** The player
+   tries hls.js first (when MSE is available), then falls back to native HLS.
+   Both paths are in `playChannel`. hls.js loads from jsdelivr CDN.
+3. **Safari autoplay requires a user gesture.** The channel tap IS the gesture.
+   Nothing may auto-resume after a page reload without a tap — don't fight this.
+4. **Overpass (POI data) has CORS-hostile main endpoint.** The app tries
+   `maps.mail.ru/osm/tools/overpass` first, then `overpass.osm.ch`. If both
+   fail the sidebar shows "Places unavailable" and the rest of the app works.
+5. **MapKit/GMaps APIs need keys; Leaflet + CARTO Voyager tiles do not.**
+   Attribution is in the tile layer config — keep it.
+6. **QR hand-off** uses a plain `google.com/maps/search` URL with name +
+   coordinates. On Android it opens Google Maps; on iPhone it offers Google
+   Maps (if installed) or Apple Maps. No API key, no redirect service.
+7. **Video "ended" auto-advances** to the next channel in the same category
+   (lean-back playlist behaviour, borrowed from JourneyTV's card format).
+
+## Deployment (verified working)
+
+- GitHub repo: `dev-pruitt/rideshare`, branch `main`, Pages from repo root.
+- Custom domain: `www.rideshare.t64.org` (set in repo Pages settings, CNAME file present).
+- DNS (Cloudflare zone `t64.org`):
+  - `www.rideshare` CNAME `dev-pruitt.github.io`, **DNS-only** (proxied=false) — mirrors `www.stagelight`.
+  - `rideshare` (apex) CNAME `dev-pruitt.github.io`, **proxied** — mirrors `stagelight` apex; Cloudflare terminates TLS and 301s to www.
+- If rebuilding a repo from scratch: create Pages first, then DNS, then wait
+  for GitHub's cert (`pages API: https_certificate.state`). Cert issuance can
+  take 30–60+ min after DNS propagates. Do not panic-flip DNS while waiting.
+
+## The 10-tap reset
+
+10 taps within 3 seconds, from any screen, resets the session: trip tracker
+wipes, default music station (`DEFAULT_CHANNEL`) starts playing, screen
+returns to `RESET_SCREEN`. Constants live at the top of the inline script in
+`index.html`. During a tap burst, clicks are swallowed so the burst can't
+navigate; a 600 ms swallow window covers the 10th tap's click.
+
+## Known trade-offs (accepted, revisit later)
+
+- Apple Music/Pandora/LiveOne integration: impossible without deals/subscriptions.
+- Stream URLs can rot (esp. the "free TV" HLS links). `channels.js` is the
+  single place to fix them; there is no uptime monitor.
+- Streaming radio ≈ 50–100 MB/hour over cellular.
+- robots.txt is `Disallow: /` while the project is a demo. Flip + sitemap +
+  GSC only when the public launch page ships (per the Stagelight playbook).
+- App Store: a web-wrapper app would be rejected (Guideline 4.2). The native
+  app is a separate future project (SwiftUI), not a repackaging of this.
+
+## Roadmap
+
+- [ ] Verify HTTPS end-to-end once GitHub issues the cert, then enable `https_enforced`.
+- [ ] Test on the actual iPad: Home Screen install, Bluetooth pairing, GPS.
+- [ ] Prune the 41-channel music lineup if it feels overwhelming in practice.
+- [ ] News tab (same channel engine, `category: "news"`).
+- [ ] Public landing page + sitemap + GSC at launch.
+- [ ] Native iOS app (separate project, needs Apple Developer Program $99/yr).
