@@ -83,7 +83,7 @@ navigate; a 600 ms swallow window covers the 10th tap's click.
 
 ## Roadmap
 
-- [ ] Verify HTTPS end-to-end once GitHub issues the cert, then enable `https_enforced`.
+- [x] Verified HTTPS end-to-end: cert approved, https_enforced on, http+apex 301 to https://www.
 - [ ] Test on the actual iPad: Home Screen install, Bluetooth pairing, GPS.
 - [ ] Prune the 41-channel music lineup if it feels overwhelming in practice.
 - [ ] News tab (same channel engine, `category: "news"`).
