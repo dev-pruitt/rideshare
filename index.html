@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RIDESHARE">
-<meta name="theme-color" content="#0b0d18">
-<title>rideshare — back seat</title>
+<meta name="theme-color" content="#000000">
+<title>Uber Back Seat — Driver Entertainment</title>
 
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -17,12 +17,13 @@
 
 <style>
   :root{
-    --bg:#0b0d18;
-    --bg-2:#141830;
-    --ink:#f4f6ff;
-    --ink-dim:#aab2d5;
-    --line:rgba(255,255,255,.12);
+    --bg:#000000;
+    --bg-2:#0d0d0d;
+    --ink:#ffffff;
+    --ink-dim:#a0a0a0;
+    --line:rgba(255,255,255,.14);
     --accent:#7c5cff;
+    --uber-green:#06c167;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%; margin:0; background:var(--bg); color:var(--ink);
@@ -52,7 +53,7 @@
   #saver .tap{margin-top:clamp(28px,6vh,72px); font-size:clamp(13px,1.5vw,17px); color:var(--ink-dim);}
 
   /* ── Home ────────────────────────────────────────────────────── */
-  #home{background:linear-gradient(160deg,#10142a, #0b0d18);}
+  #home{background:linear-gradient(160deg,#10142a, #000000);}
   .topbar{display:flex; align-items:center; justify-content:space-between;
     padding:max(18px, env(safe-area-inset-top)) 28px 12px;}
   .brand{font-size:clamp(16px,1.8vw,22px); letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim); font-weight:600;}
@@ -80,7 +81,7 @@
   .categories{display:flex; gap:10px; padding:6px 24px 14px; flex-wrap:wrap;}
   .chip{padding:12px 20px; border-radius:999px; border:1px solid var(--line);
     background:rgba(255,255,255,.05); font-size:clamp(13px,1.4vw,17px); color:var(--ink-dim);}
-  .chip.on{background:var(--ink); color:#0b0d18; border-color:transparent; font-weight:600;}
+  .chip.on{background:var(--ink); color:#000000; border-color:transparent; font-weight:600;}
   .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px;}
   .card{position:relative; display:flex; align-items:center; gap:16px; text-align:left;
     padding:16px 18px; border-radius:20px; border:1px solid var(--line);
@@ -100,7 +101,7 @@
     font-size:10px; letter-spacing:.2em; color:#ff6b6b;}
 
   /* ── Now playing ─────────────────────────────────────────────── */
-  #player{background:#0b0d18;}
+  #player{background:#000000;}
   #player .stage{flex:1; display:flex; min-height:0;}
   #player .art{flex:1.1; position:relative; overflow:hidden; display:grid; place-items:center;}
   #player .art .halo{position:absolute; inset:0; opacity:.9;}
@@ -114,12 +115,12 @@
   #player .controls{display:flex; gap:14px; margin-top:clamp(12px,3vh,30px); flex-wrap:wrap;}
   .btn{padding:18px 26px; border-radius:18px; border:1px solid var(--line);
     background:rgba(255,255,255,.07); font-size:clamp(15px,1.6vw,20px); font-weight:600;}
-  .btn.primary{background:var(--ink); color:#0b0d18; border-color:transparent;}
+  .btn.primary{background:var(--ink); color:#000000; border-color:transparent;}
   .btn:active{transform:scale(.98);}
   #player .state{font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim);}
 
   /* ── Map: street map + places + trip KPIs ────────────────────── */
-  #map{background:#0b0d18;}
+  #map{background:#000000;}
   #map .live{display:inline-flex; align-items:center; gap:8px; margin-left:auto;
     font-size:12px; letter-spacing:.22em; color:#ff6b6b;}
   #map .live i{width:9px; height:9px; border-radius:50%; background:#ff5a5a;
@@ -169,7 +170,7 @@
     border:1px solid var(--line); border-radius:999px; padding:6px 12px;}
   #placecard .qr{background:#fff; border-radius:18px; padding:12px; display:grid; place-items:center;}
   #placecard .qr canvas{display:block; width:clamp(120px,14vw,168px); height:clamp(120px,14vw,168px); image-rendering:pixelated;}
-  #placecard .qrcap{text-align:center; font-size:11px; color:#0b0d18; font-weight:600; margin-top:8px;}
+  #placecard .qrcap{text-align:center; font-size:11px; color:#000000; font-weight:600; margin-top:8px;}
   #placecard .hint{font-size:12px; color:var(--ink-dim); margin-top:10px; grid-column:1/-1; line-height:1.4;}
   #placecard .close{margin-top:14px; grid-column:1/-1;}
 
@@ -234,7 +235,7 @@
     color:#b9a7ff; font-weight:650;}
 
   /* ── Discover screen ────────────────────────────────────────── */
-  #discover{background:linear-gradient(180deg,#101a38,#0b0d18);}
+  #discover{background:linear-gradient(180deg,#101a38,#000000);}
   .discover-scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 24px 24px;}
   .dsec h3{margin:14px 4px 10px; font-size:13px; letter-spacing:.2em; text-transform:uppercase;
     color:var(--ink-dim); font-weight:600;}
@@ -242,7 +243,7 @@
   .spot-grid .spot{width:auto;}
 
   /* ── Weather screen ─────────────────────────────────────────── */
-  #weather{background:linear-gradient(180deg,#101a38,#0b0d18);}
+  #weather{background:linear-gradient(180deg,#101a38,#000000);}
   #weather .wx{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:8px 28px 20px;}
   #weather .big{display:flex; align-items:center; gap:clamp(16px,3vw,44px); margin:clamp(6px,2vh,24px) 0;}
   #weather .temp{font-size:clamp(64px,10vw,150px); font-weight:750; letter-spacing:-.04em;
@@ -263,7 +264,7 @@
   #weather .note{padding:8px 0 max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:12px;}
 
   /* ── About screen ───────────────────────────────────────────── */
-  #about{background:radial-gradient(1100px 700px at 20% 0%, rgba(124,92,255,.2), transparent 60%), #0b0d18;}
+  #about{background:radial-gradient(1100px 700px at 20% 0%, rgba(124,92,255,.2), transparent 60%), #000000;}
   #about .wrap{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
     padding:clamp(10px,3vh,40px) clamp(24px,5vw,80px);}
   #about .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:clamp(11px,1.3vw,15px);
@@ -313,7 +314,7 @@
 <!-- 1 · SCREENSAVER -->
 <section id="saver" class="screen active" aria-label="Screensaver">
   <div class="wrap">
-    <div class="eyebrow">Your driver</div>
+    <div class="eyebrow" style="color:var(--uber-green)">● Uber partner</div>
     <h1 id="saver-name">Devin</h1>
     <p class="why" id="saver-why">Gold award driver · Uber Pro</p>
     <div class="stats">
@@ -328,7 +329,10 @@
 <!-- 2 · HOME -->
 <section id="home" class="screen" aria-label="Home">
   <div class="topbar">
-    <div class="brand">rideshare</div>
+    <div class="brand">
+      <img src="icons/uber-mark.svg" alt="Uber" style="height:1em; vertical-align:-0.12em; margin-right:.45em;">
+      <span style="color:var(--ink); font-weight:700;">Back Seat</span>
+    </div>
     <div class="clock" id="clock">—</div>
   </div>
   <div class="tiles">
@@ -456,7 +460,7 @@
     <div class="glass-card about-hero">
       <div class="avatar">D</div>
       <div class="who">
-        <div class="eyebrow">Your driver</div>
+        <div class="eyebrow" style="color:var(--uber-green)">● Uber partner</div>
         <h1 id="about-name">Devin</h1>
         <div class="tier-badge" id="about-tier"></div>
       </div>
@@ -770,7 +774,7 @@
     // reset both media elements
     audio.pause(); audio.removeAttribute("src"); audio.load();
     video.pause(); video.removeAttribute("src"); video.load();
-    $("art-halo").style.background = "linear-gradient(135deg," + (c.accent||"#7c5cff") + ", #0b0d18)";
+    $("art-halo").style.background = "linear-gradient(135deg," + (c.accent||"#7c5cff") + ", #000000)";
     $("art-glyph").textContent = c.short || "♪";
     $("pl-name").textContent = c.name;
     $("pl-track").textContent = c.note || "";
@@ -1029,7 +1033,7 @@
     });
     list.slice(0, 30).forEach(function(p){
       var m = L.circleMarker([p.lat, p.lon], {
-        radius: 6, color: "#0b0d18", weight: 2, fillColor: p.color, fillOpacity: .95
+        radius: 6, color: "#000000", weight: 2, fillColor: p.color, fillOpacity: .95
       }).addTo(map);
       m.bindTooltip(p.name, {direction: "top", offset: [0, -6]});
       m.on("click", function(){ openPlace(p); });
