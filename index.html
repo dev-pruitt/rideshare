@@ -11,6 +11,7 @@
 <title>rideshare — back seat</title>
 
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 
@@ -113,28 +114,60 @@
   .btn:active{transform:scale(.98);}
   #player .state{font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim);}
 
-  /* ── Trip tracker (seatback style) ──────────────────────────── */
-  #map{background:linear-gradient(160deg,#0f1428,#0b0d18);}
+  /* ── Map: street map + places + trip KPIs ────────────────────── */
+  #map{background:#0b0d18;}
   #map .live{display:inline-flex; align-items:center; gap:8px; margin-left:auto;
     font-size:12px; letter-spacing:.22em; color:#ff6b6b;}
   #map .live i{width:9px; height:9px; border-radius:50%; background:#ff5a5a;
     box-shadow:0 0 0 0 rgba(255,90,90,.7); animation:pulse 1.8s infinite;}
   @keyframes pulse{ 70%{box-shadow:0 0 0 12px rgba(255,90,90,0);} 100%{box-shadow:0 0 0 0 rgba(255,90,90,0);} }
-  #map .tripwrap{flex:1; display:flex; min-height:0; gap:clamp(14px,2vw,30px);
-    padding:6px 24px 10px;}
-  #map .side{width:clamp(220px,25vw,330px); display:flex; flex-direction:column;
-    justify-content:center; gap:clamp(14px,2.6vh,30px);}
-  #map .kpi-n{font-size:clamp(52px,8vw,112px); font-weight:750; letter-spacing:-.03em;
+  #map .mapwrap{flex:1; display:flex; min-height:0; gap:clamp(12px,1.6vw,22px);
+    padding:6px 20px 8px;}
+  #map .mapbox{flex:1.5; min-width:0; border-radius:22px; overflow:hidden; position:relative;
+    border:1px solid var(--line); background:#10152c;}
+  #map #leaflet{position:absolute; inset:0;}
+  #map .side{width:clamp(210px,23vw,300px); flex:none; display:flex; flex-direction:column;
+    justify-content:center; gap:clamp(10px,2vh,22px);}
+  #map .kpi-n{font-size:clamp(40px,6vw,84px); font-weight:750; letter-spacing:-.03em;
     line-height:.95; font-variant-numeric:tabular-nums;}
-  #map .kpi-l{font-size:clamp(11px,1.1vw,14px); letter-spacing:.22em; text-transform:uppercase;
+  #map .kpi-l{font-size:clamp(10px,1vw,13px); letter-spacing:.22em; text-transform:uppercase;
     color:var(--ink-dim); margin-top:.4em;}
-  #map .kpi-row{display:flex; gap:clamp(18px,2.4vw,40px);}
-  #map .kpi.small .kpi-n{font-size:clamp(28px,3.6vw,54px);}
+  #map .kpi-row{display:flex; gap:clamp(16px,2vw,36px);}
+  #map .kpi.small .kpi-n{font-size:clamp(24px,3vw,44px);}
   #map .trip-note{font-size:13px; color:var(--ink-dim); min-height:1.2em;}
-  #map .trailwrap{flex:1; min-width:0; border-radius:26px; border:1px solid var(--line);
-    background:rgba(255,255,255,.03); overflow:hidden; position:relative;}
-  #map canvas{width:100%; height:100%; display:block;}
-  #map .note{padding:10px 24px max(14px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:12px;}
+  #map .places{width:clamp(200px,22vw,290px); flex:none; display:flex; flex-direction:column; min-height:0;}
+  #map .places h3{margin:0 0 8px; font-size:13px; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-dim); font-weight:600;}
+  #map .plist{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex;
+    flex-direction:column; gap:8px; padding-right:2px;}
+  #map .place{display:flex; gap:10px; align-items:center; padding:12px 14px; border-radius:14px;
+    border:1px solid var(--line); background:rgba(255,255,255,.05); text-align:left; width:100%;}
+  #map .place:active{background:rgba(255,255,255,.12);}
+  #map .place .ic{width:34px; height:34px; border-radius:10px; flex:none; display:grid;
+    place-items:center; font-size:15px;}
+  #map .place .nm{font-size:14px; font-weight:600; line-height:1.2; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px;}
+  #map .place .ds{font-size:11px; color:var(--ink-dim); margin-top:2px;}
+  #map .note{padding:6px 22px max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:11px;}
+
+  /* place detail overlay */
+  #placecard{position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
+    background:rgba(5,7,16,.82); backdrop-filter:blur(6px);}
+  #placecard.open{display:flex;}
+  #placecard .sheet{width:min(760px,92vw); max-height:88vh; overflow:auto; border-radius:26px;
+    border:1px solid var(--line); background:#121732; padding:clamp(18px,2.4vw,34px);
+    display:grid; grid-template-columns:1fr auto; gap:clamp(16px,2.4vw,34px); align-items:start;}
+  #placecard .kicker{font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim);}
+  #placecard h2{margin:.2em 0 .1em; font-size:clamp(24px,3vw,40px); letter-spacing:-.02em;}
+  #placecard .addr{font-size:clamp(13px,1.3vw,16px); color:var(--ink-dim); margin-top:.2em;}
+  #placecard .cats{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
+  #placecard .cat{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-dim);
+    border:1px solid var(--line); border-radius:999px; padding:6px 12px;}
+  #placecard .qr{background:#fff; border-radius:18px; padding:12px; display:grid; place-items:center;}
+  #placecard .qr canvas{display:block; width:clamp(120px,14vw,168px); height:clamp(120px,14vw,168px); image-rendering:pixelated;}
+  #placecard .qrcap{text-align:center; font-size:11px; color:#0b0d18; font-weight:600; margin-top:8px;}
+  #placecard .hint{font-size:12px; color:var(--ink-dim); margin-top:10px; grid-column:1/-1; line-height:1.4;}
+  #placecard .close{margin-top:14px; grid-column:1/-1;}
 
   @media (max-width:700px){
     .tiles{grid-template-columns:1fr;}
@@ -205,14 +238,14 @@
   </div>
 </section>
 
-<!-- 5 · TRIP TRACKER (Delta-style, no street map) -->
-<section id="map" class="screen" aria-label="Trip tracker">
+<!-- 5 · MAP: street map, live position, places along the way -->
+<section id="map" class="screen" aria-label="Map">
   <div class="headrow">
     <button class="back" id="map-back" aria-label="Back">‹</button>
     <h2>The ride</h2>
     <span class="live"><i></i>LIVE</span>
   </div>
-  <div class="tripwrap">
+  <div class="mapwrap">
     <div class="side">
       <div class="kpi">
         <div class="kpi-n" id="trip-elapsed">0:00</div>
@@ -230,15 +263,41 @@
       </div>
       <div class="trip-note" id="trip-note">Waiting for GPS…</div>
     </div>
-    <div class="trailwrap"><canvas id="trail"></canvas></div>
+    <div class="mapbox"><div id="leaflet"></div></div>
+    <div class="places">
+      <h3>Places nearby</h3>
+      <div class="plist" id="plist"></div>
+    </div>
   </div>
-  <div class="note">Your position from this tablet. Not connected to the ride app.</div>
+  <div class="note">Your position from this tablet · places from OpenStreetMap · not connected to the ride app.</div>
 </section>
+
+<!-- place detail overlay -->
+<div id="placecard" role="dialog" aria-modal="true" aria-label="Place details">
+  <div class="sheet">
+    <div>
+      <div class="kicker" id="pc-kicker">Along the way</div>
+      <h2 id="pc-name">—</h2>
+      <div class="addr" id="pc-addr"></div>
+      <div class="cats" id="pc-cats"></div>
+    </div>
+    <div class="qr">
+      <div>
+        <canvas id="qr-canvas" width="220" height="220"></canvas>
+        <div class="qrcap">Scan to open in your maps</div>
+      </div>
+    </div>
+    <div class="hint">Point your phone camera at the code — it opens Google Maps (or Apple Maps on iPhone) with directions from where you are to this place.</div>
+    <button class="btn primary close" id="pc-close">Close</button>
+  </div>
+</div>
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
 <script src="channels.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 (function(){
   "use strict";
@@ -315,13 +374,8 @@
     // 1 · stop whatever is playing and wipe the trip
     stopAll();
     stopTrip();
-    trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0 };
-    $("trip-elapsed").textContent = "0:00";
-    $("trip-dist").textContent = "0.0";
-    $("trip-speed").textContent = "—";
-    $("trip-note").textContent = "Waiting for GPS…";
+    resetMapState();
     show(RESET_SCREEN);            // leave the player/screen first — show() stops audio
-    drawTrail();
 
     // 2 · set the default music station (play it without jumping to the player)
     var def = null;
@@ -525,10 +579,14 @@
     metaTimer = setInterval(pull, 20000);
   }
 
-  // ── Trip tracker (seatback progress view, no street map) ─────────
-  // GPS only: no destination, no ETA. Shows time on trip, miles travelled,
-  // current speed, and the trail drawn as a single glowing line.
+  // ── Map: street map, live position, places along the way ─────────
+  // GPS only: no destination, no ETA. The map is a real street map (CARTO
+  // Voyager tiles, Google-Maps-like). Nearby shops/restaurants/entertainment
+  // come from OpenStreetMap via Overpass; tapping one shows a QR code that
+  // opens the place in the phone's own maps app.
   var trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0 };
+  var map = null, meMarker = null, trailLine = null, placeMarkers = [];
+  var placesFetched = false, lastPlaces = null;
 
   function haversineMiles(a, b){
     var R = 3958.8;
@@ -545,72 +603,180 @@
     return m + ":" + String(sec).padStart(2, "0");
   }
 
-  function drawTrail(){
-    var cv = $("trail"); if (!cv) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = cv.clientWidth, h = cv.clientHeight;
-    if (!w || !h) return;
-    if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){
-      cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
-    }
-    var ctx = cv.getContext("2d");
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.clearRect(0,0,w,h);
-
-    var pts = trip.trail;
-    if (!pts.length) return;
-
-    // Fit trail into the canvas with padding.
-    var pad = 36;
-    var lats = pts.map(function(p){ return p.lat; }), lons = pts.map(function(p){ return p.lon; });
-    var minLa = Math.min.apply(null,lats), maxLa = Math.max.apply(null,lats);
-    var minLo = Math.min.apply(null,lons), maxLo = Math.max.apply(null,lons);
-    // Guard against a zero-span (first fix) and keep aspect roughly square.
-    var spanLa = Math.max(maxLa - minLa, 0.0002);
-    var spanLo = Math.max(maxLo - minLo, 0.0002);
-    var scale = Math.min((w - pad*2) / spanLo, (h - pad*2) / spanLa) * 0.92;
-    var ox = (w - spanLo*scale) / 2, oy = (h - spanLa*scale) / 2;
-    function px(p){
-      return [ ox + (p.lon - minLo) * scale,
-               h - (oy + (p.lat - minLa) * scale) ];
-    }
-
-    // Single point: nothing to fit — sit it in the middle of the canvas.
-    if (pts.length === 1){
-      var mid = [w/2, h/2];
-      ctx.fillStyle = "rgba(124,92,255,.25)";
-      ctx.beginPath(); ctx.arc(mid[0], mid[1], 22, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.beginPath(); ctx.arc(mid[0], mid[1], 7, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = "#7c5cff"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(mid[0], mid[1], 12, 0, Math.PI*2); ctx.stroke();
-      return;
-    }
-
-    // Faint grid so the empty state still reads as a display, not a blank.
-    ctx.strokeStyle = "rgba(255,255,255,.05)"; ctx.lineWidth = 1;
-    for (var gx = 0; gx < w; gx += 48){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,h); ctx.stroke(); }
-    for (var gy = 0; gy < h; gy += 48){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(w,gy); ctx.stroke(); }
-
-    // The trail: thick glowing line, rounded joins.
-    if (pts.length > 1){
-      ctx.lineJoin = "round"; ctx.lineCap = "round";
-      ctx.strokeStyle = "rgba(124,92,255,.28)"; ctx.lineWidth = 16;
-      ctx.beginPath(); pts.forEach(function(p,i){ var q = px(p); i ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1]); }); ctx.stroke();
-      ctx.strokeStyle = "#7c5cff"; ctx.lineWidth = 5;
-      ctx.beginPath(); pts.forEach(function(p,i){ var q = px(p); i ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1]); }); ctx.stroke();
-    }
-
-    // Current position: pulsing dot.
-    var c = px(pts[pts.length-1]);
-    ctx.fillStyle = "rgba(124,92,255,.25)";
-    ctx.beginPath(); ctx.arc(c[0], c[1], 22, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.beginPath(); ctx.arc(c[0], c[1], 7, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = "#7c5cff"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(c[0], c[1], 12, 0, Math.PI*2); ctx.stroke();
+  // ── Leaflet map ──────────────────────────────────────────────────
+  function initMap(){
+    if (map || !window.L) return;
+    map = L.map("leaflet", { zoomControl: false, attributionControl: true, preferCanvas: true })
+      .setView([35.0844, -106.6504], 15);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      maxZoom: 19, subdomains: "abcd",
+      attribution: "&copy; OpenStreetMap contributors &copy; CARTO"
+    }).addTo(map);
+    trailLine = L.polyline([], {color: "#7c5cff", weight: 5, opacity: .95, lineJoin: "round"}).addTo(map);
   }
 
+  function updateMyMarker(lat, lon){
+    if (!map) return;
+    if (!meMarker){
+      meMarker = L.circleMarker([lat, lon], {
+        radius: 9, color: "#ffffff", weight: 3, fillColor: "#7c5cff", fillOpacity: 1
+      }).addTo(map);
+    } else {
+      meMarker.setLatLng([lat, lon]);
+    }
+  }
+
+  // ── Places along the way (OpenStreetMap via Overpass) ───────────
+  // Overpass endpoints with CORS; tried in order. The main one (overpass-api.de)
+  // rejects some hosts, so these are used instead.
+  var OVERPASS = [
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass.osm.ch/api/interpreter"
+  ];
+  var PLACE_TAGS = {
+    restaurant: {icon: "🍽", color: "#f4a261", label: "Restaurant"},
+    cafe:       {icon: "☕", color: "#e9c46a", label: "Café"},
+    fast_food:  {icon: "🍔", color: "#f77f00", label: "Fast food"},
+    bar:        {icon: "🍸", color: "#b5179e", label: "Bar"},
+    pub:        {icon: "🍺", color: "#2a9d8f", label: "Pub"},
+    cinema:     {icon: "🎬", color: "#7209b7", label: "Cinema"},
+    theatre:    {icon: "🎭", color: "#9d4edd", label: "Theatre"},
+    nightclub:  {icon: "🪩", color: "#e63946", label: "Nightclub"},
+    ice_cream:  {icon: "🍦", color: "#f72585", label: "Ice cream"},
+    museum:     {icon: "🏛", color: "#4361ee", label: "Museum"},
+    attraction: {icon: "🎡", color: "#3a86ff", label: "Attraction"},
+    bowling_alley: {icon: "🎳", color: "#00b4d8", label: "Bowling"}
+  };
+
+  function placeLabel(t){
+    var a = t.amenity || t.tourism || t.leisure || "";
+    var info = PLACE_TAGS[a];
+    return info ? info.label : (a || "Place");
+  }
+  function placeIcon(t){
+    var a = t.amenity || t.tourism || t.leisure || "";
+    var info = PLACE_TAGS[a];
+    return info ? info : {icon: "📍", color: "#7c5cff", label: "Place"};
+  }
+
+  function overpassQuery(lat, lon, radius){
+    var re = Object.keys(PLACE_TAGS).join("|");
+    return "[out:json][timeout:20];(" +
+      'node["amenity"~"' + re + '"](around:' + radius + "," + lat + "," + lon + ");" +
+      'node["tourism"~"museum|attraction"](around:' + radius + "," + lat + "," + lon + ");" +
+      'node["leisure"~"bowling_alley"](around:' + radius + "," + lat + "," + lon + ");" +
+      ");out body 40;";
+  }
+
+  function fetchPlaces(lat, lon){
+    var q = overpassQuery(lat, lon, 1200);
+    function tryHost(i){
+      if (i >= OVERPASS.length) return Promise.reject(new Error("no overpass host"));
+      var url = OVERPASS[i] + "?data=" + encodeURIComponent(q);
+      return fetch(url, {cache: "no-store"}).then(function(r){
+        if (!r.ok) throw new Error("bad status " + r.status);
+        return r.json();
+      }).catch(function(){ return tryHost(i + 1); });
+    }
+    return tryHost(0).then(function(d){ return d && d.elements ? d.elements : []; });
+  }
+
+  function placeList(nodes, center){
+    var out = [], seen = {};
+    nodes.forEach(function(n){
+      var t = n.tags || {};
+      var name = t.name || t.brand || "";
+      if (!name) return;                          // unnamed POIs aren't useful to a rider
+      if (seen[n.id]) return; seen[n.id] = true;
+      out.push({ id: n.id, lat: n.lat, lon: n.lon, name: name, tags: t,
+                 label: placeLabel(t), icon: placeIcon(t).icon, color: placeIcon(t).color });
+    });
+    // nearest first
+    out.sort(function(a,b){
+      return haversineMiles({lat:a.lat,lon:a.lon}, center) -
+             haversineMiles({lat:b.lat,lon:b.lon}, center);
+    });
+    return out;
+  }
+
+  function renderPlaces(list){
+    var el = $("plist");
+    el.innerHTML = "";
+    if (!list.length){
+      el.innerHTML = '<div class="trip-note">No places found nearby.</div>';
+      return;
+    }
+    list.slice(0, 30).forEach(function(p){
+      var b = document.createElement("button");
+      b.className = "place";
+      b.innerHTML =
+        '<span class="ic" style="background:' + p.color + '33;color:' + p.color + '">' + p.icon + '</span>' +
+        '<span><span class="nm">' + esc(p.name) + '</span><span class="ds">' + esc(p.label) + '</span></span>';
+      b.addEventListener("click", function(){ openPlace(p); });
+      el.appendChild(b);
+    });
+    list.slice(0, 30).forEach(function(p){
+      var m = L.circleMarker([p.lat, p.lon], {
+        radius: 6, color: "#0b0d18", weight: 2, fillColor: p.color, fillOpacity: .95
+      }).addTo(map);
+      m.bindTooltip(p.name, {direction: "top", offset: [0, -6]});
+      m.on("click", function(){ openPlace(p); });
+      placeMarkers.push(m);
+    });
+  }
+
+  function loadPlacesFor(lat, lon){
+    fetchPlaces(lat, lon).then(function(nodes){
+      var list = placeList(nodes, {lat: lat, lon: lon});
+      lastPlaces = list;
+      renderPlaces(list);
+    }).catch(function(){ $("plist").innerHTML = '<div class="trip-note">Places unavailable right now.</div>'; });
+  }
+
+  // ── Place card + QR ──────────────────────────────────────────────
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]; }); }
+
+  function mapsUrlFor(p){
+    // Universal link: Google Maps on Android, Apple Maps on iPhone (geo/apple URL).
+    // Use a plain google.com/maps search link so every phone camera app opens it.
+    return "https://www.google.com/maps/search/?api=1&query=" +
+      encodeURIComponent(p.name) + "&query_place_id=" +
+      encodeURIComponent(p.id) + "&ll=" + p.lat + "," + p.lon;
+  }
+
+  function drawQr(text){
+    var el = $("qr-canvas");
+    var qr = qrcode(0, "M");
+    qr.addData(text);
+    qr.make();
+    var n = qr.getModuleCount();
+    var ctx = el.getContext("2d");
+    var size = el.width;                // 220
+    var cell = size / n;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#000";
+    for (var r = 0; r < n; r++){
+      for (var c = 0; c < n; c++){
+        if (qr.isDark(r, c)) ctx.fillRect(Math.floor(c*cell), Math.floor(r*cell), Math.ceil(cell), Math.ceil(cell));
+      }
+    }
+  }
+
+  function openPlace(p){
+    $("pc-name").textContent = p.name;
+    $("pc-addr").textContent = p.tags["addr:housenumber"] && p.tags["addr:street"]
+      ? p.tags["addr:housenumber"] + " " + p.tags["addr:street"] : "";
+    $("pc-cats").innerHTML = '<span class="cat">' + esc(p.label) + "</span>";
+    drawQr(mapsUrlFor(p));
+    $("placecard").classList.add("open");
+    swallowUntil = Date.now() + 400;      // don't feed the tap counter
+  }
+  function closePlace(){ $("placecard").classList.remove("open"); }
+  $("pc-close").addEventListener("click", closePlace);
+  $("placecard").addEventListener("click", function(e){ if (e.target === $("placecard")) closePlace(); });
+
+  // ── GPS ─────────────────────────────────────────────────────────
   function onPosition(pos){
     var lat = pos.coords.latitude, lon = pos.coords.longitude;
     var now = Date.now();
@@ -619,23 +785,33 @@
     var prev = trip.last;
     if (prev){
       var d = haversineMiles(prev, p);
-      // Ignore GPS jitter (< ~25 ft jumps) so the trail stays clean.
       if (d > 0.005){ trip.miles += d; trip.trail.push(p); trip.last = p; }
     } else {
       trip.trail.push(p); trip.last = p;
     }
-    // Speed from the GPS fix if available, else from distance/time.
     if (pos.coords.speed != null && !isNaN(pos.coords.speed)){
       trip.speed = Math.max(0, pos.coords.speed * 2.23694);
     }
     $("trip-speed").textContent = Math.round(trip.speed);
     $("trip-dist").textContent = trip.miles.toFixed(1);
     $("trip-note").textContent = "";
-    drawTrail();
+
+    if (map){
+      updateMyMarker(lat, lon);
+      trailLine.setLatLngs(trip.trail.map(function(q){ return [q.lat, q.lon]; }));
+      if (!trip.trail.length || trip.trail.length === 1) map.setView([lat, lon], 16);
+      else map.panTo([lat, lon], {animate: true});
+    }
+    if (!placesFetched){
+      placesFetched = true;
+      loadPlacesFor(lat, lon);
+    }
   }
 
   function startTrip(){
     if (trip.watch) return;                    // already tracking
+    initMap();
+    setTimeout(function(){ if (map) map.invalidateSize(); }, 60);
     $("trip-note").textContent = "Waiting for GPS…";
     if (!navigator.geolocation){ $("trip-note").textContent = "No GPS on this device"; return; }
     trip.watch = navigator.geolocation.watchPosition(onPosition, function(err){
@@ -646,16 +822,28 @@
 
     clearInterval(trip.timer);
     trip.timer = setInterval(function(){
-      if (trip.t0){
-        $("trip-elapsed").textContent = fmtElapsed((Date.now() - trip.t0) / 1000);
-      }
+      if (trip.t0) $("trip-elapsed").textContent = fmtElapsed((Date.now() - trip.t0) / 1000);
     }, 1000);
-    window.addEventListener("resize", drawTrail);
+    window.addEventListener("resize", function(){ if (map) map.invalidateSize(); });
   }
 
   function stopTrip(){
     if (trip.watch){ navigator.geolocation.clearWatch(trip.watch); trip.watch = null; }
     clearInterval(trip.timer); trip.timer = 0;
+  }
+
+  function resetMapState(){
+    trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0 };
+    placesFetched = false;
+    if (trailLine) trailLine.setLatLngs([]);
+    placeMarkers.forEach(function(m){ if (map) map.removeLayer(m); });
+    placeMarkers = [];
+    $("plist").innerHTML = "";
+    $("trip-elapsed").textContent = "0:00";
+    $("trip-dist").textContent = "0.0";
+    $("trip-speed").textContent = "—";
+    $("trip-note").textContent = "Waiting for GPS…";
+    closePlace();
   }
 
   $("map-back").addEventListener("click", function(){ stopTrip(); show("home"); });
