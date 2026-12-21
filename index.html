@@ -57,7 +57,7 @@
     padding:max(18px, env(safe-area-inset-top)) 28px 12px;}
   .brand{font-size:clamp(16px,1.8vw,22px); letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim); font-weight:600;}
   .clock{font-variant-numeric:tabular-nums; font-size:clamp(16px,1.8vw,22px); color:var(--ink-dim);}
-  .tiles{flex:1; display:grid; grid-template-columns:repeat(3,1fr); gap:20px; padding:20px 28px 28px;}
+  .tiles{flex:1; display:grid; grid-template-columns:repeat(3,1fr); gap:20px; padding:12px 28px 12px; min-height:0;}
   .tile{position:relative; border-radius:26px; padding:clamp(20px,2.4vw,36px);
     display:flex; flex-direction:column; justify-content:flex-end; text-align:left;
     min-height:180px; overflow:hidden; border:1px solid var(--line);
@@ -69,7 +69,7 @@
     color:rgba(255,255,255,.78); margin-top:.35em; letter-spacing:0;}
   .tile[data-kind="music"]{--g1:#4c2ea8; --g2:#1a1038;}
   .tile[data-kind="tv"]{--g1:#0b5f8a; --g2:#082033;}
-  .tile[data-kind="map"]{--g1:#1f6f5c; --g2:#0c2320;}
+  .tile[data-kind="map"]{--g1:#5b3fa8; --g2:#1d1236;}
 
   /* ── Channel grid ────────────────────────────────────────────── */
   .headrow{display:flex; align-items:center; gap:16px; padding:max(16px, env(safe-area-inset-top)) 24px 10px;}
@@ -216,11 +216,14 @@
   .navbtn.playing .ni::after{content:" ●"; color:#7c5cff; font-size:.6em;}
 
   /* ── Home spotlight strip (horizontal scroll cards) ─────────── */
-  .spotlight-strip{display:flex; gap:14px; overflow-x:auto; -webkit-overflow-scrolling:touch;
-    padding:2px 28px 20px; scrollbar-width:none;}
+  .spotlight-strip{flex:none; height:132px; display:flex; gap:14px; overflow-x:auto;
+    -webkit-overflow-scrolling:touch; padding:4px 28px 14px; scrollbar-width:none;}
   .spotlight-strip::-webkit-scrollbar{display:none;}
   .spot{flex:none; width:clamp(240px,26vw,340px); text-align:left;
     padding:16px 18px; border-radius:22px; display:flex; flex-direction:column; gap:6px;}
+  .spotlight-strip .spot{width:clamp(230px,24vw,320px); padding:12px 16px; gap:4px;}
+  .spotlight-strip .sp-blurb, .spotlight-strip .sp-cta{display:none;}
+  .spotlight-strip .sp-name{font-size:clamp(14px,1.4vw,18px);}
   .spot .sp-top{display:flex; align-items:center; gap:10px;}
   .spot .sp-ic{width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
     font-size:19px; background:rgba(255,255,255,.1); flex:none;}
@@ -296,7 +299,7 @@
 
   .tile[data-kind="weather"]{--g1:#155a8a; --g2:#0a2540;}
   .tile[data-kind="about"]{--g1:#6d4aff; --g2:#241a4d;}
-  .tile[data-kind="discover"]{--g1:#0e7a5f; --g2:#08312a;}
+  .tile[data-kind="discover"]{--g1:#0e6d8a; --g2:#082a33;}
 
   @media (max-width:700px){
     .tiles{grid-template-columns:1fr;}
