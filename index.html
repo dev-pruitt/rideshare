@@ -81,18 +81,22 @@
   .chip{padding:12px 20px; border-radius:999px; border:1px solid var(--line);
     background:rgba(255,255,255,.05); font-size:clamp(13px,1.4vw,17px); color:var(--ink-dim);}
   .chip.on{background:var(--ink); color:#0b0d18; border-color:transparent; font-weight:600;}
-  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:16px;}
-  .card{position:relative; border-radius:22px; padding:18px; min-height:150px;
-    display:flex; flex-direction:column; justify-content:space-between; text-align:left;
-    border:1px solid var(--line); background:rgba(255,255,255,.04); overflow:hidden;
-    transition:transform .12s ease;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px;}
+  .card{position:relative; display:flex; align-items:center; gap:16px; text-align:left;
+    padding:16px 18px; border-radius:20px; border:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+    overflow:hidden; transition:transform .12s ease;}
   .card:active{transform:scale(.98);}
-  .card .dot{width:46px; height:46px; border-radius:14px; display:grid; place-items:center;
-    font-weight:700; font-size:15px; letter-spacing:.02em; color:#08101f;}
-  .card .nm{font-size:clamp(17px,1.8vw,22px); font-weight:650; letter-spacing:-.01em; margin-top:14px;}
-  .card .nt{font-size:clamp(12px,1.2vw,14px); color:var(--ink-dim); margin-top:.25em;}
-  .card.playing{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset;}
-  .card.playing::after{content:"● LIVE"; position:absolute; top:14px; right:14px;
+  .card .dot{width:56px; height:56px; border-radius:16px; flex:none; display:grid; place-items:center;
+    font-weight:800; font-size:17px; letter-spacing:.02em; color:#fff;
+    text-shadow:0 1px 2px rgba(0,0,0,.4); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}
+  .card .txt{display:flex; flex-direction:column; min-width:0;}
+  .card .nm{font-size:clamp(16px,1.7vw,21px); font-weight:650; letter-spacing:-.01em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .card .nt{font-size:clamp(12px,1.2vw,14px); color:var(--ink-dim); margin-top:.25em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .card.playing{border-color:var(--accent); background:linear-gradient(180deg, rgba(124,92,255,.22), rgba(124,92,255,.08)); box-shadow:inset 0 0 0 2px var(--accent);}
+  .card.playing::after{content:"● LIVE"; position:absolute; top:12px; right:14px;
     font-size:10px; letter-spacing:.2em; color:#ff6b6b;}
 
   /* ── Now playing ─────────────────────────────────────────────── */
@@ -266,6 +270,7 @@
     <div class="mapbox"><div id="leaflet"></div></div>
     <div class="places">
       <h3>Places nearby</h3>
+      <div class="categories" id="pchips" style="padding:0 0 10px;"></div>
       <div class="plist" id="plist"></div>
     </div>
   </div>
@@ -450,10 +455,9 @@
     list.forEach(function(c){
       var b = document.createElement("button");
       b.className = "card" + (state.channel && state.channel.id === c.id ? " playing" : "");
-      b.style.setProperty("--accent", c.accent || "#7c5cff");
       b.innerHTML =
-        '<span class="dot" style="background:' + (c.accent || "#7c5cff") + '">' + (c.short || "") + '</span>' +
-        '<span><span class="nm">' + esc(c.name) + '</span><span class="nt">' + esc(c.note || "") + '</span></span>';
+        '<span class="dot" style="background:' + (c.accent || "#7c5cff") + '">' + esc(c.short || "♪") + '</span>' +
+        '<span class="txt"><span class="nm">' + esc(c.name) + '</span><span class="nt">' + esc(c.note || "") + '</span></span>';
       b.addEventListener("click", function(){ playChannel(c); });
       cardsEl.appendChild(b);
     });
@@ -658,6 +662,19 @@
     var info = PLACE_TAGS[a];
     return info ? info : {icon: "📍", color: "#7c5cff", label: "Place"};
   }
+  // Rider-facing categories for the filter chips.
+  var PLACE_KINDS = {
+    Food:   ["restaurant", "cafe", "fast_food", "ice_cream"],
+    Drinks: ["bar", "pub"],
+    Fun:    ["cinema", "theatre", "nightclub", "museum", "attraction", "bowling_alley"]
+  };
+  function kindOf(tags){
+    var a = tags.amenity || tags.tourism || tags.leisure || "";
+    for (var k in PLACE_KINDS){
+      if (PLACE_KINDS[k].indexOf(a) !== -1) return k;
+    }
+    return null;
+  }
 
   function overpassQuery(lat, lon, radius){
     var re = Object.keys(PLACE_TAGS).join("|");
@@ -689,7 +706,8 @@
       if (!name) return;                          // unnamed POIs aren't useful to a rider
       if (seen[n.id]) return; seen[n.id] = true;
       out.push({ id: n.id, lat: n.lat, lon: n.lon, name: name, tags: t,
-                 label: placeLabel(t), icon: placeIcon(t).icon, color: placeIcon(t).color });
+                 label: placeLabel(t), icon: placeIcon(t).icon, color: placeIcon(t).color,
+                 kind: kindOf(t) });
     });
     // nearest first
     out.sort(function(a,b){
@@ -699,11 +717,19 @@
     return out;
   }
 
-  function renderPlaces(list){
+  var placesFilter = "All";
+  function filteredPlaces(){
+    if (!lastPlaces) return [];
+    if (placesFilter === "All") return lastPlaces;
+    return lastPlaces.filter(function(p){ return p.kind === placesFilter; });
+  }
+  function renderPlaces(){
     var el = $("plist");
     el.innerHTML = "";
+    clearPlaceMarkers();
+    var list = filteredPlaces();
     if (!list.length){
-      el.innerHTML = '<div class="trip-note">No places found nearby.</div>';
+      el.innerHTML = '<div class="trip-note">No places in this category nearby.</div>';
       return;
     }
     list.slice(0, 30).forEach(function(p){
@@ -725,12 +751,36 @@
     });
   }
 
+  function clearPlaceMarkers(){
+    placeMarkers.forEach(function(m){ if (map) map.removeLayer(m); });
+    placeMarkers = [];
+  }
+  function renderPlaceChips(){
+    var el = $("pchips");
+    el.innerHTML = "";
+    ["All", "Food", "Drinks", "Fun"].forEach(function(k){
+      var b = document.createElement("button");
+      b.className = "chip" + (placesFilter === k ? " on" : "");
+      b.textContent = k;
+      b.addEventListener("click", function(){
+        placesFilter = k;
+        Array.prototype.forEach.call(el.children, function(x){ x.classList.remove("on"); });
+        b.classList.add("on");
+        renderPlaces();
+      });
+      el.appendChild(b);
+    });
+  }
+
   function loadPlacesFor(lat, lon){
     fetchPlaces(lat, lon).then(function(nodes){
       var list = placeList(nodes, {lat: lat, lon: lon});
       lastPlaces = list;
-      renderPlaces(list);
-    }).catch(function(){ $("plist").innerHTML = '<div class="trip-note">Places unavailable right now.</div>'; });
+      renderPlaceChips();
+      renderPlaces();
+    }).catch(function(){
+      $("plist").innerHTML = '<div class="trip-note">Places unavailable right now.</div>';
+    });
   }
 
   // ── Place card + QR ──────────────────────────────────────────────
@@ -835,9 +885,11 @@
   function resetMapState(){
     trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0 };
     placesFetched = false;
+    placesFilter = "All";
+    lastPlaces = null;
     if (trailLine) trailLine.setLatLngs([]);
-    placeMarkers.forEach(function(m){ if (map) map.removeLayer(m); });
-    placeMarkers = [];
+    clearPlaceMarkers();
+    $("pchips").innerHTML = "";
     $("plist").innerHTML = "";
     $("trip-elapsed").textContent = "0:00";
     $("trip-dist").textContent = "0.0";
