@@ -1,15 +1,25 @@
 // Channel lineup — one table for every tab.
 // category: "music" | "tv"
 // tag: chip filter label (e.g. "New Mexico", "Latin", "Top 40")
-// meta: how the now-playing line is fetched (optional; omit for static labels)
-//   somafm  -> https://somafm.com/songs/<id>.json (CORS *)
-//   kexp    -> https://api.kexp.org/v2/plays/?format=json&limit=1 (CORS *)
-//   none    -> shows `note` only
+// ads: false -> commercial-free stream (listener-supported / public radio);
+//      true -> broadcast station, carries DJ breaks / spots between songs.
 //
 // ALL music here is US or Spanish-language US/Latin, HTTPS-only, and was
 // stream-verified at add time. Local NM stations lead the list.
 window.CHANNELS = [
-  // ── MUSIC · NEW MEXICO FIRST ─────────────────────────────────────────
+  // ── MUSIC · AD-FREE (commercial-free streams — the defaults) ─────────
+  { id: "rp-main",      name: "Radio Paradise",       short: "RP",  category: "music", tag: "Ad-Free", ads: false, accent: "#f4a261", url: "https://stream.radioparadise.com/mp3-128",      note: "Eclectic mix · no ads", meta: null },
+  { id: "rp-mellow",    name: "RP Mellow",            short: "RM",  category: "music", tag: "Ad-Free", ads: false, accent: "#e9c46a", url: "https://stream.radioparadise.com/mellow-128",   note: "Calm & acoustic · no ads", meta: null },
+  { id: "rp-rock",      name: "RP Rock",              short: "RR",  category: "music", tag: "Ad-Free", ads: false, accent: "#e76f51", url: "https://stream.radioparadise.com/rock-128",     note: "Classic & modern rock · no ads", meta: null },
+  { id: "rp-global",    name: "RP Global",            short: "RG",  category: "music", tag: "Ad-Free", ads: false, accent: "#2a9d8f", url: "https://stream.radioparadise.com/global-128",   note: "World music · no ads", meta: null },
+  { id: "rp-eclectic",  name: "RP Eclectic",          short: "RE",  category: "music", tag: "Ad-Free", ads: false, accent: "#8ecae6", url: "https://stream.radioparadise.com/eclectic-128", note: "Best of the rest · no ads", meta: null },
+  { id: "kexp",         name: "KEXP 90.3",            short: "KX",  category: "music", tag: "Ad-Free", ads: false, accent: "#ff9f1c", url: "https://kexp.streamguys1.com/kexp160.aac",      note: "Seattle indie & discovery · no ads", meta: { type: "kexp" } },
+  { id: "wqxr",         name: "WQXR New York",        short: "WQ",  category: "music", tag: "Ad-Free", ads: false, accent: "#4361ee", url: "https://stream.wnyc.org/wqxr",                  note: "Classical · public radio · no ads", meta: null },
+
+  // ── MUSIC · LATIN AD-FREE ─────────────────────────────────────────────
+  { id: "vevolatino",   name: "Vevo Latino",          short: "VL",  category: "music", tag: "Latin Ad-Free", ads: false, accent: "#ff006e", url: "https://amg00056-amg00056c13-rakuten-es-3246.playouts.now.amagi.tv/playlist.m3u8", note: "Latin hits music videos · no ads", video: true, meta: null },
+
+  // ── MUSIC · NEW MEXICO (broadcast — carries some spots) ──────────────
   { id: "lobo",        name: "97.7 Radio Lobo",     short: "LB",  category: "music", tag: "New Mexico", accent: "#c1121f", url: "https://live.amperwave.net/manifest/agmedia28-klvofmaac-ibc3", note: "Regional Mexican · Las Cruces", meta: null },
   { id: "lazeta",      name: "La Zeta 103.7",       short: "LZ",  category: "music", tag: "New Mexico", accent: "#d62828", url: "https://us2.maindigitalstream.com/ssl/KPZA", note: "Regional Mexican · Artesia/Carlsbad", meta: null },
   { id: "koololdies",  name: "Kool Oldies 104.5",   short: "KO",  category: "music", tag: "New Mexico", accent: "#f77f00", url: "https://live.amperwave.net/direct/adamsradio-kwmlammp3-ibc1", note: "Classic hits · Albuquerque", meta: null },
@@ -17,7 +27,7 @@ window.CHANNELS = [
   { id: "theteam",     name: "ESPN 101.7 The Team", short: "ET",  category: "music", tag: "New Mexico", accent: "#1d3557", url: "https://ice8.securenetsystems.net/KQTM", note: "Sports talk · Albuquerque", meta: null },
   { id: "kool957",     name: "Kool 95.7",           short: "K9",  category: "music", tag: "New Mexico", accent: "#e76f51", url: "https://us2.maindigitalstream.com/ssl/KLEA", note: "Classic hits · Hobbs NM", meta: null },
 
-  // ── MUSIC · LATIN (US Spanish-language + Latin hits) ─────────────────
+  // ── MUSIC · LATIN (broadcast) ─────────────────────────────────────────
   { id: "mega971",     name: "Mega 97.1",           short: "MG",  category: "music", tag: "Latin", accent: "#f72585", url: "https://stream.revma.ihrhls.com/zc69/hls.m3u8", note: "#1 Latin hits · Nueva York", video: false, meta: null },
   { id: "elpatron",    name: "El Patrón 93.5",      short: "EP",  category: "music", tag: "Latin", accent: "#9d4edd", url: "https://ample.revma.ihrhls.com/zc6872/40_n95p6xek6ufh02/playlist.m3u8", note: "Banda & grupera", video: false, meta: null },
   { id: "lapreciosa",  name: "La Preciosa 105.7",   short: "LP",  category: "music", tag: "Latin", accent: "#e63946", url: "https://stream.revma.ihrhls.com/zc2345", note: "Regional Mexican", video: false, meta: null },
@@ -30,15 +40,14 @@ window.CHANNELS = [
   { id: "regmex",      name: "RegMex Radio",        short: "RX",  category: "music", tag: "Latin", accent: "#588157", url: "https://radio.regmexradio.com/listen/regmex_radio/radio.mp3", note: "Corridos · cumbias · norteño", video: false, meta: null },
   { id: "mexclasica",  name: "Música Mexicana Clásica", short: "MC", category: "music", tag: "Latin", accent: "#a68a64", url: "https://stupidpotato.com/musica-mexicana-clasica/live", note: "Mariachi · boleros · 1940s-50s", video: false, meta: null },
 
-  // ── MUSIC · TOP 40 / HITS (US mainstream) ────────────────────────────
+  // ── MUSIC · TOP 40 / HITS (broadcast) ────────────────────────────────
   { id: "hitz977",     name: ".977 Hitz",           short: "97",  category: "music", tag: "Top 40", accent: "#3a86ff", url: "http://15313.live.streamtheworld.com/977_HITS_SC", note: "Today's top 40", video: false, meta: null },
   { id: "mix977",      name: ".977 The Mix",        short: "MX",  category: "music", tag: "Top 40", accent: "#4cc9f0", url: "http://24293.live.streamtheworld.com/977_MIX_SC", note: "80s-90s-today hits", video: false, meta: null },
   { id: "hot935",      name: "HOT 93.5 Old School", short: "HO",  category: "music", tag: "Hip-Hop", accent: "#ef233c", url: "https://stream.revma.ihrhls.com/zc6841", note: "Old-school hip-hop & R&B", video: false, meta: null },
   { id: "hiphop100",   name: "100 Hip-Hop & R&B",   short: "HH",  category: "music", tag: "Hip-Hop", accent: "#3f37c9", url: "https://ice64.securenetsystems.net/LFTM", note: "Hip-hop & R&B hits", video: false, meta: null },
   { id: "gfunk",       name: "West Coast G-Funk",   short: "GF",  category: "music", tag: "Hip-Hop", accent: "#ff595e", url: "https://r.bgp.rodeo/listen/west_coast/radio.mp3", note: "90s g-funk & gangsta rap", video: false, meta: null },
-  { id: "kexp",        name: "KEXP 90.3",           short: "KX",  category: "music", tag: "Indie", accent: "#ff9f1c", url: "https://kexp.streamguys1.com/kexp160.aac", note: "Seattle indie & discovery", meta: { type: "kexp" } },
 
-  // ── MUSIC · COUNTRY / CLASSIC / JAZZ ─────────────────────────────────
+  // ── MUSIC · COUNTRY / CLASSIC / JAZZ (broadcast) ─────────────────────
   { id: "country977",  name: ".977 Country",        short: "CY",  category: "music", tag: "Country", accent: "#2b9348", url: "http://26343.live.streamtheworld.com/977_COUNTRY_SC", note: "Today's country hits", video: false, meta: null },
   { id: "kickincountry", name: "181 Kickin' Country", short: "KK", category: "music", tag: "Country", accent: "#bc6c25", url: "https://listen.181fm.com/181-kickincountry_128k.mp3", note: "Country hits & classics", video: false, meta: null },
   { id: "oldies977",   name: ".977 Oldies",         short: "OL",  category: "music", tag: "Classic", accent: "#d4a373", url: "http://26433.live.streamtheworld.com/977_OLDIES_SC", note: "50s-60s oldies", video: false, meta: null },
@@ -46,22 +55,19 @@ window.CHANNELS = [
   { id: "classicvinyl", name: "Classic Vinyl HD",   short: "CV",  category: "music", tag: "Classic", accent: "#8338ec", url: "https://icecast.walmradio.com:8443/classic", note: "60s-70s-80s vinyl classics · 320k", video: false, meta: null },
   { id: "smoothjazz",  name: ".977 Smooth Jazz",    short: "SJ",  category: "music", tag: "Jazz", accent: "#168aad", url: "http://14543.live.streamtheworld.com/977_SMOOJAZZ_SC", note: "Smooth jazz classics", video: false, meta: null },
 
-  // ── NEWS / TALK (audio) ──────────────────────────────────────────────
+  // ── MUSIC · NEWS TALK (broadcast) ────────────────────────────────────
   { id: "npr",         name: "NPR 24-Hour",         short: "NP",  category: "music", tag: "News Talk", accent: "#1b4332", url: "https://npr-ice.streamguys1.com/live.mp3", note: "National public radio", video: false, meta: null },
-  { id: "nbcnews",     name: "NBC News Radio",      short: "NN",  category: "music", tag: "News Talk", accent: "#495057", url: "https://stream.revma.ihrhls.com/zc6043", note: "Live national news", video: false, meta: null },
-  { id: "foxnews",     name: "Fox News Radio",      short: "FN",  category: "music", tag: "News Talk", accent: "#c1121f", url: "https://live.amperwave.net/direct/foxnewsradio-foxnewsradioaac-imc", note: "Live national news", video: false, meta: null },
 
   // ── WATCH (video channels, same engine) ──────────────────────────────
-  { id: "cbsnews",  name: "CBS News 24/7",   short: "CB",  category: "tv", tag: "National News", accent: "#b11226", url: "https://cbsn-us.cbsnstream.cbsnews.com/out/v1/55a8648e8f134e82a470f83d562deeca/master.m3u8", note: "Live national news",  video: true, meta: null },
-  { id: "abcnews",  name: "ABC News Live",   short: "AB",  category: "tv", tag: "National News", accent: "#1f6feb", url: "https://abcnews-livestreams.akamaized.net/out/v1/42a9b78d0a1f4b6599bbdfb1ae512bc4/abcn-live-01-cmaf-manifest/abcn-live-01-index.m3u8", note: "Live national news", video: true, meta: null },
-  { id: "nbcnow",   name: "NBC News NOW",    short: "NB",  category: "tv", tag: "National News", accent: "#7b2ff2", url: "https://d1si3n1st4nkgb.cloudfront.net/10502/88896001/hls/master.m3u8?ads.xumo_channelId=88896001", note: "Live national news", video: true, meta: null },
-  { id: "newsy",    name: "Newsy",           short: "NY",  category: "tv", tag: "National News", accent: "#0466c8", url: "https://d3lqmwafieqjgc.cloudfront.net/out/v1/5f5d26e640934e5a949b66e865e2e5c1/index.m3u8", note: "News in depth", video: true, meta: null },
-  // City news — real local-market feeds (CBS-owned stations, live regional news rounds)
-  { id: "estrellanews", name: "Estrella News", short: "EN", category: "tv", tag: "News en Español", accent: "#06c167", url: "https://estrella-news-oando.amagi.tv/playlist.m3u8", note: "Spanish-language news 24/7", video: true, meta: null },
-  { id: "vegaslife", name: "Vegas Life TV", short: "VL", category: "tv", tag: "City News", accent: "#f1faee", url: "https://cdn.vegasplus.us/vegas/vltv/playlist.m3u8", note: "Las Vegas lifestyle & local", video: true, meta: null },
-  { id: "dw",       name: "DW English",      short: "DW",  category: "tv", tag: "World News", accent: "#0b5cd6", url: "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8", note: "Global news from Germany", video: true, meta: null },
-  { id: "france24en", name: "France 24 English", short: "F2", category: "tv", tag: "World News", accent: "#00a0e1", url: "https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8", note: "International news from Paris", video: true, meta: null },
-  { id: "nhk",      name: "NHK World Japan", short: "NH",  category: "tv", tag: "World News", accent: "#d62828", url: "https://cdn.pishow.tv/ott/live/455/master.m3u8", note: "Japan & world news", video: true, meta: null },
+  // News: kept to two (national + Spanish). Rest is entertainment.
+  { id: "cbsnews",  name: "CBS News 24/7",   short: "CB",  category: "tv", tag: "News", accent: "#b11226", url: "https://cbsn-us.cbsnstream.cbsnews.com/out/v1/55a8648e8f134e82a470f83d562deeca/master.m3u8", note: "Live national news",  video: true, meta: null },
+  { id: "estrellanews", name: "Estrella News", short: "EN", category: "tv", tag: "News", accent: "#06c167", url: "https://estrella-news-oando.amagi.tv/playlist.m3u8", note: "Spanish-language news 24/7", video: true, meta: null },
+  // Entertainment (all play-verified)
+  { id: "afv",      name: "America's Funniest Home Videos", short: "AF", category: "tv", tag: "Entertainment", accent: "#ffbe0b", url: "https://linear-1208.frequency.stream/mt/vizio/1208/hls/master/playlist.m3u8", note: "Classic clip show · 24/7", video: true, meta: null },
+  { id: "absolutereality", name: "Absolute Reality by WE TV", short: "AR", category: "tv", tag: "Entertainment", accent: "#e63946", url: "https://amc-absolutereality-1-us.plex.wurl.tv/playlist.m3u8", note: "Reality TV marathons", video: true, meta: null },
+  { id: "vevolatino-tv", name: "Vevo Latino", short: "VU", category: "tv", tag: "Music Videos", accent: "#f72585", url: "https://amg00056-amg00056c13-rakuten-es-3246.playouts.now.amagi.tv/playlist.m3u8", note: "Latin hits music videos", video: true, meta: null },
+  { id: "latinochannel", name: "Latino Channel TV", short: "LT", category: "tv", tag: "Music Videos", accent: "#00b4d8", url: "https://cdn.vegasplus.us/vegas/latch/playlist.m3u8", note: "Latin entertainment", video: true, meta: null },
+  { id: "vegaslife", name: "Vegas Life TV", short: "VL", category: "tv", tag: "Entertainment", accent: "#f1faee", url: "https://cdn.vegasplus.us/vegas/vltv/playlist.m3u8", note: "Las Vegas lifestyle & local", video: true, meta: null },
   { id: "nasa",     name: "NASA TV",         short: "NA",  category: "tv", tag: "Science",  accent: "#0b3d91", url: "https://ntv2.akamaized.net/hls/live/2013923/NASA-NTV2-HLS/master.m3u8", note: "Live from space", video: true, meta: null },
   { id: "redbull",  name: "Red Bull TV",     short: "RB",  category: "tv", tag: "Sports",   accent: "#d61f26", url: "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8", note: "Extreme sports & adventure", video: true, meta: null },
   { id: "hisgirlfriday", name: "His Girl Friday", short: "HG", category: "tv", tag: "Movies", accent: "#4361ee", url: "https://archive.org/download/his_girl_friday/his_girl_friday_512kb.mp4", note: "1940 screwball classic · public domain", video: true, meta: null },
