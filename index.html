@@ -173,6 +173,131 @@
   #placecard .hint{font-size:12px; color:var(--ink-dim); margin-top:10px; grid-column:1/-1; line-height:1.4;}
   #placecard .close{margin-top:14px; grid-column:1/-1;}
 
+  /* ── Liquid-glass primitives (iPad-Safari-safe, no deps) ────── */
+  .glass-card{
+    position:relative;
+    background:rgba(255,255,255,.075);
+    -webkit-backdrop-filter:blur(22px) saturate(1.6);
+    backdrop-filter:blur(22px) saturate(1.6);
+    border:1px solid rgba(255,255,255,.16);
+    border-radius:24px;
+    box-shadow:0 10px 40px rgba(0,0,0,.35),
+               inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .glass-card::before{          /* specular top edge */
+    content:""; position:absolute; inset:0 0 auto 0; height:1px;
+    background:linear-gradient(90deg, transparent 4%, rgba(255,255,255,.55) 50%, transparent 96%);
+    border-radius:24px 24px 0 0; pointer-events:none;
+  }
+
+  /* ── Bottom navigation bar (Delta-style) ────────────────────── */
+  #navbar{position:fixed; left:0; right:0; bottom:0; z-index:50; display:none;
+    justify-content:space-around; align-items:stretch;
+    background:rgba(11,13,24,.72); -webkit-backdrop-filter:blur(24px) saturate(1.7);
+    backdrop-filter:blur(24px) saturate(1.7);
+    border-top:1px solid rgba(255,255,255,.14);
+    box-shadow:0 -12px 40px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.18);
+    padding:8px 10px calc(8px + env(safe-area-inset-bottom));}
+  body.hasbar #navbar{display:flex;}
+  body.hasbar .screen{bottom:calc(78px + env(safe-area-inset-bottom));}
+  .navbtn{display:flex; flex-direction:column; align-items:center; gap:4px;
+    padding:8px 14px; border-radius:14px; color:var(--ink-dim);
+    background:transparent; border:1px solid transparent;
+    font-size:clamp(10px,1vw,13px); letter-spacing:.1em; text-transform:uppercase; font-weight:650;
+    transition:background .18s ease, color .18s ease, box-shadow .18s ease;}
+  .navbtn .ni{font-size:clamp(18px,2.1vw,26px); line-height:1;
+    filter:grayscale(.35) brightness(1.15);}
+  .navbtn.on{color:#fff;
+    background:rgba(255,255,255,.12);
+    -webkit-backdrop-filter:blur(18px) saturate(1.7); backdrop-filter:blur(18px) saturate(1.7);
+    border:1px solid rgba(255,255,255,.2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 4px 18px rgba(124,92,255,.22);}
+  .navbtn.on{color:#fff; background:rgba(124,92,255,.22);}
+  .navbtn.playing .ni::after{content:" ●"; color:#7c5cff; font-size:.6em;}
+
+  /* ── Home spotlight strip (horizontal scroll cards) ─────────── */
+  .spotlight-strip{display:flex; gap:14px; overflow-x:auto; -webkit-overflow-scrolling:touch;
+    padding:2px 28px 20px; scrollbar-width:none;}
+  .spotlight-strip::-webkit-scrollbar{display:none;}
+  .spot{flex:none; width:clamp(240px,26vw,340px); text-align:left;
+    padding:16px 18px; border-radius:22px; display:flex; flex-direction:column; gap:6px;}
+  .spot .sp-top{display:flex; align-items:center; gap:10px;}
+  .spot .sp-ic{width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
+    font-size:19px; background:rgba(255,255,255,.1); flex:none;}
+  .spot .sp-kind{font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-dim);}
+  .spot .sp-name{font-size:clamp(16px,1.7vw,21px); font-weight:700; letter-spacing:-.01em;}
+  .spot .sp-blurb{font-size:clamp(12px,1.2vw,15px); color:var(--ink-dim); line-height:1.35;}
+  .spot .sp-cta{margin-top:4px; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:#b9a7ff; font-weight:650;}
+
+  /* ── Discover screen ────────────────────────────────────────── */
+  #discover{background:linear-gradient(180deg,#101a38,#0b0d18);}
+  .discover-scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 24px 24px;}
+  .dsec h3{margin:14px 4px 10px; font-size:13px; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-dim); font-weight:600;}
+  .spot-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px;}
+  .spot-grid .spot{width:auto;}
+
+  /* ── Weather screen ─────────────────────────────────────────── */
+  #weather{background:linear-gradient(180deg,#101a38,#0b0d18);}
+  #weather .wx{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:8px 28px 20px;}
+  #weather .big{display:flex; align-items:center; gap:clamp(16px,3vw,44px); margin:clamp(6px,2vh,24px) 0;}
+  #weather .temp{font-size:clamp(64px,10vw,150px); font-weight:750; letter-spacing:-.04em;
+    line-height:.95; font-variant-numeric:tabular-nums;}
+  #weather .cond{font-size:clamp(44px,7vw,110px); line-height:1;}
+  #weather .desc{font-size:clamp(16px,1.8vw,24px); color:var(--ink);}
+  #weather .hi-lo{font-size:clamp(13px,1.4vw,18px); color:var(--ink-dim); margin-top:.4em;}
+  #weather .hours{display:flex; gap:clamp(10px,1.4vw,22px); overflow-x:auto;
+    padding:14px 0 6px; border-top:1px solid var(--line);}
+  #weather .hr{flex:none; text-align:center; min-width:clamp(56px,6vw,84px);}
+  #weather .hr .t{font-variant-numeric:tabular-nums; font-weight:650; font-size:clamp(15px,1.6vw,20px);}
+  #weather .hr .i{font-size:clamp(20px,2.4vw,32px); margin:4px 0;}
+  #weather .hr .l{font-size:clamp(10px,1vw,13px); color:var(--ink-dim);}
+  #weather .meta-row{display:flex; gap:clamp(18px,3vw,54px); margin-top:clamp(12px,2.4vh,28px);}
+  #weather .mr .n{font-size:clamp(20px,2.6vw,36px); font-weight:700;}
+  #weather .mr .l{font-size:clamp(10px,1vw,13px); letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-dim); margin-top:.3em;}
+  #weather .note{padding:8px 0 max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:12px;}
+
+  /* ── About screen ───────────────────────────────────────────── */
+  #about{background:radial-gradient(1100px 700px at 20% 0%, rgba(124,92,255,.2), transparent 60%), #0b0d18;}
+  #about .wrap{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:clamp(10px,3vh,40px) clamp(24px,5vw,80px);}
+  #about .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:clamp(11px,1.3vw,15px);
+    color:var(--ink-dim);}
+  #about h1{font-size:clamp(38px,5.5vw,80px); margin:.1em 0; letter-spacing:-.02em;}
+  #about .about-hero{display:flex; align-items:center; gap:clamp(16px,2.4vw,34px);
+    padding:clamp(16px,2.2vw,30px) clamp(18px,2.4vw,36px); margin-bottom:clamp(12px,2vh,24px);}
+  #about .avatar{width:clamp(64px,7vw,110px); height:clamp(64px,7vw,110px); border-radius:50%;
+    display:grid; place-items:center; font-size:clamp(28px,3.4vw,52px); font-weight:800; color:#fff;
+    background:radial-gradient(circle at 30% 25%, #a78bfa, #6d4aff 65%);
+    box-shadow:0 0 0 3px rgba(255,214,10,.85), 0 8px 30px rgba(0,0,0,.4); flex:none;}
+  #about .tier-badge{display:inline-block; margin-top:6px; padding:6px 14px; border-radius:999px;
+    background:linear-gradient(135deg,#ffd60a,#f4a261); color:#231a00;
+    font-size:clamp(11px,1.1vw,14px); font-weight:800; letter-spacing:.06em;
+    box-shadow:0 2px 12px rgba(255,214,10,.35);}
+  #about .story{font-size:clamp(16px,1.9vw,25px); line-height:1.5; color:var(--ink);
+    max-width:60ch; padding:clamp(14px,1.8vw,26px) clamp(18px,2.2vw,32px); margin:0 0 clamp(12px,2vh,24px);}
+  #about .facts{display:flex; gap:clamp(14px,2vw,40px); margin:0 0 clamp(12px,2vh,24px); flex-wrap:wrap;}
+  #about .fact{border-radius:20px;
+    padding:clamp(12px,1.6vw,22px) clamp(16px,2vw,30px);
+    min-width:clamp(110px,12vw,170px);}
+  #about .fact .n{font-size:clamp(24px,3.4vw,48px); font-weight:750;}
+  #about .fact .l{font-size:clamp(10px,1vw,13px); letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-dim); margin-top:.35em;}
+  #about .badges{display:flex; gap:clamp(12px,1.6vw,26px); flex-wrap:wrap;
+    padding:clamp(12px,1.6vw,22px) clamp(18px,2.2vw,32px); margin-bottom:clamp(12px,2vh,24px);}
+  #about .badge{display:flex; align-items:center; gap:10px;
+    padding:10px 18px; border-radius:999px;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+    font-size:clamp(13px,1.3vw,17px); font-weight:650;}
+  #about .badge .b-ic{font-size:clamp(18px,2vw,26px);}
+  #about .hint{color:var(--ink-dim); font-size:clamp(13px,1.3vw,17px); max-width:60ch;}
+
+  .tile[data-kind="weather"]{--g1:#155a8a; --g2:#0a2540;}
+  .tile[data-kind="about"]{--g1:#6d4aff; --g2:#241a4d;}
+  .tile[data-kind="discover"]{--g1:#0e7a5f; --g2:#08312a;}
+
   @media (max-width:700px){
     .tiles{grid-template-columns:1fr;}
     #player .stage{flex-direction:column;}
@@ -187,11 +312,11 @@
   <div class="wrap">
     <div class="eyebrow">Your driver</div>
     <h1 id="saver-name">Devin</h1>
-    <p class="why" id="saver-why">Rideshare driver · 1,000 rides and counting</p>
+    <p class="why" id="saver-why">Gold award driver · Uber Pro</p>
     <div class="stats">
-      <div class="stat"><div class="n" id="saver-rating">4.9★</div><div class="l">Rating</div></div>
-      <div class="stat"><div class="n" id="saver-rides">1,000</div><div class="l">Rides</div></div>
-      <div class="stat"><div class="n" id="saver-since">2019</div><div class="l">Driving since</div></div>
+      <div class="stat"><div class="n" id="saver-rating">4.96★</div><div class="l">Rating</div></div>
+      <div class="stat"><div class="n" id="saver-rides">956</div><div class="l">Trips</div></div>
+      <div class="stat"><div class="n" id="saver-since">4.96</div><div class="l">Satisfaction</div></div>
     </div>
     <div class="tap">Tap anywhere to start</div>
   </div>
@@ -206,8 +331,12 @@
   <div class="tiles">
     <button class="tile" data-kind="music" data-go="music"><span class="glow"></span><span class="label">Music</span><span class="sub">Pick a station</span></button>
     <button class="tile" data-kind="tv" data-go="tv"><span class="glow"></span><span class="label">Watch</span><span class="sub">Pick a channel</span></button>
+    <button class="tile" data-kind="discover" data-go="discover"><span class="glow"></span><span class="label">Discover</span><span class="sub">Local spots & events</span></button>
     <button class="tile" data-kind="map" data-go="map"><span class="glow"></span><span class="label">Ride</span><span class="sub">Trip progress</span></button>
+    <button class="tile" data-kind="weather" data-go="weather"><span class="glow"></span><span class="label">Weather</span><span class="sub">Here & now</span></button>
+    <button class="tile" data-kind="about" data-go="about"><span class="glow"></span><span class="label">About</span><span class="sub">Your driver</span></button>
   </div>
+  <div class="spotlight-strip" id="spotlight-strip" aria-label="Local highlights"></div>
 </section>
 
 <!-- 3 · CHANNEL GRID -->
@@ -236,7 +365,7 @@
       <div class="state" id="pl-state"></div>
       <div class="controls">
         <button class="btn primary" id="pl-change">Change channel</button>
-        <button class="btn" id="pl-done">Done</button>
+        <button class="btn" id="pl-pause">Pause</button>
       </div>
     </div>
   </div>
@@ -297,6 +426,74 @@
   </div>
 </div>
 
+<!-- 7 · WEATHER -->
+<section id="weather" class="screen" aria-label="Weather">
+  <div class="headrow">
+    <h2 style="margin-left:clamp(6px,1vw,14px)">Weather</h2>
+    <span class="live" id="wx-live" style="display:none"><i></i>LIVE</span>
+  </div>
+  <div class="wx">
+    <div class="big">
+      <div class="cond" id="wx-icon">—</div>
+      <div>
+        <div class="temp"><span id="wx-temp">—</span>°</div>
+        <div class="desc" id="wx-desc"></div>
+        <div class="hi-lo" id="wx-hilo"></div>
+      </div>
+    </div>
+    <div class="hours" id="wx-hours"></div>
+    <div class="meta-row" id="wx-meta"></div>
+    <div class="note" id="wx-note">Loading forecast…</div>
+  </div>
+</section>
+
+<!-- 8 · ABOUT THE DRIVER -->
+<section id="about" class="screen" aria-label="About the driver">
+  <div class="wrap">
+    <div class="glass-card about-hero">
+      <div class="avatar">D</div>
+      <div class="who">
+        <div class="eyebrow">Your driver</div>
+        <h1 id="about-name">Devin</h1>
+        <div class="tier-badge" id="about-tier"></div>
+      </div>
+    </div>
+    <p class="story glass-card" id="about-story"></p>
+    <div class="facts" id="about-facts"></div>
+    <div class="badges glass-card" id="about-badges"></div>
+    <p class="hint">Music pauses automatically when a call comes in. Everything on this screen plays through the car — just pick a channel and enjoy the ride.</p>
+  </div>
+</section>
+
+<!-- 9 · DISCOVER: local spots + local events -->
+<section id="discover" class="screen" aria-label="Discover local">
+  <div class="headrow">
+    <h2 style="margin-left:clamp(6px,1vw,14px)" id="discover-title">Discover</h2>
+    <div class="categories" id="discover-chips" style="margin-left:auto; padding:0;"></div>
+  </div>
+  <div class="discover-scroll" id="discover-scroll">
+    <div class="dsec" id="ds-spots">
+      <h3>Local spots</h3>
+      <div class="spot-grid" id="spot-grid"></div>
+    </div>
+    <div class="dsec" id="ds-events">
+      <h3>What's happening</h3>
+      <div class="spot-grid" id="event-grid"></div>
+    </div>
+  </div>
+  <div class="note" id="discover-note" style="padding:6px 22px max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:11px;"></div>
+</section>
+
+<!-- BOTTOM NAV BAR -->
+<nav id="navbar" aria-label="Main navigation">
+  <button class="navbtn" data-nav="music"><span class="ni">🎵</span>Music</button>
+  <button class="navbtn" data-nav="tv"><span class="ni">📺</span>Watch</button>
+  <button class="navbtn" data-nav="map"><span class="ni">🗺️</span>Ride</button>
+  <button class="navbtn" data-nav="discover"><span class="ni">🧭</span>Discover</button>
+  <button class="navbtn" data-nav="weather"><span class="ni">⛅</span>Weather</button>
+  <button class="navbtn" data-nav="about"><span class="ni">👤</span>About</button>
+</nav>
+
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
 <script src="channels.js"></script>
@@ -307,13 +504,43 @@
 (function(){
   "use strict";
 
-  // ── Config (driver profile shown on the screensaver) ──────────────
+  // ── Config (driver profile shown on the screensaver + About) ──────
+  // Facts mirror the Uber Pro profile; update them here after milestone rides.
   var PROFILE = {
     name: "Devin",
-    why: "Rideshare driver · 1,000 rides and counting",
-    rating: "4.9★",
-    rides: "1,000",
-    since: "2019"
+    tagline: "Gold award driver · Uber Pro",
+    rating: "4.96★",
+    satisfaction: "96%",
+    rides: "525",
+    deliveries: "431",
+    totalTrips: "956",
+    tenure: "1 yr 7 mo",
+    badges: ["300 5-Star Trips", "1 Year with Uber"]
+  };
+  var ABOUT_TEXT = "Main job is a solutions consultant for a software company. " +
+    "If you have an idea, my job is to make sure it becomes a reality. " +
+    "Driving fills the gaps between building things — and pays for the little victories, like braces. 🦷";
+
+  // ── Local spotlight (shown on Home + the Explore tab) ─────────────
+  // Hand-curated local favorites. Swap or extend per city you drive in;
+  // every entry needs: name, kind, blurb, and query (used for the QR deep-link).
+  var LOCATIONS = {
+    default: {
+      city: "Albuquerque",
+      hero: "Duke City essentials — the stops locals actually recommend.",
+      spots: [
+        { name: "Old Town Plaza",           kind: " Historic",    icon: "🏛️", blurb: "1706 plaza, adobe galleries & street performers", q: "Old Town Plaza Albuquerque" },
+        { name: "Sandia Peak Tramway",      kind: "Viewpoint",    icon: "🚡", blurb: "2.7-mile aerial tram up the Sandía crest",        q: "Sandia Peak Tramway" },
+        { name: "Breaking Bad House",       kind: "Pop culture",  icon: "🍗", blurb: "Walter White's house — look, don't pizza-throw",   q: "Breaking Bad house Albuquerque" },
+        { name: "Los Pollos Hermanos",      kind: "Pop culture",  icon: "🍟", blurb: "Twisters again — yes, THAT chicken place",        q: "Los Pollos Hermanos Albuquerque" },
+        { name: "Route 66 Diner",           kind: "Food",         icon: "🍔", blurb: "Central Ave classic, shakes and neon",            q: "Route 66 Diner Central Ave Albuquerque" },
+        { name: "The Grove Café & Bakery",  kind: "Food",         icon: "🥐", blurb: "Locals' brunch favorite downtown",                q: "The Grove Cafe Bakery Albuquerque" },
+        { name: "Indian Pueblo Cultural Center", kind: "Culture", icon: "🪘", blurb: "19 pueblos, murals, frybread & dances",          q: "Indian Pueblo Cultural Center" },
+        { name: "Explora Science Center",   kind: "Family",       icon: "🔬", blurb: "Hands-on science — great with kids",              q: "Explora Science Center Albuquerque" },
+        { name: "ABQ BioPark Botanic Garden", kind: "Outdoors",   icon: "🌿", blurb: "Desert gardens, aquarium & river walks",          q: "ABQ BioPark Botanic Garden" },
+        { name: "El Vado Motel",            kind: " Historic",    icon: "🛏️", blurb: "Restored Route 66 landmark on the river",         q: "El Vado Motel Albuquerque" }
+      ]
+    }
   };
   var IDLE_MS = 90000;           // return to screensaver after this much inactivity
 
@@ -324,25 +551,58 @@
   var RESET_TAPS = 10, RESET_WINDOW = 3000;   // 10 taps within 3 seconds
 
   var $ = function(id){ return document.getElementById(id); };
-  var SCREENS = ["saver","home","grid","player","map"];
+  var SCREENS = ["saver","home","grid","player","map","weather","about","discover"];
   var state = { screen: "saver", kind: "music", channel: null, idleTimer: 0 };
+
+  // Where each nav destination lands. Music/Watch land on the grid *unless*
+  // something is already playing from that tab — then it jumps to the player.
+  function navTarget(dest){
+    if ((dest === "music" || dest === "tv") && state.channel &&
+        state.channel.category === dest) return "player";
+    return dest;
+  }
 
   function show(name){
     state.screen = name;
     SCREENS.forEach(function(s){ $(s).classList.toggle("active", s === name); });
-    // Music is the car stereo: it keeps playing across screens. Video stops when you leave.
-    if (name !== "player" && state.channel && state.channel.video) stopAll();
+    // Music is the car stereo: it keeps playing across screens. Video keeps
+    // playing too, but silently is useless to watch — so a video keeps its
+    // picture; only leaving the player entirely hides it (it stays mounted).
+    document.body.classList.toggle("hasbar", name !== "saver");
     if (name === "home") tickClock();
     if (name === "map") startTrip(); else stopTrip();
+    if (name === "weather") startWeather(); else stopWeather();
+    renderNav();
     armIdle();
+  }
+
+  // ── Bottom nav bar ────────────────────────────────────────────────
+  function renderNav(){
+    var bars = document.querySelectorAll(".navbtn");
+    Array.prototype.forEach.call(bars, function(b){
+      var dest = b.getAttribute("data-nav");
+      b.classList.toggle("on", state.screen === navTarget(dest));
+      var playing = state.channel && state.channel.category === dest &&
+                    !audio.paused && !audio.ended;
+      var vidPlaying = state.channel && state.channel.video && state.channel.category === dest;
+      b.classList.toggle("playing", !!playing || !!vidPlaying);
+      b.textContent = "";
+      var icon = document.createElement("span"); icon.className = "ni";
+      icon.textContent = b.getAttribute("data-icon") || "";
+      b.appendChild(icon);
+      b.appendChild(document.createTextNode(
+        dest === "music" ? "Music" : dest === "tv" ? "Watch" :
+        dest === "map" ? "Ride" : dest === "weather" ? "Weather" :
+        dest === "discover" ? "Discover" : "About"));
+    });
   }
 
   // ── Screensaver content ───────────────────────────────────────────
   $("saver-name").textContent = PROFILE.name;
-  $("saver-why").textContent  = PROFILE.why;
+  $("saver-why").textContent  = PROFILE.tagline;
   $("saver-rating").textContent = PROFILE.rating;
-  $("saver-rides").textContent  = PROFILE.rides;
-  $("saver-since").textContent  = PROFILE.since;
+  $("saver-rides").textContent  = PROFILE.totalTrips;
+  $("saver-since").textContent  = PROFILE.satisfaction.replace("%", "");
 
   // ── Idle → screensaver ────────────────────────────────────────────
   function armIdle(){
@@ -399,13 +659,17 @@
     }
   }, true);
 
+  // ── Bottom nav bar taps ──────────────────────────────────────────
+  document.querySelectorAll(".navbtn").forEach(function(b){
+    b.addEventListener("click", function(){ show(navTarget(b.getAttribute("data-nav"))); });
+  });
+
   // ── Home tiles ────────────────────────────────────────────────────
   document.querySelectorAll(".tile").forEach(function(t){
     t.addEventListener("click", function(){
       var go = t.getAttribute("data-go");
-      if (go === "map") { show("map"); return; }
-      state.kind = go;                       // "music" | "tv"
-      openGrid(go);
+      if (go === "music" || go === "tv"){ state.kind = go; openGrid(go); return; }
+      show(navTarget(go));
     });
   });
 
@@ -454,10 +718,13 @@
     cardsEl.innerHTML = "";
     list.forEach(function(c){
       var b = document.createElement("button");
+      var isLive = state.channel && state.channel.id === c.id &&
+                   ((c.video && !video.paused) || (!c.video && !audio.paused));
       b.className = "card" + (state.channel && state.channel.id === c.id ? " playing" : "");
       b.innerHTML =
         '<span class="dot" style="background:' + (c.accent || "#7c5cff") + '">' + esc(c.short || "♪") + '</span>' +
-        '<span class="txt"><span class="nm">' + esc(c.name) + '</span><span class="nt">' + esc(c.note || "") + '</span></span>';
+        '<span class="txt"><span class="nm">' + esc(c.name) + '</span><span class="nt">' +
+        esc(isLive ? "● now playing" : (c.note || "")) + '</span></span>';
       b.addEventListener("click", function(){ playChannel(c); });
       cardsEl.appendChild(b);
     });
@@ -541,10 +808,26 @@
   }
 
   $("pl-change").addEventListener("click", function(){
-    stopAll();
     openGrid(state.kind);
   });
-  $("pl-done").addEventListener("click", function(){ stopAll(); show("home"); });
+  $("pl-pause").addEventListener("click", togglePause);
+
+  // Pause/resume. Uses pause()/play() on the live element so the source is
+  // never unloaded — resume is instant and the choice survives navigation.
+  function togglePause(){
+    if (!state.channel) return;
+    var el = state.channel.video ? video : audio;
+    if (el.paused){
+      el.play().catch(function(){});
+      $("pl-pause").textContent = "Pause";
+    } else {
+      el.pause();
+      $("pl-pause").textContent = "Play";
+      $("pl-state").textContent = "Paused";
+    }
+  }
+  audio.addEventListener("pause", function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Play"; });
+  audio.addEventListener("play",  function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Pause"; });
 
   function stopAll(){
     clearInterval(metaTimer); metaTimer = null;
@@ -899,6 +1182,209 @@
   }
 
   $("map-back").addEventListener("click", function(){ stopTrip(); show("home"); });
+
+  // ── About the driver (browsable profile) ─────────────────────────
+  function fillAbout(){
+    $("about-name").textContent = PROFILE.name;
+    $("about-story").textContent = ABOUT_TEXT;
+    $("about-tier").textContent = "★ " + PROFILE.tagline;
+    var facts = [
+      [PROFILE.rating, "Star rating"],
+      [PROFILE.satisfaction, "Satisfaction"],
+      [PROFILE.totalTrips, "Total trips"],
+      [PROFILE.tenure, "With Uber"]
+    ];
+    var box = $("about-facts");
+    box.innerHTML = "";
+    facts.forEach(function(f){
+      var d = document.createElement("div");
+      d.className = "fact glass-card";
+      d.innerHTML = '<div class="n">' + esc(f[0]) + '</div><div class="l">' + esc(f[1]) + '</div>';
+      box.appendChild(d);
+    });
+    var bx = $("about-badges");
+    bx.innerHTML = "";
+    PROFILE.badges.forEach(function(b){
+      var s = document.createElement("span");
+      s.className = "badge";
+      s.innerHTML = '<span class="b-ic">🏅</span>' + esc(b);
+      bx.appendChild(s);
+    });
+  }
+  fillAbout();
+
+  // ── Spotlight strip + Discover (local spots & events) ────────────
+  var spotCity = LOCATIONS.default;
+  var QR_CACHE = {};
+
+  function spotCardHtml(sp){
+    return '<div class="sp-top"><span class="sp-ic">' + sp.icon + '</span>' +
+      '<span class="sp-kind">' + esc(sp.kind.trim()) + '</span></div>' +
+      '<div class="sp-name">' + esc(sp.name) + '</div>' +
+      '<div class="sp-blurb">' + esc(sp.blurb) + '</div>' +
+      '<div class="sp-cta">Scan to open in maps</div>';
+  }
+  function openSpot(sp){
+    // Reuse the place-card overlay (QR + name) built for the Ride map.
+    $("pc-kicker").textContent = "Local highlight · " + spotCity.city;
+    $("pc-name").textContent = sp.name;
+    $("pc-addr").textContent = sp.blurb;
+    $("pc-cats").innerHTML = '<span class="cat">' + esc(sp.kind.trim()) + "</span>";
+    var url = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(sp.q || sp.name);
+    drawQr(url);
+    $("placecard").classList.add("open");
+    swallowUntil = Date.now() + 400;
+  }
+
+  function fillSpots(){
+    // Home strip: first 6 spots.
+    var strip = $("spotlight-strip");
+    strip.innerHTML = "";
+    spotCity.spots.slice(0, 6).forEach(function(sp){
+      var b = document.createElement("button");
+      b.className = "spot glass-card";
+      b.innerHTML = spotCardHtml(sp);
+      b.addEventListener("click", function(){ openSpot(sp); });
+      strip.appendChild(b);
+    });
+    // Discover tab: all spots + events feed.
+    var grid = $("spot-grid");
+    grid.innerHTML = "";
+    spotCity.spots.forEach(function(sp){
+      var b = document.createElement("button");
+      b.className = "spot glass-card";
+      b.innerHTML = spotCardHtml(sp);
+      b.addEventListener("click", function(){ openSpot(sp); });
+      grid.appendChild(b);
+    });
+    $("discover-title").textContent = "Discover · " + spotCity.city;
+    loadEvents();
+  }
+
+  // Local events via Google News RSS (Albuquerque) through rss2json
+  // (CORS-enabled JSON). Falls back silently — the spots section always
+  // works regardless.
+  function loadEvents(){
+    var grid = $("event-grid");
+    grid.innerHTML = '<div class="sp glass-card spot" style="width:auto"><div class="sp-blurb">Loading local events…</div></div>';
+    var feed = "https://news.google.com/rss/search?q=Albuquerque+events+festival+concert&hl=en-US&gl=US&ceid=US:en";
+    fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed), {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var items = (d && d.items) ? d.items.slice(0, 8) : [];
+        grid.innerHTML = "";
+        if (!items.length){ grid.innerHTML = '<div class="sp glass-card spot" style="width:auto"><div class="sp-blurb">No local events found right now.</div></div>'; return; }
+        items.forEach(function(it){
+          var title = it.title || "";
+          var link  = it.link || "";
+          var when = "";
+          try { when = new Date(it.pubDate).toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric"}); } catch(e){}
+          var b = document.createElement("button");
+          b.className = "spot glass-card";
+          b.innerHTML = '<div class="sp-top"><span class="sp-ic">📅</span>' +
+            '<span class="sp-kind">' + esc(when) + '</span></div>' +
+            '<div class="sp-name" style="font-size:clamp(14px,1.4vw,18px)">' + esc(title) + '</div>' +
+            '<div class="sp-cta">Scan to read on your phone</div>';
+          b.addEventListener("click", function(){
+            $("pc-kicker").textContent = "Local news · " + spotCity.city;
+            $("pc-name").textContent = title.length > 60 ? title.slice(0, 57) + "…" : title;
+            $("pc-addr").textContent = "Opens the full story on your phone.";
+            $("pc-cats").innerHTML = '<span class="cat">Event</span>';
+            drawQr(link || "https://news.google.com/search?q=Albuquerque+events");
+            $("placecard").classList.add("open");
+            swallowUntil = Date.now() + 400;
+          });
+          grid.appendChild(b);
+        });
+        $("discover-note").textContent = "Spots are hand-picked local favorites · events update hourly from local news.";
+      })
+      .catch(function(){
+        grid.innerHTML = '<div class="sp glass-card spot" style="width:auto"><div class="sp-blurb">Local events unavailable right now.</div></div>';
+      });
+  }
+  fillSpots();
+
+  // ── Weather (Open-Meteo, no API key) ────────────────────────────
+  var WMO_CODES = {
+    0:["☀️","Clear sky"], 1:["🌤️","Mainly clear"], 2:["⛅","Partly cloudy"], 3:["☁️","Overcast"],
+    45:["🌫️","Fog"], 48:["🌫️","Freezing fog"],
+    51:["🌦️","Light drizzle"], 53:["🌦️","Drizzle"], 55:["🌦️","Heavy drizzle"],
+    61:["🌧️","Light rain"], 63:["🌧️","Rain"], 65:["🌧️","Heavy rain"],
+    66:["🌧️","Freezing rain"], 67:["🌧️","Freezing rain"],
+    71:["🌨️","Light snow"], 73:["🌨️","Snow"], 75:["❄️","Heavy snow"], 77:["🌨️","Snow grains"],
+    80:["🌦️","Rain showers"], 81:["🌧️","Rain showers"], 82:["⛈️","Violent showers"],
+    85:["🌨️","Snow showers"], 86:["❄️","Heavy snow showers"],
+    95:["⛈️","Thunderstorm"], 96:["⛈️","Storm + hail"], 99:["⛈️","Storm + hail"]
+  };
+  var weatherTimer = null, weatherData = null;
+
+  function wxIcon(code){ return WMO_CODES[code] || ["🌡️","—"]; }
+
+  function startWeather(){
+    if (weatherData){ paintWeather(); return; }   // cached < 15 min
+    fetchWeather();
+    clearInterval(weatherTimer);
+    weatherTimer = setInterval(fetchWeather, 15 * 60 * 1000);
+  }
+  function stopWeather(){ clearInterval(weatherTimer); weatherTimer = null; }
+
+  function fetchWeather(){
+    if (!navigator.geolocation){
+      $("wx-note").textContent = "Location unavailable on this device.";
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var lat = pos.coords.latitude, lon = pos.coords.longitude;
+      var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat.toFixed(4) +
+        "&longitude=" + lon.toFixed(4) +
+        "&current=temperature_2m,is_day,weather_code,wind_speed_10m,relative_humidity_2m" +
+        "&hourly=temperature_2m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph" +
+        "&forecast_days=1&timeformat=unixtime";
+      fetch(url, {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(d){
+        weatherData = { data: d, t: Date.now() };
+        paintWeather();
+      }).catch(function(){ $("wx-note").textContent = "Forecast unavailable right now."; });
+    }, function(err){
+      $("wx-note").textContent = err && err.code === 1
+        ? "Location permission needed (Settings → Safari)"
+        : "Couldn't get a location fix.";
+    }, { timeout: 12000, maximumAge: 300000 });
+  }
+
+  function paintWeather(){
+    if (!weatherData) return;
+    var d = weatherData.data;
+    var cur = d.current, hr = d.hourly;
+    var ic = wxIcon(cur.weather_code);
+    $("wx-icon").textContent = ic[0];
+    $("wx-desc").textContent = ic[1];
+    $("wx-temp").textContent = Math.round(cur.temperature_2m);
+    $("wx-hilo").textContent = "";
+    var isDay = cur.is_day === 1;
+    $("wx-live").style.display = isDay ? "inline-flex" : "none";
+
+    // Next 6 hours, starting from the current hour.
+    var nowH = Math.floor(Date.now() / 1000 / 3600) * 3600;
+    var startIdx = 0;
+    for (var i = 0; i < hr.time.length; i++){ if (hr.time[i] >= nowH) { startIdx = i; break; } }
+    var hh = $("wx-hours"); hh.innerHTML = "";
+    for (var j = startIdx; j < Math.min(startIdx + 6, hr.time.length); j++){
+      var t = new Date(hr.time[j] * 1000);
+      var ap = t.getHours() >= 12 ? "pm" : "am";
+      var label = (t.getHours() % 12 || 12) + ap;
+      var hi = wxIcon(hr.weather_code[j]);
+      var cell = document.createElement("div");
+      cell.className = "hr";
+      cell.innerHTML = '<div class="t">' + label + '</div><div class="i">' + hi[0] +
+        '</div><div class="l">' + Math.round(hr.temperature_2m[j]) + '°</div>';
+      hh.appendChild(cell);
+    }
+    $("wx-meta").innerHTML =
+      '<div class="mr"><div class="n">' + Math.round(cur.wind_speed_10m) + ' mph</div><div class="l">Wind</div></div>' +
+      '<div class="mr"><div class="n">' + cur.relative_humidity_2m + '%</div><div class="l">Humidity</div></div>' +
+      '<div class="mr"><div class="n">' + (isDay ? "Day" : "Night") + '</div><div class="l">Now</div></div>';
+    $("wx-note").textContent = "Forecast for your current location · updates every 15 minutes.";
+  }
 
   // ── Wake lock (keep the tablet awake while playing) ──────────────
   var wakeLock = null;
