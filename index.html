@@ -503,6 +503,7 @@
   #settings .pfinput{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:10px;
     padding:10px 12px; font-size:14px; font-family:inherit; width:100%; box-sizing:border-box;}
   #settings input.pfinput{width:min(260px,48%);}
+  #settings input.pfinput-sm{width:min(140px,34%); text-align:right;}
   #settings textarea.pfinput{resize:vertical; min-height:84px; line-height:1.45;}
   #settings .pfav{display:flex; align-items:center; gap:8px;}
   #settings .pfav-img{width:44px; height:44px; border-radius:50%; flex:none; display:grid; place-items:center;
@@ -809,11 +810,46 @@
         <div class="lab">Name</div>
         <input id="pf-name" class="pfinput" type="text" maxlength="40" autocomplete="off" spellcheck="false">
       </div>
+      <div class="row">
+        <div class="lab">Badge line</div>
+        <input id="pf-tagline" class="pfinput" type="text" maxlength="60" autocomplete="off" spellcheck="false"
+               placeholder="e.g. Gold award driver · Uber Pro">
+      </div>
       <div class="row col">
         <div class="lab">About me</div>
         <textarea id="pf-about" class="pfinput" rows="4" maxlength="420"></textarea>
         <div class="hint" id="pf-about-count"></div>
       </div>
+    </div>
+
+    <div class="sec">
+        <h3>Stats</h3>
+        <div class="row">
+          <div class="lab">Star rating</div>
+          <input id="pf-rating" class="pfinput pfinput-sm" type="text" maxlength="10" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="row">
+          <div class="lab">Satisfaction</div>
+          <input id="pf-satisfaction" class="pfinput pfinput-sm" type="text" maxlength="10" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="row">
+          <div class="lab">Total trips</div>
+          <input id="pf-totalTrips" class="pfinput pfinput-sm" type="text" maxlength="10" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="row">
+          <div class="lab">With Uber</div>
+          <input id="pf-tenure" class="pfinput pfinput-sm" type="text" maxlength="20" autocomplete="off" spellcheck="false">
+        </div>
+    </div>
+
+    <div class="sec">
+      <h3>Awards</h3>
+        <div class="row col">
+          <div class="lab">Awards (one per line)</div>
+          <textarea id="pf-badges" class="pfinput" rows="3" maxlength="200"
+                    placeholder="300 5-Star Trips&#10;1 Year with Uber"></textarea>
+          <div class="hint">These appear as the medal chips at the bottom of your About screen.</div>
+        </div>
     </div>
 
     <div class="sec">
@@ -880,26 +916,50 @@
   // shot does not blow the ~5MB localStorage quota. If the quota is still
   // hit, the photo is dropped and everything else is kept.
   var PROFILE_KEY = "rs.profile.v1";
-  var PROFILE_DEFAULT = { name: PROFILE.name, about: ABOUT_TEXT };
-  var profile = { name: "", about: "", avatar: "" };   // "" = use the default
+  var PROFILE_DEFAULT = {
+    name: PROFILE.name, about: ABOUT_TEXT, avatar: "",
+    tagline: PROFILE.tagline, rating: PROFILE.rating, satisfaction: PROFILE.satisfaction,
+    totalTrips: PROFILE.totalTrips, tenure: PROFILE.tenure,
+    badges: PROFILE.badges.slice()
+  };
+  // Every field that shows on the About screen is editable. "" = use the default.
+  var profile = {
+    name: "", about: "", avatar: "",
+    tagline: "", rating: "", satisfaction: "", totalTrips: "", tenure: "",
+    badges: []            // [] = use the default badges
+  };
+  var PROFILE_FIELDS = ["name","about","avatar","tagline","rating","satisfaction","totalTrips","tenure"];
   function loadProfile(){
     try {
       var p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
       if (p && typeof p === "object"){
-        if (typeof p.name === "string") profile.name = p.name;
-        if (typeof p.about === "string") profile.about = p.about;
-        if (typeof p.avatar === "string") profile.avatar = p.avatar;
-        if (profile.name) PROFILE.name = profile.name;
-        if (profile.about) ABOUT_TEXT = profile.about;
+        PROFILE_FIELDS.forEach(function(k){
+          if (typeof p[k] === "string") profile[k] = p[k];
+        });
+        if (Array.isArray(p.badges)) profile.badges = p.badges.filter(function(b){ return typeof b === "string"; });
+        applyProfileVars();
       }
     } catch(e){}
+  }
+  // Push the profile values onto the PROFILE runtime object the renderers read.
+  function applyProfileVars(){
+    PROFILE.name = profile.name || PROFILE_DEFAULT.name;
+    ABOUT_TEXT = profile.about || PROFILE_DEFAULT.about;
+    PROFILE.tagline = profile.tagline || PROFILE_DEFAULT.tagline;
+    PROFILE.rating = profile.rating || PROFILE_DEFAULT.rating;
+    PROFILE.satisfaction = profile.satisfaction || PROFILE_DEFAULT.satisfaction;
+    PROFILE.totalTrips = profile.totalTrips || PROFILE_DEFAULT.totalTrips;
+    PROFILE.tenure = profile.tenure || PROFILE_DEFAULT.tenure;
+    PROFILE.badges = profile.badges.length ? profile.badges.slice() : PROFILE_DEFAULT.badges.slice();
   }
   function saveProfile(){
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); return true; }
     catch(e){
       // quota: retry without the photo, which is the only heavy field
       try {
-        localStorage.setItem(PROFILE_KEY, JSON.stringify({name: profile.name, about: profile.about, avatar: ""}));
+        var slim = {}; PROFILE_FIELDS.forEach(function(k){ slim[k] = profile[k]; });
+        slim.badges = profile.badges; slim.avatar = "";
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(slim));
         profile.avatar = "";
         return false;
       } catch(e2){ return false; }
@@ -917,8 +977,7 @@
     }
   }
   function applyProfile(){
-    PROFILE.name = profile.name || PROFILE_DEFAULT.name;
-    ABOUT_TEXT = profile.about || PROFILE_DEFAULT.about;
+    applyProfileVars();
     paintAvatar();
     fillAbout();
     var sub = $("greet-sub");
@@ -1319,6 +1378,12 @@
     // About me fields
     $("pf-name").value = PROFILE.name;
     $("pf-about").value = ABOUT_TEXT;
+    $("pf-tagline").value = PROFILE.tagline;
+    $("pf-rating").value = PROFILE.rating;
+    $("pf-satisfaction").value = PROFILE.satisfaction;
+    $("pf-totalTrips").value = PROFILE.totalTrips;
+    $("pf-tenure").value = PROFILE.tenure;
+    $("pf-badges").value = PROFILE.badges.join("\n");
     paintPfPreview();
     $("pf-about-count").textContent = ABOUT_TEXT.length + " / 420";
     document.body.classList.add("settings-open");
@@ -1413,8 +1478,29 @@
     saveProfile(); applyProfile();
     $("pf-about-count").textContent = v.length + " / 420";
   }
+  // One generic input handler for the plain text fields: write to profile,
+  // save, repaint everything that reads PROFILE.
+  function pfCommitField(key){
+    var v = ($("pf-" + key).value || "").trim();
+    profile[key] = v;
+    saveProfile(); applyProfile();
+  }
   $("pf-name").addEventListener("input", pfCommitName);
   $("pf-about").addEventListener("input", pfCommitAbout);
+  ["tagline","rating","satisfaction","totalTrips","tenure"].forEach(function(k){
+    var el = $("pf-" + k);
+    if (el) el.addEventListener("input", function(){ pfCommitField(k); });
+  });
+
+  // Awards: one per line in a textarea → array. Empty = back to the defaults.
+  function pfCommitBadges(){
+    var raw = $("pf-badges").value || "";
+    var list = raw.split("\n").map(function(x){ return x.trim(); })
+                  .filter(function(x){ return x.length; });
+    profile.badges = list;
+    saveProfile(); applyProfile();
+  }
+  $("pf-badges").addEventListener("input", pfCommitBadges);
 
   // Photo: downscale to a 400px square JPEG, then store as a data URL.
   function pfReadFile(file){
