@@ -105,3 +105,26 @@ navigate; a 600 ms swallow window covers the 10th tap's click.
 - [ ] News tab (same channel engine, `category: "news"`).
 - [ ] Public landing page + sitemap + GSC at launch.
 - [ ] Native iOS app (separate project, needs Apple Developer Program $99/yr).
+
+## Phase 2 + 3 (2026-12-27)
+
+- **YouTube** — 10 verified videos as a `YouTube` tag in the Watch tab. Rows carry `yt: "<videoId>"`
+  instead of `url`; `playChannel` branches to the iframe player API (`ytEnsureApi`, `ytPlay`, `ytStop`).
+  The player's `<video>` is untouched for ordinary video. `body.video-mode` gives the picture a
+  16:9 box and shrinks the meta column.
+- **Radio Browser** — "Load more stations" row under the Music grid. Queries
+  `de1.api.radio-browser.info` (fallbacks `at1`, `nl1`), `hidebroken=true`, HTTPS-only, US only,
+  tag-filtered from the active chip; results append as `rb-*` pseudo-channels. `lastcheckok` is
+  kept on the channel as `health`. No channel is written to `channels.js` — it is all runtime.
+- **Worker** (`worker/`) — `rideshare-api`, three jobs: `/health`, `/nowplaying` (ICY reader),
+  `/pluto/channels`. Tested locally with stubbed fetch; **not deployed** (no Cloudflare login on
+  this machine). The app has `WORKER_BASE` at the top of the script — set it to the Worker origin
+  and now-playing titles light up for every station without a JSON feed.
+
+### Two things learned the hard way (new)
+
+11. **GitHub Pages caches for 10 minutes.** Editing `channels.js` and reloading the page shows the
+    old data. `index.html` loads it as `channels.js?v=N` — bump the `v` when the lineup changes.
+12. **YouTube iframe needs an explicit box.** `position:absolute; inset:0` inside a flex panel
+    gave it a 452px column and it letterboxed. `aspect-ratio:16/9` with a centered flex parent
+    is what actually renders full-bleed.
