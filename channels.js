@@ -10,17 +10,17 @@ window.CHANNELS = [
   // ── MUSIC · AD-FREE (commercial-free streams — the defaults) ─────────
   // The app resets to this one (see DEFAULT_CHANNEL in index.html) — a quiet,
   // lyric-free bed for a new rider while the driver pulls out.
-  { id: "lofi-chill",   name: "Litt Live Lofi",       short: "LF",  category: "music", tag: "Ad-Free", ads: false, accent: "#8ecae6", url: "https://das-sa39.cdnstream1.com/5582_128", note: "Chill instrumental lofi · no ads", meta: null },
-  { id: "rp-main",      name: "Radio Paradise",       short: "RP",  category: "music", tag: "Ad-Free", ads: false, accent: "#f4a261", url: "https://stream.radioparadise.com/mp3-128",      note: "Eclectic mix · no ads", meta: null },
-  { id: "rp-mellow",    name: "RP Mellow",            short: "RM",  category: "music", tag: "Ad-Free", ads: false, accent: "#e9c46a", url: "https://stream.radioparadise.com/mellow-128",   note: "Calm & acoustic · no ads", meta: null },
-  { id: "rp-rock",      name: "RP Rock",              short: "RR",  category: "music", tag: "Ad-Free", ads: false, accent: "#e76f51", url: "https://stream.radioparadise.com/rock-128",     note: "Classic & modern rock · no ads", meta: null },
-  { id: "rp-global",    name: "RP Global",            short: "RG",  category: "music", tag: "Ad-Free", ads: false, accent: "#2a9d8f", url: "https://stream.radioparadise.com/global-128",   note: "World music · no ads", meta: null },
-  { id: "rp-eclectic",  name: "RP Eclectic",          short: "RE",  category: "music", tag: "Ad-Free", ads: false, accent: "#8ecae6", url: "https://stream.radioparadise.com/eclectic-128", note: "Best of the rest · no ads", meta: null },
-  { id: "kexp",         name: "KEXP 90.3",            short: "KX",  category: "music", tag: "Ad-Free", ads: false, accent: "#ff9f1c", url: "https://kexp.streamguys1.com/kexp160.aac",      note: "Seattle indie & discovery · no ads", meta: { type: "kexp" } },
-  { id: "wqxr",         name: "WQXR New York",        short: "WQ",  category: "music", tag: "Ad-Free", ads: false, accent: "#4361ee", url: "https://stream.wnyc.org/wqxr",                  note: "Classical · public radio · no ads", meta: null },
+  { id: "lofi-chill",   name: "Litt Live Lofi",       short: "LF",  category: "music", tag: "Public Radio", ads: false, accent: "#8ecae6", url: "https://das-sa39.cdnstream1.com/5582_128", note: "Chill instrumental lofi", meta: null },
+  { id: "rp-main",      name: "Radio Paradise",       short: "RP",  category: "music", tag: "Public Radio", ads: false, accent: "#f4a261", url: "https://stream.radioparadise.com/mp3-128",      note: "Eclectic mix", meta: null },
+  { id: "rp-mellow",    name: "RP Mellow",            short: "RM",  category: "music", tag: "Public Radio", ads: false, accent: "#e9c46a", url: "https://stream.radioparadise.com/mellow-128",   note: "Calm & acoustic", meta: null },
+  { id: "rp-rock",      name: "RP Rock",              short: "RR",  category: "music", tag: "Public Radio", ads: false, accent: "#e76f51", url: "https://stream.radioparadise.com/rock-128",     note: "Classic & modern rock", meta: null },
+  { id: "rp-global",    name: "RP Global",            short: "RG",  category: "music", tag: "Public Radio", ads: false, accent: "#2a9d8f", url: "https://stream.radioparadise.com/global-128",   note: "World music", meta: null },
+  { id: "rp-eclectic",  name: "RP Eclectic",          short: "RE",  category: "music", tag: "Public Radio", ads: false, accent: "#8ecae6", url: "https://stream.radioparadise.com/eclectic-128", note: "Best of the rest", meta: null },
+  { id: "kexp",         name: "KEXP 90.3",            short: "KX",  category: "music", tag: "Public Radio", ads: false, accent: "#ff9f1c", url: "https://kexp.streamguys1.com/kexp160.aac",      note: "Seattle indie & discovery", meta: { type: "kexp" } },
+  { id: "wqxr",         name: "WQXR New York",        short: "WQ",  category: "music", tag: "Public Radio", ads: false, accent: "#4361ee", url: "https://stream.wnyc.org/wqxr",                  note: "Classical · public radio", meta: null },
 
   // ── MUSIC · LATIN AD-FREE ─────────────────────────────────────────────
-  { id: "vevolatino",   name: "Vevo Latino",          short: "VL",  category: "music", tag: "Latin Ad-Free", ads: false, accent: "#ff006e", url: "https://amg00056-amg00056c13-rakuten-es-3246.playouts.now.amagi.tv/playlist.m3u8", note: "Latin hits music videos · no ads", video: true, meta: null },
+  { id: "vevolatino",   name: "Vevo Latino",          short: "VL",  category: "music", tag: "Latin", ads: true, accent: "#ff006e", url: "https://amg00056-amg00056c13-rakuten-es-3246.playouts.now.amagi.tv/playlist.m3u8", note: "Latin hits music videos", video: true, meta: null },
 
   // ── MUSIC · NEW MEXICO (broadcast — carries some spots) ──────────────
   { id: "lobo",        name: "97.7 Radio Lobo",     short: "LB",  category: "music", tag: "New Mexico", accent: "#c1121f", url: "https://live.amperwave.net/manifest/agmedia28-klvofmaac-ibc3", note: "Regional Mexican · Las Cruces", meta: null },
@@ -61,6 +61,32 @@ window.CHANNELS = [
   // ── MUSIC · NEWS TALK (broadcast) ────────────────────────────────────
   { id: "npr",         name: "NPR 24-Hour",         short: "NP",  category: "music", tag: "News Talk", accent: "#1b4332", url: "https://npr-ice.streamguys1.com/live.mp3", note: "National public radio", video: false, meta: null },
 
+  // ── MUSIC · EXTRA (added to widen the list again) ─────────────────────
+  { id: "rp-eclectic2", name: "RP Eclectic (alt)", short: "RE", category: "music", tag: "Public Radio", ads: false, accent: "#8ecae6", url: "https://stream.radioparadise.com/eclectic-128", note: "Best of the rest", video: false, meta: null },
+  { id: "wfmu",      name: "WFMU 91.1",        short: "WF",  category: "music", tag: "Public Radio", ads: false, accent: "#f4a261", url: "https://stream0.wfmu.org/freeform-128k", note: "Freeform radio · New Jersey", video: false, meta: null },
+  { id: "wnyc",      name: "WNYC 93.9",        short: "WN",  category: "music", tag: "News Talk", ads: false, accent: "#4361ee", url: "https://stream.wnyc.org/wnyc-am", note: "New York public radio", video: false, meta: null },
+  { id: "kut",       name: "KUT 90.5",         short: "KU",  category: "music", tag: "Public Radio", ads: false, accent: "#ff9f1c", url: "https://streams.kut.org/903", note: "Austin public radio", video: false, meta: null },
+  { id: "wpr",       name: "WPR Music",        short: "WP",  category: "music", tag: "Public Radio", ads: false, accent: "#2a9d8f", url: "https://wpr-ice.streamguys1.com/wpr-music-mp3-128", note: "Wisconsin classical & jazz", video: false, meta: null },
+  { id: "mpr",       name: "MPR News",         short: "MP",  category: "music", tag: "News Talk", ads: false, accent: "#1d3557", url: "https://nis.stream.publicradio.org/nis.mp3", note: "Minnesota public radio", video: false, meta: null },
+  { id: "kcrw",      name: "KCRW 89.9",        short: "KC",  category: "music", tag: "Public Radio", ads: false, accent: "#e76f51", url: "https://kcrw.streamguys1.com/kcrw_192k_mp3_e24_internet_radio", note: "Santa Monica eclectic", video: false, meta: null },
+  { id: "wbgo",      name: "WBGO 88.3",        short: "WB",  category: "music", tag: "Jazz", ads: false, accent: "#168aad", url: "https://wbgo.streamguys.net/wbgo128", note: "Jazz from Newark", video: false, meta: null },
+  { id: "classical", name: "Classical KUSC",   short: "US",  category: "music", tag: "Classic", ads: false, accent: "#7209b7", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/KUSCMP128_SC", note: "Classical from LA", video: false, meta: null },
+  { id: "country2",  name: "95.9 The Ranch",   short: "TC",  category: "music", tag: "Country", ads: true, accent: "#2b9348", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/KTFW_FM_SC", note: "Texas country · Fort Worth", video: false, meta: null },
+  { id: "hiphop2",   name: "Hot 97",           short: "H9",  category: "music", tag: "Hip-Hop", ads: true, accent: "#ef233c", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/WQHTFM_SC", note: "Hip-hop · New York", video: false, meta: null },
+  { id: "top40b",    name: "Z100 New York",    short: "Z1",  category: "music", tag: "Top 40", ads: true, accent: "#3a86ff", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/WHTZFM_SC", note: "Today's hits · New York", video: false, meta: null },
+  { id: "rock2",     name: "98 Rock",          short: "98",  category: "music", tag: "Classic Rock", ads: true, accent: "#6a040f", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/WIYYFM_SC", note: "Rock · Baltimore", video: false, meta: null },
+  { id: "oldies2",   name: "WCBS-FM 101.1",    short: "CB",  category: "music", tag: "Classic", ads: true, accent: "#d4a373", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/WCBSFM_SC", note: "Classic hits · New York", video: false, meta: null },
+  { id: "latin2",    name: "La Mega 97.9",     short: "LM",  category: "music", tag: "Latin", ads: true, accent: "#f72585", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/WSKQFMAAC_SC", note: "Salsa & tropical · New York", video: false, meta: null },
+  { id: "nm2",       name: "KOB 93.3",         short: "K3",  category: "music", tag: "New Mexico", ads: true, accent: "#c1121f", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/KOBFM_SC", note: "Country · Albuquerque", video: false, meta: null },
+  { id: "nm3",       name: "101.7 The Edge",   short: "E1",  category: "music", tag: "New Mexico", ads: true, accent: "#5e60ce", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/KQTMAM_SC", note: "Sports talk · Albuquerque", video: false, meta: null },
+
+  // ── WATCH · TWITCH (embed player; no key) ────────────────────────────
+  // A live 24/7 channel, so it stays in Watch even though Watch is otherwise
+  // the Pluto TV line-up.
+  { id: "tw-burntpeanut", name: "Burnt Peanut", short: "BP", category: "tv", tag: "Twitch",
+    accent: "#9146ff", url: "", twitch: "burntpeanut", video: true, meta: null,
+    note: "24/7 live on Twitch" },
+
   // ── WATCH (video channels, same engine) ──────────────────────────────
   // News: kept to two (national + Spanish). Rest is entertainment.
   { id: "cbsnews",  name: "CBS News 24/7",   short: "CB",  category: "tv", tag: "News", accent: "#b11226", url: "https://cbsn-us.cbsnstream.cbsnews.com/out/v1/55a8648e8f134e82a470f83d562deeca/master.m3u8", note: "Live national news",  video: true, meta: null },
@@ -85,42 +111,4 @@ window.CHANNELS = [
   // ── WATCH · YOUTUBE (iframe player API — no key, no account; ads are theirs) ──
   // 38 videos, every id oEmbed-verified. tag stays "YouTube" so one chip shows
   // them all; `tags` adds them to the genre chips too (Music Videos, Animation…).
-  { id: "yt-rick", name: "Rick Astley — Never Gonna Give You Up", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#ff0033", url: "", yt: "dQw4w9WgXcQ", note: "The original rickroll · 1987", video: true, meta: null },
-  { id: "yt-gangnam", name: "PSY — Gangnam Style", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#22c55e", url: "", yt: "9bZkp7q19f0", note: "K-pop phenomenon · 2012", video: true, meta: null },
-  { id: "yt-despacito", name: "Luis Fonsi — Despacito", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#f72585", url: "", yt: "kJQP7kiw5Fk", note: "Latin pop · 2017", video: true, meta: null },
-  { id: "yt-uptown", name: "Mark Ronson — Uptown Funk", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#a855f7", url: "", yt: "OPf0YbXqDm0", note: "Bruno Mars · 2014", video: true, meta: null },
-  { id: "yt-roar", name: "Katy Perry — Roar", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#f97316", url: "", yt: "CevxZvSJLk8", note: "Pop · 2013", video: true, meta: null },
-  { id: "yt-sugar", name: "Maroon 5 — Sugar", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#ec4899", url: "", yt: "09R8_2nJtjg", note: "Pop · 2015", video: true, meta: null },
-  { id: "yt-seeyou", name: "Wiz Khalifa — See You Again", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#64748b", url: "", yt: "RgKAFK5djSk", note: "Charlie Puth · Furious 7", video: true, meta: null },
-  { id: "yt-blank", name: "Taylor Swift — Blank Space", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#ef4444", url: "", yt: "e-ORhEE9VVg", note: "Pop · 2014", video: true, meta: null },
-  { id: "yt-perfect", name: "Ed Sheeran — Perfect", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#f59e0b", url: "", yt: "2Vv-BfVoq4g", note: "Ballad · 2017", video: true, meta: null },
-  { id: "yt-numb", name: "Linkin Park — Numb", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#4361ee", url: "", yt: "kXYiU_JCYtU", note: "Official music video", video: true, meta: null },
-  { id: "yt-bohem", name: "Queen — Bohemian Rhapsody", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#f4a261", url: "", yt: "fJ9rUzIMcZQ", note: "Official video remaster", video: true, meta: null },
-  { id: "yt-faded", name: "Alan Walker — Faded", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#7209b7", url: "", yt: "60ItHLz5WEA", note: "Official music video", video: true, meta: null },
-  { id: "yt-count", name: "OneRepublic — Counting Stars", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#ff9f1c", url: "", yt: "hT_nvWreIhg", note: "Official music video", video: true, meta: null },
-  { id: "yt-hello", name: "Adele — Hello", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#b5179e", url: "", yt: "YQHsXMglC9A", note: "Official music video", video: true, meta: null },
-  { id: "yt-shape", name: "Ed Sheeran — Shape of You", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#2a9d8f", url: "", yt: "JGwWNGJdvx8", note: "Official music video", video: true, meta: null },
-  { id: "yt-waka", name: "Shakira — Waka Waka", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#fbbf24", url: "", yt: "pRpeEdMmmQ0", note: "2010 World Cup anthem", video: true, meta: null },
-  { id: "yt-darkhorse", name: "Katy Perry — Dark Horse", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#7c3aed", url: "", yt: "0KSOMA3QBU0", note: "Pop · 2013", video: true, meta: null },
-  { id: "yt-axelf", name: "Crazy Frog — Axel F", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#22d3ee", url: "", yt: "k85mRPqvMbE", note: "Novelty hit · 2005", video: true, meta: null },
-  { id: "yt-cosita", name: "El Chombo — Dame Tu Cosita", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#16a34a", url: "", yt: "FzG4uDgje3M", note: "Reggaeton · 2018", video: true, meta: null },
-  { id: "yt-sorry", name: "Justin Bieber — Sorry", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#f472b6", url: "", yt: "fRh_vgS2dFE", note: "Pop · 2015", video: true, meta: null },
-  { id: "yt-lethergo", name: "Passenger — Let Her Go", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#94a3b8", url: "", yt: "RBumgq5yVrA", note: "Folk-pop · 2012", video: true, meta: null },
-  { id: "yt-girls", name: "Maroon 5 — Girls Like You", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#f97316", url: "", yt: "aJOTlE1K90k", note: "Cardi B · 2018", video: true, meta: null },
-  { id: "yt-baby", name: "Justin Bieber — Baby", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#60a5fa", url: "", yt: "kffacxfA7G4", note: "Ludacris · 2010", video: true, meta: null },
-  { id: "yt-romance", name: "Lady Gaga — Bad Romance", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#a78bfa", url: "", yt: "qrO4YZeyl0I", note: "Pop · 2009", video: true, meta: null },
-  { id: "yt-girlfr", name: "Avril Lavigne — Girlfriend", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#ec4899", url: "", yt: "Bg59q4puhmg", note: "Pop-punk · 2007", video: true, meta: null },
-  { id: "yt-fox", name: "Ylvis — The Fox", short: "YT", category: "tv", tag: "YouTube", tags: ["Music Videos"], accent: "#f97316", url: "", yt: "jofNR_WkoCE", note: "What does the fox say? · 2013", video: true, meta: null },
-  { id: "yt-bunny", name: "Big Buck Bunny 4K", short: "YT", category: "tv", tag: "YouTube", tags: ["Animation"], accent: "#ff0033", url: "", yt: "aqz-KE-bpKQ", note: "Blender open movie · 60 fps", video: true, meta: null },
-  { id: "yt-sintel", name: "Sintel", short: "YT", category: "tv", tag: "YouTube", tags: ["Animation"], accent: "#c77dff", url: "", yt: "eRsGyueVLvQ", note: "Blender open movie", video: true, meta: null },
-  { id: "yt-steel", name: "Tears of Steel", short: "YT", category: "tv", tag: "YouTube", tags: ["Animation"], accent: "#5e60ce", url: "", yt: "R6MlUcmOul8", note: "Blender VFX open movie", video: true, meta: null },
-  { id: "yt-elephants", name: "Elephants Dream", short: "YT", category: "tv", tag: "YouTube", tags: ["Animation"], accent: "#06d6a0", url: "", yt: "TLkA0RELQ1g", note: "First Blender open movie", video: true, meta: null },
-  { id: "yt-egg", name: "The Egg — Kurzgesagt", short: "YT", category: "tv", tag: "YouTube", tags: ["Animation"], accent: "#facc15", url: "", yt: "h6fcK_fRYaI", note: "Short story · animation", video: true, meta: null },
-  { id: "yt-universe", name: "The Known Universe", short: "YT", category: "tv", tag: "YouTube", tags: ["Science"], accent: "#0b3d91", url: "", yt: "17jymDn0W6U", note: "AMNH · the observable universe", video: true, meta: null },
-  { id: "yt-powers", name: "Powers of Ten", short: "YT", category: "tv", tag: "YouTube", tags: ["Science"], accent: "#1d4ed8", url: "", yt: "0fKBhvDjuy0", note: "Eames · 1977 · scale of the cosmos", video: true, meta: null },
-  { id: "yt-costa", name: "Costa Rica in 4K", short: "YT", category: "tv", tag: "YouTube", tags: ["Science"], accent: "#2a9d8f", url: "", yt: "LXb3EKWsInQ", note: "Scenery · 60 fps HDR", video: true, meta: null },
-  { id: "yt-zoo", name: "Me at the Zoo", short: "YT", category: "tv", tag: "YouTube", tags: ["Fun & Viral"], accent: "#4cc9f0", url: "", yt: "jNQXAC9IVRw", note: "The first YouTube video · 19 sec", video: true, meta: null },
-  { id: "yt-charlie", name: "Charlie Bit My Finger", short: "YT", category: "tv", tag: "YouTube", tags: ["Fun & Viral"], accent: "#f43f5e", url: "", yt: "_OBlgSz8sSM", note: "Original viral video · 2007", video: true, meta: null },
-  { id: "yt-dance", name: "Evolution of Dance", short: "YT", category: "tv", tag: "YouTube", tags: ["Fun & Viral"], accent: "#8b5cf6", url: "", yt: "dMH0bHeiRNg", note: "Judson Laipply · 2006", video: true, meta: null },
-  { id: "yt-trololo", name: "Mr. Trololo", short: "YT", category: "tv", tag: "YouTube", tags: ["Fun & Viral"], accent: "#64748b", url: "", yt: "oavMtUWDBTM", note: "Internet classic", video: true, meta: null },
 ];

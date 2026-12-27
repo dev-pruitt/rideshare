@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-2">
+<meta name="build" content="rs-2026-12-27-3">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,11 +21,12 @@
     /* The status bar is opaque (apple-mobile-web-app-status-bar-style=black),
        so the web view starts below it and env() is all we need. The small
        floors keep the notch/rounded corners clear on iPhone. */
-    /* iPadOS reports 0 for env(safe-area-inset-top) in a Home Screen app, and
-       the status bar is ~33px, so everything is simply pushed down by a fixed
-       amount. No env() — it cannot report wrong if we never ask it. */
-    --safe-top: 46px;
-    --safe-bottom: 22px;
+    /* The app is pushed down a fixed amount so a Home Screen status bar can
+       never overlap it (iPadOS reports env(safe-area-inset-top) as 0 there).
+       --top-space is the knob the driver controls in Settings → Screen. */
+    --top-space: 22px;
+    --safe-top: var(--top-space);
+    --safe-bottom: 18px;
     --safe-right: 0px;
     --bg:#000000;
     --bg-2:#0d0d0d;
@@ -173,7 +174,8 @@
     right:clamp(28px,5vw,72px); display:flex; align-items:center; justify-content:space-between;}
   .att-wm{font-weight:750; font-size:clamp(13px,1.2vw,16px); letter-spacing:-.01em; display:flex; align-items:center;}
   .att-wm img, .att-wm svg{height:clamp(16px,1.5vw,20px); display:block;}
-  .att-clock{font-variant-numeric:tabular-nums; font-size:clamp(14px,1.4vw,20px); color:var(--ink);}
+  .att-clock{font-variant-numeric:tabular-nums; font-size:clamp(24px,2.6vw,40px);
+    font-weight:650; letter-spacing:-.02em; color:var(--ink);}
   /* Now-playing card on the idle screen: fills the top-left and gives a one-tap
      "change what's on" without leaving the screensaver. */
   .att-np{position:absolute; z-index:5; top:52px; left:clamp(28px,5vw,72px);
@@ -362,13 +364,6 @@
   body.theater #player .meta .ch-name{color:#fff;}
   body.theater #player .controls .btn{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.22); color:#fff;}
   body.theater #player .controls .btn.primary{background:#fff; color:#111214; border-color:transparent;}
-  #theater-exit{display:none; position:absolute; top:max(14px, var(--safe-top));
-    right:max(14px, var(--safe-right)); z-index:70;
-    align-items:center; gap:8px; padding:12px 18px; border-radius:999px;
-    font-size:15px; font-weight:650; background:rgba(0,0,0,.62); color:#fff;
-    border:1px solid rgba(255,255,255,.22);
-    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);}
-  body.theater #theater-exit{display:inline-flex;}
   @media (max-width:700px){ body.theater #player .meta{padding:clamp(12px,3vw,22px);} }
 
   /* ── Map: street map + places + trip KPIs ────────────────────── */
@@ -378,22 +373,26 @@
   #map .live i{width:9px; height:9px; border-radius:50%; background:var(--live);
     box-shadow:0 0 0 0 rgba(255,90,90,.7); animation:pulse 1.8s infinite;}
   @keyframes pulse{ 70%{box-shadow:0 0 0 12px rgba(255,90,90,0);} 100%{box-shadow:0 0 0 0 rgba(255,90,90,0);} }
-  #map .mapwrap{flex:1; display:flex; min-height:0; gap:clamp(12px,1.6vw,22px);
-    padding:6px 20px 8px;}
+  #map .mapwrap{flex:1; display:flex; min-height:0; gap:clamp(12px,1.6vw,20px);
+    padding:4px 20px 8px; align-items:stretch;}
   #map .mapbox{flex:1.5; min-width:0; border-radius:22px; overflow:hidden; position:relative;
     border:1px solid var(--line); background:var(--map-bg);}
   #map #leaflet{position:absolute; inset:0;}
   #map .side{width:clamp(210px,23vw,300px); flex:none; display:flex; flex-direction:column;
-    justify-content:center; gap:clamp(10px,2vh,22px);}
-  #map .kpi-n{font-size:clamp(40px,6vw,84px); font-weight:750; letter-spacing:-.03em;
-    line-height:.95; font-variant-numeric:tabular-nums;}
-  #map .kpi-l{font-size:clamp(10px,1vw,13px); letter-spacing:.22em; text-transform:uppercase;
-    color:var(--ink-dim); margin-top:.4em;}
-  #map .kpi-row{display:flex; gap:clamp(16px,2vw,36px);}
-  #map .kpi.small .kpi-n{font-size:clamp(24px,3vw,44px);}
+    justify-content:center; gap:14px;}
+  #map .kpi{padding:16px 18px; border-radius:18px; background:var(--surface);
+    border:1px solid var(--line);}
+  #map .kpi-n{font-size:clamp(34px,4.4vw,58px); font-weight:750; letter-spacing:-.03em;
+    line-height:1.0; font-variant-numeric:tabular-nums;}
+  #map .kpi-l{font-size:11px; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-dim); margin-top:6px;}
+  #map .kpi-row{display:flex; gap:10px;}
+  #map .kpi-row .kpi{flex:1; min-width:0;}
+  #map .kpi.small .kpi-n{font-size:clamp(22px,2.6vw,34px);}
+  #map .kpi.small .kpi-l{font-size:10px; letter-spacing:.16em;}
   #map .trip-note{font-size:13px; color:var(--ink-dim); min-height:1.2em;}
   #map .places{width:clamp(200px,22vw,290px); flex:none; display:flex; flex-direction:column; min-height:0;}
-  #map .places h3{margin:0 0 8px; font-size:13px; letter-spacing:.2em; text-transform:uppercase;
+  #map .places h3{margin:0 0 8px; font-size:12px; letter-spacing:.18em; text-transform:uppercase;
     color:var(--ink-dim); font-weight:600;}
   #map .plist{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex;
     flex-direction:column; gap:8px; padding-right:2px;}
@@ -473,6 +472,18 @@
   #weather .hr .i{font-size:clamp(20px,2.4vw,32px); margin:4px 0;}
   #weather .hr .l{font-size:clamp(10px,1vw,13px); color:var(--ink-dim);}
   #weather .meta-row{display:flex; gap:clamp(18px,3vw,54px); margin-top:clamp(12px,2.4vh,28px);}
+  #weather .wx-extra{display:flex; gap:clamp(18px,3vw,54px); margin-top:clamp(8px,1.6vh,18px);}
+  #weather .wx-extra .n{font-size:clamp(15px,1.7vw,22px); font-weight:650;}
+  #weather .wx-extra .l{font-size:clamp(10px,1vw,12px); letter-spacing:.18em; text-transform:uppercase;
+    color:var(--ink-dim); margin-top:2px;}
+  #weather .wx-days{display:flex; gap:clamp(10px,1.4vw,22px); margin-top:clamp(14px,2.4vh,26px);}
+  #weather .wx-day{flex:1; text-align:center; padding:12px 6px; border-radius:14px;
+    background:var(--surface); border:1px solid var(--line);}
+  #weather .wx-day .d{font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-dim);}
+  #weather .wx-day .i{font-size:clamp(20px,2.2vw,28px); margin:4px 0;}
+  #weather .wx-day .t{font-size:clamp(14px,1.5vw,19px); font-weight:650;}
+  #weather .wx-day .t b{font-weight:750;}
+  #weather .wx-day .t span{color:var(--ink-dim); font-weight:500; font-size:.82em; margin-left:6px;}
   #weather .mr .n{font-size:clamp(20px,2.6vw,36px); font-weight:700;}
   #weather .mr .l{font-size:clamp(10px,1vw,13px); letter-spacing:.2em; text-transform:uppercase;
     color:var(--ink-dim); margin-top:.3em;}
@@ -545,12 +556,6 @@
     background:var(--surface-2); font-size:14px; font-weight:600;}
   #settings .smallbtn.primary{background:var(--ink); color:var(--invert); border-color:transparent;}
   #settings .kv{font-size:13px; color:var(--ink-dim);}
-  #settings .notes{display:flex; flex-direction:column; gap:10px;}
-  #settings .note{border-left:2px solid var(--accent); padding:2px 0 2px 12px;}
-  #settings .note .nd{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-dim);}
-  #settings .note .nt{font-size:14px; font-weight:650; margin-top:2px;}
-  #settings .note .nb{font-size:13px; color:var(--ink-dim); margin-top:2px; line-height:1.4;}
-  #settings .notes .empty{font-size:13px; color:var(--ink-dim);}
   #settings .row.col{flex-direction:column; align-items:stretch; gap:8px;}
   #settings .row.col .lab{font-size:13px;}
   #settings .pfselect{background:var(--panel-2); color:var(--ink); border:1px solid var(--line);
@@ -668,7 +673,7 @@
         <button class="btn" id="pl-theater">Theater</button>
       </div>
     </div>
-    <button id="theater-exit" aria-label="Exit theater">Exit theater</button>
+
   </div>
 </section>
 
@@ -743,6 +748,8 @@
     </div>
     <div class="hours" id="wx-hours"></div>
     <div class="meta-row" id="wx-meta"></div>
+    <div class="wx-extra" id="wx-extra"></div>
+    <div class="wx-days" id="wx-days"></div>
     <div class="note" id="wx-note">Loading forecast…</div>
   </div>
 </section>
@@ -761,7 +768,7 @@
     <p class="story glass-card" id="about-story"></p>
     <div class="facts" id="about-facts"></div>
     <div class="badges glass-card" id="about-badges"></div>
-    <p class="hint">Music pauses automatically when a call comes in. Everything on this screen plays through the car — just pick a channel and enjoy the ride.</p>
+
   </div>
 </section>
 
@@ -835,6 +842,19 @@
         </div>
       </div>
       <div class="row">
+        <div>
+          <div class="lab">Top margin</div>
+          <div class="hint">How far the app sits below the status bar.</div>
+        </div>
+        <select id="topspace-sel" class="pfselect">
+          <option value="0">None</option>
+          <option value="10">Small</option>
+          <option value="22">Normal</option>
+          <option value="34">Large</option>
+          <option value="46">Extra large</option>
+        </select>
+      </div>
+      <div class="row">
         <div class="lab">Idle timeout</div>
         <select id="idle-sel" class="pfselect">
           <option value="60000">1 minute</option>
@@ -850,9 +870,10 @@
         </div>
         <select id="still-sel" class="pfselect">
           <option value="0">Off</option>
+          <option value="1">1 minute</option>
+          <option value="2.5">2.5 minutes · recommended</option>
           <option value="5">5 minutes</option>
           <option value="10">10 minutes</option>
-          <option value="20">20 minutes</option>
         </select>
       </div>
     </div>
@@ -923,11 +944,6 @@
     </div>
 
     <div class="sec">
-      <h3>What I changed</h3>
-      <div class="notes" id="set-notes">Loading…</div>
-    </div>
-
-    <div class="sec">
       <h3>Maintenance</h3>
       <div class="row">
         <div class="lab">Reset the session</div>
@@ -949,7 +965,6 @@
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
 <script src="channels.js?v=4"></script>
-<script src="notes.js?v=5"></script>
 <script src="pluto.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -993,9 +1008,57 @@
     badges: []            // [] = use the default badges
   };
   var PROFILE_FIELDS = ["name","about","avatar","tagline","rating","satisfaction","totalTrips","tenure"];
+  // ── Profile persistence helper ──────────────────────────────────
+  // iOS clears localStorage for a Home Screen app left unused for a while.
+  // So the profile is mirrored: cookie (survives the longest), IndexedDB (big
+  // fields like the photo), and localStorage (fast path). Whichever copy is
+  // found on boot wins, and the others are re-filled from it.
+  var PROFILE_COOKIE = "rs_profile_v1";
+  function profileToCookie(){
+    try {
+      var v = encodeURIComponent(JSON.stringify(profile));
+      if (v.length > 3800) v = encodeURIComponent(JSON.stringify(
+        {name:profile.name, about:profile.about, tagline:profile.tagline, rating:profile.rating,
+         satisfaction:profile.satisfaction, totalTrips:profile.totalTrips, tenure:profile.tenure}));
+      document.cookie = PROFILE_COOKIE + "=" + v + "; path=/; max-age=31536000; SameSite=Lax";
+    } catch(e){}
+  }
+  function profileFromCookie(){
+    try {
+      var m = document.cookie.match(new RegExp("(?:^|; )" + PROFILE_COOKIE + "=([^;]*)"));
+      return m ? JSON.parse(decodeURIComponent(m[1])) : null;
+    } catch(e){ return null; }
+  }
+  function idbOpen(cb){
+    try {
+      if (!window.indexedDB){ cb(null); return; }
+      var r = indexedDB.open("rs-store", 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore("kv"); };
+      r.onsuccess = function(){ cb(r.result); };
+      r.onerror = function(){ cb(null); };
+    } catch(e){ cb(null); }
+  }
+  function idbPut(key, val){
+    idbOpen(function(db){
+      if (!db) return;
+      try { db.transaction("kv", "readwrite").objectStore("kv").put(val, key); } catch(e){}
+    });
+  }
+  function idbGet(key, cb){
+    idbOpen(function(db){
+      if (!db){ cb(null); return; }
+      try {
+        var r = db.transaction("kv", "readonly").objectStore("kv").get(key);
+        r.onsuccess = function(){ cb(r.result || null); };
+        r.onerror = function(){ cb(null); };
+      } catch(e){ cb(null); }
+    });
+  }
+
   function loadProfile(){
     try {
       var p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+      if (!p || typeof p !== "object") p = profileFromCookie();
       if (p && typeof p === "object"){
         PROFILE_FIELDS.forEach(function(k){
           if (typeof p[k] === "string") profile[k] = p[k];
@@ -1004,6 +1067,16 @@
         applyProfileVars();
       }
     } catch(e){}
+    // pull the full record (incl. photo) out of IndexedDB if localStorage lost it
+    idbGet(PROFILE_KEY, function(v){
+      if (!v || typeof v !== "object") return;
+      if (profile.avatar) return;                     // localStorage already has everything
+      PROFILE_FIELDS.forEach(function(k){ if (typeof v[k] === "string") profile[k] = v[k]; });
+      if (Array.isArray(v.badges)) profile.badges = v.badges.filter(function(b){ return typeof b === "string"; });
+      applyProfileVars(); paintAvatar();
+    });
+    // re-mirror whatever we have so the copies stay fresh
+    try { if (localStorage.getItem(PROFILE_KEY)) { profileToCookie(); idbPut(PROFILE_KEY, profile); } } catch(e){}
   }
   // Push the profile values onto the PROFILE runtime object the renderers read.
   function applyProfileVars(){
@@ -1017,7 +1090,12 @@
     PROFILE.badges = profile.badges.length ? profile.badges.slice() : PROFILE_DEFAULT.badges.slice();
   }
   function saveProfile(){
-    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); return true; }
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      profileToCookie();
+      idbPut(PROFILE_KEY, profile);
+      return true;
+    }
     catch(e){
       // quota: retry without the photo, which is the only heavy field
       try {
@@ -1069,7 +1147,22 @@
         { name: "Indian Pueblo Cultural Center", kind: "Culture", icon: "🪘", blurb: "19 pueblos, murals, frybread & dances",          q: "Indian Pueblo Cultural Center" },
         { name: "Explora Science Center",   kind: "Family",      icon: "🔬", blurb: "Hands-on science — great with kids",              q: "Explora Science Center Albuquerque" },
         { name: "ABQ BioPark Botanic Garden", kind: "Outdoors",  icon: "🌿", blurb: "Desert gardens, aquarium & river walks",          q: "ABQ BioPark Botanic Garden" },
-        { name: "El Vado Motel",            kind: "Historic",    icon: "🛏️", blurb: "Restored Route 66 landmark on the river",         q: "El Vado Motel Albuquerque" }
+        { name: "El Vado Motel",            kind: "Historic",    icon: "🛏️", blurb: "Restored Route 66 landmark on the river",         q: "El Vado Motel Albuquerque" },
+        { name: "Albuquerque Museum",        kind: "Culture",     icon: "🖼️", blurb: "Art, history and the city's story in Old Town",     q: "Albuquerque Museum" },
+        { name: "ABQ BioPark Aquarium",      kind: "Family",      icon: "🐠", blurb: "Sharks, jellyfish and a huge central tank",           q: "ABQ BioPark Aquarium" },
+        { name: "ABQ BioPark Zoo",           kind: "Family",      icon: "🦁", blurb: "Elephants, giraffes and a tropical house",            q: "ABQ BioPark Zoo" },
+        { name: "Sandia Crest House",        kind: "Viewpoint",   icon: "⛰️", blurb: "10,678 ft overlook — best sunset in the county",      q: "Sandia Crest House" },
+        { name: "Petroglyph National Monument", kind: "Outdoors", icon: "🪨", blurb: "17 miles of lava rock and ancient rock art",          q: "Petroglyph National Monument" },
+        { name: "Kirtland AFB & Museum",     kind: "Historic",    icon: "✈️", blurb: "Aviation and Space Museum — free, huge",              q: "National Museum of Nuclear Science and History Albuquerque" },
+        { name: "Civic Plaza & Library",     kind: "Downtown",    icon: "📚", blurb: "Central library, plaza murals and the Alvarado",       q: "Albuquerque Civic Plaza" },
+        { name: "Nob Hill & Central Ave",    kind: "Shopping",    icon: "🛍️", blurb: "Route 66 shops, coffee and neon signs",               q: "Nob Hill Albuquerque Central Avenue" },
+        { name: "Balloon Fiesta Park",       kind: "Outdoors",    icon: "🎈", blurb: "The balloon field — huge at dawn, quiet in the day",   q: "Balloon Fiesta Park Albuquerque" },
+        { name: "Casa Rondena Winery",       kind: "Drinks",      icon: "🍷", blurb: "North Valley winery with a gorgeous patio",           q: "Casa Rondena Winery" },
+        { name: "Marble Brewery",            kind: "Drinks",      icon: "🍺", blurb: "Downtown taproom and patio on 1st St",                q: "Marble Brewery Albuquerque" },
+        { name: "Frontier Restaurant",       kind: "Food",        icon: "🥪", blurb: "Green chile and cinnamon rolls since 1951",            q: "Frontier Restaurant Albuquerque" },
+        { name: "Sadie's Restaurant",        kind: "Food",        icon: "🌶️", blurb: "New Mexican comfort food — the salsa is famous",      q: "Sadie's Restaurant Albuquerque" },
+        { name: "Duke City Bicycles",        kind: "Shopping",    icon: "🚲", blurb: "Bike shop on the way to the Bosque trail",             q: "Duke City Bicycles Albuquerque" },
+        { name: "University of New Mexico",  kind: "Culture",     icon: "🎓", blurb: "Campus, duck pond and the UNM Art Museum",             q: "University of New Mexico" }
       ]
     }
   };
@@ -1084,6 +1177,7 @@
     platform: "",
     show: { music: true, tv: true, map: true, discover: true, weather: true, about: true },
     idleMs: 90000,
+    topSpace: 22,          // px the whole app sits below the status bar
     theme: "auto",         // "auto" follows the device; "dark" / "light" pin it
     stillResetMin: 0       // minutes of no movement before the ride timer resets; 0 = off
   };
@@ -1095,9 +1189,13 @@
       if (typeof saved.idleMs === "number") settings.idleMs = saved.idleMs;
       if (saved.theme === "auto" || saved.theme === "dark" || saved.theme === "light") settings.theme = saved.theme;
       if (typeof saved.stillResetMin === "number") settings.stillResetMin = saved.stillResetMin;
+      if (typeof saved.topSpace === "number") settings.topSpace = saved.topSpace;
     }
   } catch(e){}
   function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
+  function applyTopSpace(){
+    document.documentElement.style.setProperty("--top-space", (settings.topSpace || 0) + "px");
+  }
 
   // Pick readable text on an arbitrary accent fill (white on dark accents,
   // near-black on pale ones). Relative luminance, WCAG.
@@ -1182,7 +1280,8 @@
     state.screen = name;
     SCREENS.forEach(function(s){ $(s).classList.toggle("active", s === name); });
     document.body.classList.toggle("hasrail", name !== "saver");
-    document.body.classList.toggle("video-mode", name === "player" && !!(state.channel && (state.channel.video || state.channel.yt)));
+    document.body.classList.toggle("video-mode", name === "player" && !!(state.channel && (state.channel.video || state.channel.yt || state.channel.twitch)));
+    if (name === "player" && state.channel) state.kind = state.channel.category === "tv" ? "tv" : "music";
     if (name === "home"){ tickClock(); renderHome(); if (!weatherData) fetchWeather(); }
     if (name === "map" || name === "home") startTrip(); else stopTrip();
     if (name === "weather") startWeather(); else stopWeather();
@@ -1465,9 +1564,9 @@
     buildExpRows();
     $("set-channels").textContent = (window.CHANNELS || []).length + " channels";
     $("idle-sel").value = String(settings.idleMs);
+    $("topspace-sel").value = String(settings.topSpace || 0);
     $("still-sel").value = String(settings.stillResetMin || 0);
     paintThemeSeg();
-    paintNotes();
     // About me fields
     $("pf-name").value = PROFILE.name;
     $("pf-about").value = ABOUT_TEXT;
@@ -1509,8 +1608,12 @@
   $("set-reload").addEventListener("click", function(){ location.reload(); });
   $("set-reset").addEventListener("click", function(){ closeSettings(); resetAll(); });
   $("idle-sel").addEventListener("change", function(){ settings.idleMs = parseInt(this.value, 10) || 0; saveSettings(); armIdle(); });
+  $("topspace-sel").addEventListener("change", function(){
+    settings.topSpace = parseInt(this.value, 10) || 0;
+    saveSettings(); applyTopSpace();
+  });
   $("still-sel").addEventListener("change", function(){
-    settings.stillResetMin = parseInt(this.value, 10) || 0;
+    settings.stillResetMin = parseFloat(this.value) || 0;
     saveSettings();
     stillWarned = 0;
   });
@@ -1528,23 +1631,6 @@
       paintThemeSeg();
     });
   });
-  // ── Build notes (what Lumo changed) ─────────────────────────────
-  function paintNotes(){
-    var el = $("set-notes");
-    if (!el) return;
-    var list = window.BUILD_NOTES || [];
-    if (!list.length){ el.innerHTML = '<div class="empty">No changes logged yet.</div>'; return; }
-    el.innerHTML = "";
-    list.forEach(function(n){
-      var d = document.createElement("div");
-      d.className = "note";
-      d.innerHTML = '<div class="nd">' + esc(n.date || "") + '</div>' +
-                    '<div class="nt">' + esc(n.title || "") + '</div>' +
-                    '<div class="nb">' + esc(n.body || "") + '</div>';
-      el.appendChild(d);
-    });
-  }
-
   function paintThemeSeg(){
     Array.prototype.forEach.call(document.querySelectorAll("#theme-seg button"), function(b){
       b.classList.toggle("on", (b.getAttribute("data-theme") || "auto") === settings.theme);
@@ -1671,8 +1757,12 @@
     clearTimeout(state.idleTimer);
     if (state.screen === "saver") return;
     if (document.body.classList.contains("settings-open")) return;
+    if (document.body.classList.contains("theater")) return;   // watching full-screen: stay put
     if (!settings.idleMs) return;
-    state.idleTimer = setTimeout(function(){ show("saver"); }, settings.idleMs);
+    state.idleTimer = setTimeout(function(){
+      if (document.body.classList.contains("theater")) return;
+      show("saver");
+    }, settings.idleMs);
   }
   ["pointerdown","keydown","touchstart","input"].forEach(function(ev){
     document.addEventListener(ev, armIdle, {passive:true});
@@ -1741,7 +1831,7 @@
     buildChips(currentList);
     renderCards(currentList);
     if (kind === "music") renderRbAffordance();
-    if (kind === "tv") renderPlutoAffordance();
+    if (kind === "tv"){ plutoLoad(); }        // Watch is the Pluto TV line-up
     show("grid");
   }
 
@@ -1842,6 +1932,20 @@
     audio.pause(); audio.removeAttribute("src"); audio.load();
     video.pause(); video.removeAttribute("src"); video.load();
 
+    // Twitch: an iframe player, same slot the YouTube embed used.
+    if (c.twitch){
+      $("art-glyph").style.display = "none";
+      video.style.display = "none";
+      $("ytwrap").style.display = "block";
+      $("pl-label").textContent = "Now watching";
+      $("pl-name").textContent = c.name;
+      $("pl-track").textContent = c.note || "";
+      $("pl-state").textContent = "Connecting…";
+      twitchMount(c.twitch);
+      if (opts.silent) return;
+      show("player");
+      return;
+    }
     // YouTube channels take over the art panel with their own iframe player.
     if (c.yt){
       ytStop();
@@ -1899,7 +2003,11 @@
     show("player");
   }
 
-  $("pl-change").addEventListener("click", function(){ openGrid(state.kind); });
+  $("pl-change").addEventListener("click", function(){
+    // follow the channel you're on, not a stale grid kind (that sent Music to Watch)
+    var k = state.channel ? state.channel.category : state.kind;
+    openGrid(k === "tv" ? "tv" : "music");
+  });
   $("pl-pause").addEventListener("click", togglePause);
 
   // ── Theater mode ─────────────────────────────────────────────────
@@ -1910,25 +2018,33 @@
   function isTheater(){ return document.body.classList.contains("theater"); }
   function showTheaterUi(){
     if (!isTheater()) return;
+    // The controls stay up in theater: the Theater button is the way out, so
+    // it must never fade away with the rest of the bar.
     document.body.classList.add("theater-ui");
     clearTimeout(theaterUiTimer);
-    theaterUiTimer = setTimeout(function(){
-      if (isTheater()) document.body.classList.remove("theater-ui");
-    }, 3200);
+  }
+  function theaterLabel(){
+    var b = $("pl-theater");
+    if (b) b.textContent = isTheater() ? "Exit theater" : "Theater";
   }
   function enterTheater(){
     if (!state.channel || !(state.channel.video || state.channel.yt)) return;
     document.body.classList.add("theater");
+    clearTimeout(state.idleTimer);
+    theaterLabel();
     showTheaterUi();
   }
   function exitTheater(){
     document.body.classList.remove("theater");
     document.body.classList.remove("theater-ui");
     clearTimeout(theaterUiTimer);
+    theaterLabel();
     show("player");
   }
-  $("pl-theater").addEventListener("click", function(e){ e.stopPropagation(); enterTheater(); });
-  $("theater-exit").addEventListener("click", function(e){ e.stopPropagation(); exitTheater(); });
+  $("pl-theater").addEventListener("click", function(e){
+    e.stopPropagation();
+    if (isTheater()) exitTheater(); else enterTheater();
+  });
   // Any tap in theater reveals the controls; a tap on the picture also reveals
   // (the player screen is the whole viewport there).
   $("player").addEventListener("click", function(){ if (isTheater()) showTheaterUi(); });
@@ -1964,12 +2080,34 @@
   }
 
   function stopAll(){
+    try { twitchStop(); } catch(e){}
     clearInterval(metaTimer); metaTimer = null;
     killHls();
     ytStop();
     try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch(e){}
     try { video.pause(); video.removeAttribute("src"); video.load(); } catch(e){}
     state.channel = null;
+  }
+
+  // ── Twitch: an iframe player (no key; parent domain must match) ──
+  var twitchFrame = null;
+  function twitchMount(login){
+    var host = $("ytplayer");
+    if (!host) return;
+    host.innerHTML = "";
+    var parent = location.hostname || "localhost";
+    var f = document.createElement("iframe");
+    f.setAttribute("allowfullscreen", "");
+    f.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
+    f.src = "https://player.twitch.tv/?channel=" + encodeURIComponent(login) +
+            "&parent=" + encodeURIComponent(parent) + "&autoplay=true&muted=false";
+    host.appendChild(f);
+    twitchFrame = f;
+    $("pl-state").textContent = "Playing";
+  }
+  function twitchStop(){
+    if (twitchFrame){ try { twitchFrame.remove(); } catch(e){} twitchFrame = null; }
+    var h = $("ytplayer"); if (h) h.innerHTML = "";
   }
 
   // ── YouTube (iframe player API, no key, no account) ──────────────
@@ -2198,6 +2336,22 @@
   function plutoRender(){
     var box = $("cards");
     var old = $("pluto-block"); if (old) old.remove();
+    if (state.kind === "tv"){
+      // Watch is Pluto only: drop the curated cards and their chips
+      box.innerHTML = "";
+      $("chips").innerHTML = "";
+      // …but a Twitch channel is a live stream, so it gets one card on top
+      (window.CHANNELS || []).filter(function(c){ return c.twitch; }).forEach(function(c){
+        var tw = document.createElement("button");
+        tw.className = "card";
+        tw.innerHTML = '<span class="dot" style="background:' + (c.accent || "#9146ff") +
+          ';color:' + inkOn(c.accent || "#9146ff") + '">' + esc(c.short || "TW") + '</span>' +
+          '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
+          '<span class="nt">' + esc(c.note || "") + '</span></span>';
+        tw.addEventListener("click", function(){ playChannel(c); });
+        box.appendChild(tw);
+      });
+    }
     var block = document.createElement("div"); block.id = "pluto-block";
     block.style.gridColumn = "1/-1";
 
@@ -2713,9 +2867,12 @@
       var lat = pos.coords.latitude, lon = pos.coords.longitude;
       var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat.toFixed(4) +
         "&longitude=" + lon.toFixed(4) +
-        "&current=temperature_2m,is_day,weather_code,wind_speed_10m,relative_humidity_2m" +
-        "&hourly=temperature_2m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph" +
-        "&forecast_days=1&timeformat=unixtime";
+        "&current=temperature_2m,is_day,weather_code,wind_speed_10m,relative_humidity_2m," +
+          "apparent_temperature,pressure_msl,cloud_cover,dew_point_2m,precipitation,uv_index,visibility" +
+        "&hourly=temperature_2m,weather_code,precipitation_probability" +
+        "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max," +
+          "sunrise,sunset,uv_index_max,wind_speed_10m_max" +
+        "&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=6&timeformat=unixtime";
       fetch(url, {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(d){
         weatherData = { data: d, t: Date.now() };
         paintWeather();
@@ -2733,14 +2890,18 @@
     $("wx-icon").textContent = ic[0];
     $("wx-desc").textContent = ic[1];
     $("wx-temp").textContent = Math.round(cur.temperature_2m);
-    $("wx-hilo").textContent = "";
+    var dy = d.daily || {};
+    var hiToday = dy.temperature_2m_max ? Math.round(dy.temperature_2m_max[0]) : null;
+    var loToday = dy.temperature_2m_min ? Math.round(dy.temperature_2m_min[0]) : null;
+    $("wx-hilo").textContent = (hiToday != null && loToday != null)
+      ? "H: " + hiToday + "°   L: " + loToday + "°" : "";
     var isDay = cur.is_day === 1;
     $("wx-live").style.display = isDay ? "inline-flex" : "none";
     var nowH = Math.floor(Date.now() / 1000 / 3600) * 3600;
     var startIdx = 0;
     for (var i = 0; i < hr.time.length; i++){ if (hr.time[i] >= nowH) { startIdx = i; break; } }
     var hh = $("wx-hours"); hh.innerHTML = "";
-    for (var j = startIdx; j < Math.min(startIdx + 6, hr.time.length); j++){
+    for (var j = startIdx; j < Math.min(startIdx + 12, hr.time.length); j++){
       var t = new Date(hr.time[j] * 1000);
       var ap = t.getHours() >= 12 ? "pm" : "am";
       var label = (t.getHours() % 12 || 12) + ap;
@@ -2750,10 +2911,34 @@
         '</div><div class="l">' + Math.round(hr.temperature_2m[j]) + '°</div>';
       hh.appendChild(cell);
     }
+    function m(n, l){ return '<div class="mr"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'; }
     $("wx-meta").innerHTML =
-      '<div class="mr"><div class="n">' + Math.round(cur.wind_speed_10m) + ' mph</div><div class="l">Wind</div></div>' +
-      '<div class="mr"><div class="n">' + cur.relative_humidity_2m + '%</div><div class="l">Humidity</div></div>' +
-      '<div class="mr"><div class="n">' + (isDay ? "Day" : "Night") + '</div><div class="l">Now</div></div>';
+      m(Math.round(cur.wind_speed_10m) + " mph", "Wind") +
+      m(cur.relative_humidity_2m + "%", "Humidity") +
+      m(Math.round(cur.apparent_temperature) + "°", "Feels like") +
+      m(Math.round(cur.precipitation_probability == null ? 0 : (dy.precipitation_probability_max ? dy.precipitation_probability_max[0] : 0)) + "%", "Rain chance");
+    var uv = cur.uv_index != null ? Math.round(cur.uv_index) : (dy.uv_index_max ? Math.round(dy.uv_index_max[0]) : null);
+    $("wx-extra").innerHTML =
+      (cur.dew_point_2m != null ? m(Math.round(cur.dew_point_2m) + "°", "Dew point") : "") +
+      (cur.cloud_cover != null ? m(Math.round(cur.cloud_cover) + "%", "Cloud cover") : "") +
+      (cur.pressure_msl != null ? m(Math.round(cur.pressure_msl) + " hPa", "Pressure") : "") +
+      (uv != null ? m(uv, "UV index") : "") +
+      (cur.visibility != null ? m(Math.round(cur.visibility / 1609) + " mi", "Visibility") : "");
+    // 6-day outlook
+    var days = $("wx-days");
+    if (days && dy.time && dy.time.length){
+      days.innerHTML = "";
+      for (var k = 0; k < dy.time.length; k++){
+        var dd = new Date(dy.time[k] * 1000);
+        var ic2 = wxIcon(dy.weather_code[k]);
+        var lab = k === 0 ? "Today" : ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dd.getDay()];
+        var cell2 = document.createElement("div"); cell2.className = "wx-day";
+        cell2.innerHTML = '<div class="d">' + lab + '</div><div class="i">' + ic2[0] +
+          '</div><div class="t"><b>' + Math.round(dy.temperature_2m_max[k]) + '°</b>' +
+          '<span>' + Math.round(dy.temperature_2m_min[k]) + '°</span></div>';
+        days.appendChild(cell2);
+      }
+    }
     $("wx-note").textContent = "Forecast for your current location · updates every 15 minutes.";
     if (state.screen === "home") renderHome();
   }
@@ -2802,6 +2987,7 @@
   // ── Startup ───────────────────────────────────────────────────────
   loadProfile();
   applyTheme();
+  applyTopSpace();
   fillAbout();
   fillSpots();
   loadEvents();
