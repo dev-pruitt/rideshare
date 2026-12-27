@@ -3,6 +3,11 @@
 window.BUILD_NOTES = [
   {
     date: "2026-12-27",
+    title: "Every About field is editable",
+    body: "The badge line, the four stat tiles and the award chips are now in Settings → About me alongside name and photo. Edit any of them and the About screen updates instantly. Clearing a field puts the original text back."
+  },
+  {
+    date: "2026-12-27",
     title: "Light-mode contrast fixes",
     body: "Album tiles and station badges now pick black or white lettering from their background colour, so pale accents stay readable. Station initials no longer wash out in light mode."
   },
