@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="RIDESHARE">
+<meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<title>Uber Back Seat — Driver Entertainment</title>
+<title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -22,9 +22,13 @@
     --ink:#ffffff;
     --ink-dim:#a0a0a0;
     --line:rgba(255,255,255,.14);
-    --accent:#7c5cff;
-    --uber-green:#06c167;
+    --accent:#06c167;                 /* active platform accent; neutral default */
+    --rail-w:clamp(96px,8.4vw,118px);
+    --r:22px;
   }
+  body[data-platform="uber"]{ --accent:#06c167; }
+  body[data-platform="lyft"]{ --accent:#ff00bf; }
+
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%; margin:0; background:var(--bg); color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
@@ -34,43 +38,94 @@
 
   .screen{position:fixed; inset:0; display:none; flex-direction:column;}
   .screen.active{display:flex;}
+  body.hasrail .screen{left:var(--rail-w);}
 
-  /* ── Screensaver ─────────────────────────────────────────────── */
-  #saver{align-items:center; justify-content:center; text-align:center;
-    background:
-      radial-gradient(1200px 800px at 15% 0%, rgba(124,92,255,.28), transparent 60%),
-      radial-gradient(900px 700px at 100% 100%, rgba(0,180,216,.18), transparent 60%),
-      var(--bg);}
-  #saver .wrap{max-width:900px; padding:0 6vw;}
-  #saver .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:clamp(11px,1.4vw,16px); color:var(--ink-dim);}
-  #saver h1{font-size:clamp(44px,8.5vw,104px); line-height:1.02; margin:.28em 0 .18em;
-    letter-spacing:-.02em; font-weight:700;}
-  #saver .why{font-size:clamp(20px,2.8vw,34px); color:var(--ink); opacity:.94; line-height:1.35;
-    max-width:26ch; margin:0 auto;}
-  #saver .stats{display:flex; gap:clamp(20px,4vw,64px); justify-content:center; margin-top:clamp(24px,4.5vh,56px);}
-  #saver .stat .n{font-size:clamp(30px,4.4vw,56px); font-weight:700; letter-spacing:-.02em;}
-  #saver .stat .l{font-size:clamp(11px,1.2vw,14px); letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim); margin-top:.3em;}
-  #saver .tap{margin-top:clamp(28px,6vh,72px); font-size:clamp(13px,1.5vw,17px); color:var(--ink-dim);}
+  /* ── Left rail (driver's edge) ─────────────────────────────── */
+  #rail{position:fixed; left:0; top:0; bottom:0; width:var(--rail-w); z-index:55;
+    display:none; flex-direction:column; align-items:center; gap:4px;
+    padding:max(14px, env(safe-area-inset-top)) 8px max(14px, env(safe-area-inset-bottom));
+    background:rgba(14,14,16,.78);
+    -webkit-backdrop-filter:blur(26px) saturate(1.6); backdrop-filter:blur(26px) saturate(1.6);
+    border-right:1px solid rgba(255,255,255,.12);
+    box-shadow:8px 0 40px rgba(0,0,0,.35);}
+  body.hasrail #rail{display:flex;}
+
+  #wordmark{width:100%; min-height:56px; display:grid; place-items:center; margin-bottom:6px;
+    border-radius:14px; padding:6px 4px;}
+  #wordmark .wm-txt{font-weight:750; letter-spacing:-.01em; font-size:clamp(13px,1.2vw,16px);}
+  #wordmark img{height:clamp(16px,1.5vw,20px); display:block;}
+  #wordmark:active{background:rgba(255,255,255,.06);}
+
+  .railbtn{width:100%; min-height:70px; border-radius:16px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:5px; color:var(--ink-dim);
+    font-size:clamp(10px,.95vw,12px); letter-spacing:.04em; font-weight:600;
+    transition:background .16s ease, color .16s ease;}
+  .railbtn .ni{width:clamp(20px,1.9vw,24px); height:clamp(20px,1.9vw,24px); display:block;}
+  .railbtn:active{background:rgba(255,255,255,.07);}
+  .railbtn.on{color:#000; background:var(--accent); font-weight:700;
+    box-shadow:0 6px 22px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);}
+  .railbtn.playing .ni{ color:var(--accent); }
+  .railbtn.on.playing .ni{ color:#000; }
+  .railbtn.playing .lbl::after{content:" ●"; font-size:.55em; vertical-align:middle;}
+  .railbtn.hidden{display:none;}
+
+  /* ── Attract loop (idle) ────────────────────────────────────── */
+  #saver{background:#000;}
+  .attract{position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end;
+    overflow:hidden; cursor:pointer;}
+  .att-visual{position:absolute; inset:0; background:linear-gradient(135deg, #1a1d24, #000);}
+  .att-visual::after{content:""; position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.05) 40%, rgba(0,0,0,.78) 100%);}
+  .att-icon{position:absolute; right:6%; top:14%; font-size:clamp(90px,15vw,210px); opacity:.20;
+    filter:grayscale(1); pointer-events:none;}
+  .att-inner{position:relative; z-index:2; padding:0 clamp(28px,5vw,72px) clamp(64px,9vh,110px); max-width:80%;}
+  .att-eyebrow{font-size:clamp(11px,1.1vw,14px); letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim);}
+  .att-title{font-size:clamp(34px,5.6vw,78px); font-weight:750; letter-spacing:-.02em; line-height:1.03;
+    margin:.18em 0 .16em;}
+  .att-line{font-size:clamp(16px,1.9vw,26px); color:rgba(255,255,255,.86); line-height:1.35; max-width:44ch;}
+  .att-top{position:absolute; z-index:3; top:max(18px, env(safe-area-inset-top)); left:clamp(28px,5vw,72px);
+    right:clamp(28px,5vw,72px); display:flex; align-items:center; justify-content:space-between;}
+  .att-wm{font-weight:750; font-size:clamp(13px,1.2vw,16px); letter-spacing:-.01em; display:flex; align-items:center;}
+  .att-wm img{height:clamp(16px,1.5vw,20px); display:block;}
+  .att-clock{font-variant-numeric:tabular-nums; font-size:clamp(14px,1.4vw,20px); color:rgba(255,255,255,.85);}
+  .att-now{position:absolute; z-index:3; bottom:max(16px, env(safe-area-inset-bottom)); right:clamp(28px,5vw,72px);
+    display:flex; align-items:center; gap:8px; font-size:clamp(11px,1vw,13px); color:rgba(255,255,255,.85);
+    background:rgba(0,0,0,.42); padding:8px 14px; border-radius:999px;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.14);}
+  .att-now i{width:8px; height:8px; border-radius:50%; background:var(--accent); display:block;}
+  .att-dots{position:absolute; z-index:3; bottom:max(20px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+    display:flex; gap:8px;}
+  .att-dots span{width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.3); display:block;}
+  .att-dots span.on{background:#fff;}
 
   /* ── Home ────────────────────────────────────────────────────── */
-  #home{background:linear-gradient(160deg,#10142a, #000000);}
-  .topbar{display:flex; align-items:center; justify-content:space-between;
-    padding:max(18px, env(safe-area-inset-top)) 28px 12px;}
-  .brand{font-size:clamp(16px,1.8vw,22px); letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim); font-weight:600;}
-  .clock{font-variant-numeric:tabular-nums; font-size:clamp(16px,1.8vw,22px); color:var(--ink-dim);}
-  .tiles{flex:1; display:grid; grid-template-columns:repeat(3,1fr); gap:20px; padding:12px 28px 12px; min-height:0;}
-  .tile{position:relative; border-radius:26px; padding:clamp(20px,2.4vw,36px);
-    display:flex; flex-direction:column; justify-content:flex-end; text-align:left;
-    min-height:180px; overflow:hidden; border:1px solid var(--line);
-    transition:transform .12s ease; font-weight:600; font-size:clamp(22px,3vw,40px); letter-spacing:-.01em;}
-  .tile:active{transform:scale(.985);}
-  .tile .glow{position:absolute; inset:0; background:linear-gradient(135deg, var(--g1), var(--g2)); opacity:.9;}
-  .tile .label{position:relative; z-index:2;}
-  .tile .sub{position:relative; z-index:2; font-weight:400; font-size:clamp(12px,1.4vw,17px);
-    color:rgba(255,255,255,.78); margin-top:.35em; letter-spacing:0;}
-  .tile[data-kind="music"]{--g1:#4c2ea8; --g2:#1a1038;}
-  .tile[data-kind="tv"]{--g1:#0b5f8a; --g2:#082033;}
-  .tile[data-kind="map"]{--g1:#5b3fa8; --g2:#1d1236;}
+  #home{background:#000; padding:max(18px, env(safe-area-inset-top)) clamp(22px,3vw,44px) clamp(18px,3vh,32px);}
+  .home-head{display:flex; align-items:flex-start; justify-content:space-between; gap:24px;}
+  .greet h1{margin:0; font-size:clamp(30px,4.2vw,58px); font-weight:750; letter-spacing:-.025em; line-height:1.02;}
+  .greet-sub{margin-top:.5em; font-size:clamp(13px,1.4vw,18px); color:var(--ink-dim);}
+  .tripwidget{flex:none; padding:14px 22px; border-radius:20px; min-width:clamp(150px,15vw,200px);}
+  .tw-n{font-size:clamp(24px,2.8vw,38px); font-weight:750; font-variant-numeric:tabular-nums; letter-spacing:-.02em;}
+  .tw-l{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-dim); margin-top:2px;}
+  .tw-m{margin-top:6px; font-size:clamp(13px,1.3vw,16px); color:var(--ink-dim); font-variant-numeric:tabular-nums;}
+
+  .home-cards{flex:1; display:flex; gap:clamp(12px,1.4vw,22px); align-items:stretch; min-height:0;
+    margin-top:clamp(18px,3.4vh,42px); overflow-x:auto; -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;}
+  .home-cards::-webkit-scrollbar{display:none;}
+  .hcard{position:relative; flex:1 1 0; min-width:clamp(190px,17vw,260px); max-width:420px;
+    border-radius:26px; border:1px solid var(--line); text-align:left; overflow:hidden;
+    display:flex; flex-direction:column; justify-content:flex-end; padding:clamp(16px,1.8vw,26px);
+    background:linear-gradient(160deg, #16181d, #0a0a0b); transition:transform .12s ease;}
+  .hcard:active{transform:scale(.985);}
+  .hcard .hc-glow{position:absolute; inset:0; opacity:.55;}
+  .hcard .hc-k{position:relative; z-index:2; font-size:clamp(10px,1vw,12px); letter-spacing:.22em;
+    text-transform:uppercase; color:var(--ink-dim);}
+  .hcard .hc-t{position:relative; z-index:2; font-size:clamp(20px,2.2vw,30px); font-weight:700;
+    letter-spacing:-.015em; margin-top:.22em; line-height:1.1;}
+  .hcard .hc-s{position:relative; z-index:2; font-size:clamp(12px,1.15vw,15px); color:var(--ink-dim);
+    margin-top:.35em; line-height:1.3;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .hcard.hidden{display:none;}
 
   /* ── Channel grid ────────────────────────────────────────────── */
   .headrow{display:flex; align-items:center; gap:16px; padding:max(16px, env(safe-area-inset-top)) 24px 10px;}
@@ -82,7 +137,7 @@
   .chip{padding:12px 20px; border-radius:999px; border:1px solid var(--line);
     background:rgba(255,255,255,.05); font-size:clamp(13px,1.4vw,17px); color:var(--ink-dim);}
   .chip.on{background:var(--ink); color:#000000; border-color:transparent; font-weight:600;}
-  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px;}
   .card{position:relative; display:flex; align-items:center; gap:16px; text-align:left;
     padding:16px 18px; border-radius:20px; border:1px solid var(--line);
     background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
@@ -96,7 +151,7 @@
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .card .nt{font-size:clamp(12px,1.2vw,14px); color:var(--ink-dim); margin-top:.25em;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .card.playing{border-color:var(--accent); background:linear-gradient(180deg, rgba(124,92,255,.22), rgba(124,92,255,.08)); box-shadow:inset 0 0 0 2px var(--accent);}
+  .card.playing{border-color:var(--accent); background:linear-gradient(180deg, rgba(6,193,103,.18), rgba(6,193,103,.05)); box-shadow:inset 0 0 0 2px var(--accent);}
   .card.playing::after{content:"● LIVE"; position:absolute; top:12px; right:14px;
     font-size:10px; letter-spacing:.2em; color:#ff6b6b;}
 
@@ -157,10 +212,10 @@
 
   /* place detail overlay */
   #placecard{position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
-    background:rgba(5,7,16,.82); backdrop-filter:blur(6px);}
+    background:rgba(0,0,0,.78); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);}
   #placecard.open{display:flex;}
   #placecard .sheet{width:min(760px,92vw); max-height:88vh; overflow:auto; border-radius:26px;
-    border:1px solid var(--line); background:#121732; padding:clamp(18px,2.4vw,34px);
+    border:1px solid var(--line); background:#111214; padding:clamp(18px,2.4vw,34px);
     display:grid; grid-template-columns:1fr auto; gap:clamp(16px,2.4vw,34px); align-items:start;}
   #placecard .kicker{font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim);}
   #placecard h2{margin:.2em 0 .1em; font-size:clamp(24px,3vw,40px); letter-spacing:-.02em;}
@@ -174,57 +229,20 @@
   #placecard .hint{font-size:12px; color:var(--ink-dim); margin-top:10px; grid-column:1/-1; line-height:1.4;}
   #placecard .close{margin-top:14px; grid-column:1/-1;}
 
-  /* ── Liquid-glass primitives (iPad-Safari-safe, no deps) ────── */
+  /* ── Glass primitives ────────────────────────────────────────── */
   .glass-card{
     position:relative;
-    background:rgba(255,255,255,.075);
+    background:rgba(255,255,255,.07);
     -webkit-backdrop-filter:blur(22px) saturate(1.6);
     backdrop-filter:blur(22px) saturate(1.6);
-    border:1px solid rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.15);
     border-radius:24px;
     box-shadow:0 10px 40px rgba(0,0,0,.35),
-               inset 0 1px 0 rgba(255,255,255,.22);
-  }
-  .glass-card::before{          /* specular top edge */
-    content:""; position:absolute; inset:0 0 auto 0; height:1px;
-    background:linear-gradient(90deg, transparent 4%, rgba(255,255,255,.55) 50%, transparent 96%);
-    border-radius:24px 24px 0 0; pointer-events:none;
+               inset 0 1px 0 rgba(255,255,255,.2);
   }
 
-  /* ── Bottom navigation bar (Delta-style) ────────────────────── */
-  #navbar{position:fixed; left:0; right:0; bottom:0; z-index:50; display:none;
-    justify-content:space-around; align-items:stretch;
-    background:rgba(11,13,24,.72); -webkit-backdrop-filter:blur(24px) saturate(1.7);
-    backdrop-filter:blur(24px) saturate(1.7);
-    border-top:1px solid rgba(255,255,255,.14);
-    box-shadow:0 -12px 40px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.18);
-    padding:8px 10px calc(8px + env(safe-area-inset-bottom));}
-  body.hasbar #navbar{display:flex;}
-  body.hasbar .screen{bottom:calc(78px + env(safe-area-inset-bottom));}
-  .navbtn{display:flex; flex-direction:column; align-items:center; gap:4px;
-    padding:8px 14px; border-radius:14px; color:var(--ink-dim);
-    background:transparent; border:1px solid transparent;
-    font-size:clamp(10px,1vw,13px); letter-spacing:.1em; text-transform:uppercase; font-weight:650;
-    transition:background .18s ease, color .18s ease, box-shadow .18s ease;}
-  .navbtn .ni{font-size:clamp(18px,2.1vw,26px); line-height:1;
-    filter:grayscale(.35) brightness(1.15);}
-  .navbtn.on{color:#fff;
-    background:rgba(255,255,255,.12);
-    -webkit-backdrop-filter:blur(18px) saturate(1.7); backdrop-filter:blur(18px) saturate(1.7);
-    border:1px solid rgba(255,255,255,.2);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 4px 18px rgba(124,92,255,.22);}
-  .navbtn.on{color:#fff; background:rgba(124,92,255,.22);}
-  .navbtn.playing .ni::after{content:" ●"; color:#7c5cff; font-size:.6em;}
-
-  /* ── Home spotlight strip (horizontal scroll cards) ─────────── */
-  .spotlight-strip{flex:none; height:132px; display:flex; gap:14px; overflow-x:auto;
-    -webkit-overflow-scrolling:touch; padding:4px 28px 14px; scrollbar-width:none;}
-  .spotlight-strip::-webkit-scrollbar{display:none;}
-  .spot{flex:none; width:clamp(240px,26vw,340px); text-align:left;
-    padding:16px 18px; border-radius:22px; display:flex; flex-direction:column; gap:6px;}
-  .spotlight-strip .spot{width:clamp(230px,24vw,320px); padding:12px 16px; gap:4px;}
-  .spotlight-strip .sp-blurb, .spotlight-strip .sp-cta{display:none;}
-  .spotlight-strip .sp-name{font-size:clamp(14px,1.4vw,18px);}
+  /* ── Spotlight cards (Discover + events) ────────────────────── */
+  .spot{flex:none; text-align:left; padding:16px 18px; border-radius:22px; display:flex; flex-direction:column; gap:6px;}
   .spot .sp-top{display:flex; align-items:center; gap:10px;}
   .spot .sp-ic{width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
     font-size:19px; background:rgba(255,255,255,.1); flex:none;}
@@ -232,10 +250,10 @@
   .spot .sp-name{font-size:clamp(16px,1.7vw,21px); font-weight:700; letter-spacing:-.01em;}
   .spot .sp-blurb{font-size:clamp(12px,1.2vw,15px); color:var(--ink-dim); line-height:1.35;}
   .spot .sp-cta{margin-top:4px; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
-    color:#b9a7ff; font-weight:650;}
+    color:var(--accent); font-weight:650;}
 
   /* ── Discover screen ────────────────────────────────────────── */
-  #discover{background:linear-gradient(180deg,#101a38,#000000);}
+  #discover{background:#000000;}
   .discover-scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 24px 24px;}
   .dsec h3{margin:14px 4px 10px; font-size:13px; letter-spacing:.2em; text-transform:uppercase;
     color:var(--ink-dim); font-weight:600;}
@@ -243,7 +261,7 @@
   .spot-grid .spot{width:auto;}
 
   /* ── Weather screen ─────────────────────────────────────────── */
-  #weather{background:linear-gradient(180deg,#101a38,#000000);}
+  #weather{background:#000000;}
   #weather .wx{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:8px 28px 20px;}
   #weather .big{display:flex; align-items:center; gap:clamp(16px,3vw,44px); margin:clamp(6px,2vh,24px) 0;}
   #weather .temp{font-size:clamp(64px,10vw,150px); font-weight:750; letter-spacing:-.04em;
@@ -264,7 +282,7 @@
   #weather .note{padding:8px 0 max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:12px;}
 
   /* ── About screen ───────────────────────────────────────────── */
-  #about{background:radial-gradient(1100px 700px at 20% 0%, rgba(124,92,255,.2), transparent 60%), #000000;}
+  #about{background:#000000;}
   #about .wrap{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
     padding:clamp(10px,3vh,40px) clamp(24px,5vw,80px);}
   #about .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:clamp(11px,1.3vw,15px);
@@ -274,12 +292,11 @@
     padding:clamp(16px,2.2vw,30px) clamp(18px,2.4vw,36px); margin-bottom:clamp(12px,2vh,24px);}
   #about .avatar{width:clamp(64px,7vw,110px); height:clamp(64px,7vw,110px); border-radius:50%;
     display:grid; place-items:center; font-size:clamp(28px,3.4vw,52px); font-weight:800; color:#fff;
-    background:radial-gradient(circle at 30% 25%, #a78bfa, #6d4aff 65%);
-    box-shadow:0 0 0 3px rgba(255,214,10,.85), 0 8px 30px rgba(0,0,0,.4); flex:none;}
+    background:radial-gradient(circle at 30% 25%, #3a3d45, #16181d 70%);
+    box-shadow:0 0 0 3px var(--accent), 0 8px 30px rgba(0,0,0,.4); flex:none;}
   #about .tier-badge{display:inline-block; margin-top:6px; padding:6px 14px; border-radius:999px;
-    background:linear-gradient(135deg,#ffd60a,#f4a261); color:#231a00;
-    font-size:clamp(11px,1.1vw,14px); font-weight:800; letter-spacing:.06em;
-    box-shadow:0 2px 12px rgba(255,214,10,.35);}
+    background:var(--accent); color:#000;
+    font-size:clamp(11px,1.1vw,14px); font-weight:800; letter-spacing:.06em;}
   #about .story{font-size:clamp(16px,1.9vw,25px); line-height:1.5; color:var(--ink);
     max-width:60ch; padding:clamp(14px,1.8vw,26px) clamp(18px,2.2vw,32px); margin:0 0 clamp(12px,2vh,24px);}
   #about .facts{display:flex; gap:clamp(14px,2vw,40px); margin:0 0 clamp(12px,2vh,24px); flex-wrap:wrap;}
@@ -298,57 +315,86 @@
   #about .badge .b-ic{font-size:clamp(18px,2vw,26px);}
   #about .hint{color:var(--ink-dim); font-size:clamp(13px,1.3vw,17px); max-width:60ch;}
 
-  .tile[data-kind="weather"]{--g1:#155a8a; --g2:#0a2540;}
-  .tile[data-kind="about"]{--g1:#6d4aff; --g2:#241a4d;}
-  .tile[data-kind="discover"]{--g1:#0e6d8a; --g2:#082a33;}
+  /* ── Settings (driver-only overlay, long-press the wordmark) ─── */
+  #settings{position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.72); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);}
+  #settings.open{display:flex;}
+  #settings .sheet{width:min(880px,94vw); max-height:90vh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:clamp(18px,2.2vw,32px); border-radius:26px;}
+  #settings h2{margin:0 0 4px; font-size:clamp(22px,2.4vw,32px); letter-spacing:-.02em;}
+  #settings .sub{color:var(--ink-dim); font-size:13px; margin-bottom:14px;}
+  #settings .sec{margin-top:clamp(14px,2vh,22px);}
+  #settings .sec h3{margin:0 0 8px; font-size:11px; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--ink-dim); font-weight:600;}
+  #settings .row{display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:12px 0; border-bottom:1px solid rgba(255,255,255,.08);}
+  #settings .row:last-child{border-bottom:0;}
+  #settings .row .lab{font-size:clamp(14px,1.4vw,17px); font-weight:600;}
+  #settings .row .hint{font-size:12px; color:var(--ink-dim); margin-top:3px;}
+  .seg{display:flex; gap:6px; background:rgba(255,255,255,.07); padding:4px; border-radius:14px;}
+  .seg button{padding:10px 16px; border-radius:10px; font-size:14px; font-weight:650; color:var(--ink-dim);}
+  .seg button.on{background:var(--ink); color:#000;}
+  .seg button[data-plat="uber"].on{background:#06c167; color:#000;}
+  .seg button[data-plat="lyft"].on{background:#ff00bf; color:#000;}
+  .tog{width:52px; height:30px; border-radius:999px; background:rgba(255,255,255,.16); position:relative; flex:none;}
+  .tog::after{content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%;
+    background:#fff; transition:left .16s ease;}
+  .tog.on{background:var(--accent);}
+  .tog.on::after{left:25px;}
+  #settings .actions{display:flex; gap:12px; justify-content:flex-end; margin-top:20px;}
+  #settings .smallbtn{padding:12px 18px; border-radius:14px; border:1px solid var(--line);
+    background:rgba(255,255,255,.07); font-size:14px; font-weight:600;}
+  #settings .smallbtn.primary{background:var(--ink); color:#000; border-color:transparent;}
+  #settings .kv{font-size:13px; color:var(--ink-dim);}
+  #settings .dotok{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:8px;}
 
   @media (max-width:700px){
-    .tiles{grid-template-columns:1fr;}
     #player .stage{flex-direction:column;}
+    .home-head{flex-direction:column; align-items:stretch;}
   }
-  @media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important;} }
 </style>
 </head>
 <body>
 
-<!-- 1 · SCREENSAVER -->
-<section id="saver" class="screen active" aria-label="Screensaver">
-  <div class="wrap">
-    <div class="eyebrow" style="color:var(--uber-green)">● Uber partner</div>
-    <h1 id="saver-name">Devin</h1>
-    <p class="why" id="saver-why">Gold award driver · Uber Pro</p>
-    <div class="stats">
-      <div class="stat"><div class="n" id="saver-rating">4.96★</div><div class="l">Rating</div></div>
-      <div class="stat"><div class="n" id="saver-rides">956</div><div class="l">Trips</div></div>
-      <div class="stat"><div class="n" id="saver-since">4.96</div><div class="l">Satisfaction</div></div>
+<!-- 1 · IDLE — attract loop -->
+<section id="saver" class="screen active" aria-label="Idle">
+  <div class="attract" id="attract">
+    <div class="att-visual" id="att-visual"></div>
+    <div class="att-icon" id="att-icon"></div>
+    <div class="att-top">
+      <span class="att-wm" id="att-wm"></span>
+      <span class="att-clock" id="att-clock">—</span>
     </div>
-    <div class="tap">Tap anywhere to start</div>
+    <div class="att-inner">
+      <div class="att-eyebrow" id="att-eyebrow"></div>
+      <div class="att-title" id="att-title"></div>
+      <div class="att-line" id="att-line"></div>
+    </div>
+    <div class="att-dots" id="att-dots"></div>
+    <div class="att-now" id="att-now" style="display:none"><i></i><span id="att-now-txt"></span></div>
   </div>
 </section>
 
 <!-- 2 · HOME -->
 <section id="home" class="screen" aria-label="Home">
-  <div class="topbar">
-    <div class="brand">
-      <img src="icons/uber-mark.svg" alt="Uber" style="height:1em; vertical-align:-0.12em;">
+  <div class="home-head">
+    <div class="greet">
+      <h1 id="greet">Good evening.</h1>
+      <div class="greet-sub" id="greet-sub"></div>
     </div>
-    <div class="clock" id="clock">—</div>
+    <div class="tripwidget glass-card">
+      <div class="tw-n" id="tw-time">0:00</div>
+      <div class="tw-l">Time on trip</div>
+      <div class="tw-m" id="tw-miles">0.0 mi</div>
+    </div>
   </div>
-  <div class="tiles">
-    <button class="tile" data-kind="music" data-go="music"><span class="glow"></span><span class="label">Music</span><span class="sub">Pick a station</span></button>
-    <button class="tile" data-kind="tv" data-go="tv"><span class="glow"></span><span class="label">Watch</span><span class="sub">Pick a channel</span></button>
-    <button class="tile" data-kind="discover" data-go="discover"><span class="glow"></span><span class="label">Discover</span><span class="sub">Local spots & events</span></button>
-    <button class="tile" data-kind="map" data-go="map"><span class="glow"></span><span class="label">Ride</span><span class="sub">Trip progress</span></button>
-    <button class="tile" data-kind="weather" data-go="weather"><span class="glow"></span><span class="label">Weather</span><span class="sub">Here & now</span></button>
-    <button class="tile" data-kind="about" data-go="about"><span class="glow"></span><span class="label">About</span><span class="sub">Your driver</span></button>
-  </div>
-  <div class="spotlight-strip" id="spotlight-strip" aria-label="Local highlights"></div>
+  <div class="home-cards" id="home-cards"></div>
 </section>
 
 <!-- 3 · CHANNEL GRID -->
 <section id="grid" class="screen" aria-label="Channels">
   <div class="headrow">
-    <button class="back" id="grid-back" aria-label="Back">‹</button>
     <h2 id="grid-title">Music</h2>
   </div>
   <div class="categories" id="chips"></div>
@@ -360,7 +406,7 @@
   <div class="stage">
     <div class="art" id="art">
       <div class="halo" id="art-halo"></div>
-      <div class="glyph" id="art-glyph">GS</div>
+      <div class="glyph" id="art-glyph">♪</div>
       <video class="video" id="video" playsinline referrerpolicy="no-referrer"></video>
     </div>
     <div class="meta">
@@ -377,10 +423,9 @@
   </div>
 </section>
 
-<!-- 5 · MAP: street map, live position, places along the way -->
-<section id="map" class="screen" aria-label="Map">
+<!-- 5 · RIDE: street map, live position, places along the way -->
+<section id="map" class="screen" aria-label="Ride">
   <div class="headrow">
-    <button class="back" id="map-back" aria-label="Back">‹</button>
     <h2>The ride</h2>
     <span class="live"><i></i>LIVE</span>
   </div>
@@ -432,7 +477,7 @@
   </div>
 </div>
 
-<!-- 7 · WEATHER -->
+<!-- 6 · WEATHER -->
 <section id="weather" class="screen" aria-label="Weather">
   <div class="headrow">
     <h2 style="margin-left:clamp(6px,1vw,14px)">Weather</h2>
@@ -453,13 +498,13 @@
   </div>
 </section>
 
-<!-- 8 · ABOUT THE DRIVER -->
+<!-- 7 · ABOUT THE DRIVER -->
 <section id="about" class="screen" aria-label="About the driver">
   <div class="wrap">
     <div class="glass-card about-hero">
       <div class="avatar">D</div>
       <div class="who">
-        <div class="eyebrow" style="color:var(--uber-green)">● Uber partner</div>
+        <div class="eyebrow" style="color:var(--accent)">● Driver</div>
         <h1 id="about-name">Devin</h1>
         <div class="tier-badge" id="about-tier"></div>
       </div>
@@ -471,11 +516,10 @@
   </div>
 </section>
 
-<!-- 9 · DISCOVER: local spots + local events -->
+<!-- 8 · DISCOVER: local spots + local events -->
 <section id="discover" class="screen" aria-label="Discover local">
   <div class="headrow">
     <h2 style="margin-left:clamp(6px,1vw,14px)" id="discover-title">Discover</h2>
-    <div class="categories" id="discover-chips" style="margin-left:auto; padding:0;"></div>
   </div>
   <div class="discover-scroll" id="discover-scroll">
     <div class="dsec" id="ds-spots">
@@ -490,15 +534,80 @@
   <div class="note" id="discover-note" style="padding:6px 22px max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:11px;"></div>
 </section>
 
-<!-- BOTTOM NAV BAR -->
-<nav id="navbar" aria-label="Main navigation">
-  <button class="navbtn" data-nav="music"><span class="ni">🎵</span>Music</button>
-  <button class="navbtn" data-nav="tv"><span class="ni">📺</span>Watch</button>
-  <button class="navbtn" data-nav="map"><span class="ni">🗺️</span>Ride</button>
-  <button class="navbtn" data-nav="discover"><span class="ni">🧭</span>Discover</button>
-  <button class="navbtn" data-nav="weather"><span class="ni">⛅</span>Weather</button>
-  <button class="navbtn" data-nav="about"><span class="ni">👤</span>About</button>
+<!-- LEFT RAIL -->
+<nav id="rail" aria-label="Main navigation">
+  <button id="wordmark" aria-label="Home — hold for settings"></button>
+  <button class="railbtn" data-nav="home"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Home</span></button>
+  <button class="railbtn" data-nav="music"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span class="lbl">Music</span></button>
+  <button class="railbtn" data-nav="tv"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="m10 9 4.5 2.5L10 14z"/></svg><span class="lbl">Watch</span></button>
+  <button class="railbtn" data-nav="map"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="lbl">Ride</span></button>
+  <button class="railbtn" data-nav="discover"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="lbl">Discover</span></button>
+  <button class="railbtn" data-nav="weather"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg><span class="lbl">Weather</span></button>
+  <button class="railbtn" data-nav="about"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5"/></svg><span class="lbl">About</span></button>
 </nav>
+
+<!-- SETTINGS (driver-only overlay) -->
+<div id="settings" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="sheet glass-card">
+    <h2>Settings</h2>
+    <div class="sub">Driver only · hold the wordmark to open · closes when a ride starts</div>
+
+    <div class="sec">
+      <h3>Platform</h3>
+      <div class="row">
+        <div>
+          <div class="lab">Active service</div>
+          <div class="hint">The screen takes that service's identity while it is on.</div>
+        </div>
+        <div class="seg" id="plat-seg">
+          <button data-plat="">None</button>
+          <button data-plat="uber">Uber</button>
+          <button data-plat="lyft">Lyft</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>Experience</h3>
+      <div id="exp-rows"></div>
+    </div>
+
+    <div class="sec">
+      <h3>Screen</h3>
+      <div class="row">
+        <div class="lab">Idle timeout</div>
+        <select id="idle-sel" style="background:#141518; color:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:14px;">
+          <option value="60000">1 minute</option>
+          <option value="90000">90 seconds</option>
+          <option value="120000">2 minutes</option>
+          <option value="0">Never</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>Network</h3>
+      <div class="row"><div class="lab">Channels loaded</div><div class="kv" id="set-channels">—</div></div>
+      <div class="row"><div class="lab">Health check</div><div class="kv" id="set-health">Not connected (worker not deployed)</div></div>
+    </div>
+
+    <div class="sec">
+      <h3>Maintenance</h3>
+      <div class="row">
+        <div class="lab">Reset the session</div>
+        <button class="smallbtn" id="set-reset">Reset now</button>
+      </div>
+      <div class="row">
+        <div class="lab">Reload the app</div>
+        <button class="smallbtn" id="set-reload">Reload</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="smallbtn primary" id="set-close">Close</button>
+    </div>
+  </div>
+</div>
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
@@ -510,8 +619,7 @@
 (function(){
   "use strict";
 
-  // ── Config (driver profile shown on the screensaver + About) ──────
-  // Facts mirror the Uber Pro profile; update them here after milestone rides.
+  // ── Config (driver profile) ──────────────────────────────────────
   var PROFILE = {
     name: "Devin",
     tagline: "Gold award driver · Uber Pro",
@@ -527,41 +635,51 @@
     "If you have an idea, my job is to make sure it becomes a reality. " +
     "Driving fills the gaps between building things — and pays for the little victories, like braces. 🦷";
 
-  // ── Local spotlight (shown on Home + the Explore tab) ─────────────
-  // Hand-curated local favorites. Swap or extend per city you drive in;
-  // every entry needs: name, kind, blurb, and query (used for the QR deep-link).
+  // ── Local spotlights ─────────────────────────────────────────────
   var LOCATIONS = {
     default: {
       city: "Albuquerque",
       hero: "Duke City essentials — the stops locals actually recommend.",
       spots: [
-        { name: "Old Town Plaza",           kind: " Historic",    icon: "🏛️", blurb: "1706 plaza, adobe galleries & street performers", q: "Old Town Plaza Albuquerque" },
-        { name: "Sandia Peak Tramway",      kind: "Viewpoint",    icon: "🚡", blurb: "2.7-mile aerial tram up the Sandía crest",        q: "Sandia Peak Tramway" },
-        { name: "Breaking Bad House",       kind: "Pop culture",  icon: "🍗", blurb: "Walter White's house — look, don't pizza-throw",   q: "Breaking Bad house Albuquerque" },
-        { name: "Los Pollos Hermanos",      kind: "Pop culture",  icon: "🍟", blurb: "Twisters again — yes, THAT chicken place",        q: "Los Pollos Hermanos Albuquerque" },
-        { name: "Route 66 Diner",           kind: "Food",         icon: "🍔", blurb: "Central Ave classic, shakes and neon",            q: "Route 66 Diner Central Ave Albuquerque" },
-        { name: "The Grove Café & Bakery",  kind: "Food",         icon: "🥐", blurb: "Locals' brunch favorite downtown",                q: "The Grove Cafe Bakery Albuquerque" },
+        { name: "Old Town Plaza",           kind: "Historic",    icon: "🏛️", blurb: "1706 plaza, adobe galleries & street performers", q: "Old Town Plaza Albuquerque" },
+        { name: "Sandia Peak Tramway",      kind: "Viewpoint",   icon: "🚡", blurb: "2.7-mile aerial tram up the Sandía crest",        q: "Sandia Peak Tramway" },
+        { name: "Breaking Bad House",       kind: "Pop culture", icon: "🍗", blurb: "Walter White's house — look, don't pizza-throw",   q: "Breaking Bad house Albuquerque" },
+        { name: "Los Pollos Hermanos",      kind: "Pop culture", icon: "🍟", blurb: "Twisters again — yes, THAT chicken place",        q: "Los Pollos Hermanos Albuquerque" },
+        { name: "Route 66 Diner",           kind: "Food",        icon: "🍔", blurb: "Central Ave classic, shakes and neon",            q: "Route 66 Diner Central Ave Albuquerque" },
+        { name: "The Grove Café & Bakery",  kind: "Food",        icon: "🥐", blurb: "Locals' brunch favorite downtown",                q: "The Grove Cafe Bakery Albuquerque" },
         { name: "Indian Pueblo Cultural Center", kind: "Culture", icon: "🪘", blurb: "19 pueblos, murals, frybread & dances",          q: "Indian Pueblo Cultural Center" },
-        { name: "Explora Science Center",   kind: "Family",       icon: "🔬", blurb: "Hands-on science — great with kids",              q: "Explora Science Center Albuquerque" },
-        { name: "ABQ BioPark Botanic Garden", kind: "Outdoors",   icon: "🌿", blurb: "Desert gardens, aquarium & river walks",          q: "ABQ BioPark Botanic Garden" },
-        { name: "El Vado Motel",            kind: " Historic",    icon: "🛏️", blurb: "Restored Route 66 landmark on the river",         q: "El Vado Motel Albuquerque" }
+        { name: "Explora Science Center",   kind: "Family",      icon: "🔬", blurb: "Hands-on science — great with kids",              q: "Explora Science Center Albuquerque" },
+        { name: "ABQ BioPark Botanic Garden", kind: "Outdoors",  icon: "🌿", blurb: "Desert gardens, aquarium & river walks",          q: "ABQ BioPark Botanic Garden" },
+        { name: "El Vado Motel",            kind: "Historic",    icon: "🛏️", blurb: "Restored Route 66 landmark on the river",         q: "El Vado Motel Albuquerque" }
       ]
     }
   };
-  var IDLE_MS = 90000;           // return to screensaver after this much inactivity
-
-  // Default music station for the reset gesture (10 taps). Must match a channel id
-  // in channels.js. The reset re-opens this station and returns to the reset screen.
+  var IDLE_MS = 90000;
   var DEFAULT_CHANNEL = "rp-main";
-  var RESET_SCREEN = "saver";     // where the 10-tap reset lands ("saver" | "home")
-  var RESET_TAPS = 10, RESET_WINDOW = 3000;   // 10 taps within 3 seconds
+  var RESET_SCREEN = "saver";
+  var RESET_TAPS = 10, RESET_WINDOW = 3000;
+
+  // ── Settings (persisted) ──────────────────────────────────────────
+  var SETTINGS_KEY = "rs.settings.v1";
+  var settings = {
+    platform: "",
+    show: { music: true, tv: true, map: true, discover: true, weather: true, about: true },
+    idleMs: 90000
+  };
+  try {
+    var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+    if (saved && typeof saved === "object") {
+      if (typeof saved.platform === "string") settings.platform = saved.platform;
+      if (saved.show) for (var k in settings.show) if (typeof saved.show[k] === "boolean") settings.show[k] = saved.show[k];
+      if (typeof saved.idleMs === "number") settings.idleMs = saved.idleMs;
+    }
+  } catch(e){}
+  function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
 
   var $ = function(id){ return document.getElementById(id); };
   var SCREENS = ["saver","home","grid","player","map","weather","about","discover"];
   var state = { screen: "saver", kind: "music", channel: null, idleTimer: 0 };
 
-  // Where each nav destination lands. Music/Watch land on the grid *unless*
-  // something is already playing from that tab — then it jumps to the player.
   function navTarget(dest){
     if ((dest === "music" || dest === "tv") && state.channel &&
         state.channel.category === dest) return "player";
@@ -571,133 +689,332 @@
   function show(name){
     state.screen = name;
     SCREENS.forEach(function(s){ $(s).classList.toggle("active", s === name); });
-    // Music is the car stereo: it keeps playing across screens. Video keeps
-    // playing too, but silently is useless to watch — so a video keeps its
-    // picture; only leaving the player entirely hides it (it stays mounted).
-    document.body.classList.toggle("hasbar", name !== "saver");
-    if (name === "home") tickClock();
-    if (name === "map") startTrip(); else stopTrip();
+    document.body.classList.toggle("hasrail", name !== "saver");
+    if (name === "home"){ tickClock(); renderHome(); if (!weatherData) fetchWeather(); }
+    if (name === "map" || name === "home") startTrip(); else stopTrip();
     if (name === "weather") startWeather(); else stopWeather();
+    if (name === "saver") startAttract(); else stopAttract();
     renderNav();
     armIdle();
   }
 
-  // ── Bottom nav bar ────────────────────────────────────────────────
+  // ── Rail ───────────────────────────────────────────────────────────
   function renderNav(){
-    var bars = document.querySelectorAll(".navbtn");
-    Array.prototype.forEach.call(bars, function(b){
+    Array.prototype.forEach.call(document.querySelectorAll(".railbtn"), function(b){
       var dest = b.getAttribute("data-nav");
       b.classList.toggle("on", state.screen === navTarget(dest));
       var playing = state.channel && state.channel.category === dest &&
-                    !audio.paused && !audio.ended;
-      var vidPlaying = state.channel && state.channel.video && state.channel.category === dest;
-      b.classList.toggle("playing", !!playing || !!vidPlaying);
-      b.textContent = "";
-      var icon = document.createElement("span"); icon.className = "ni";
-      icon.textContent = b.getAttribute("data-icon") || "";
-      b.appendChild(icon);
-      b.appendChild(document.createTextNode(
-        dest === "music" ? "Music" : dest === "tv" ? "Watch" :
-        dest === "map" ? "Ride" : dest === "weather" ? "Weather" :
-        dest === "discover" ? "Discover" : "About"));
+                    ((state.channel.video && !video.paused) || (!state.channel.video && !audio.paused));
+      b.classList.toggle("playing", !!playing);
+      var vis = dest === "home" ? true : (settings.show[dest] !== false);
+      b.classList.toggle("hidden", !vis);
+    });
+    renderWordmark();
+  }
+
+  function renderWordmark(){
+    var wm = $("wordmark"), aw = $("att-wm");
+    var mode = settings.platform;
+    function fill(el, tall){
+      el.innerHTML = "";
+      if (mode === "uber"){
+        var img = document.createElement("img"); img.src = "icons/uber-mark.svg"; img.alt = "Uber";
+        el.appendChild(img);
+      } else {
+        var t = document.createElement("span"); t.className = tall ? "" : "wm-txt";
+        t.style.fontWeight = "750"; t.style.letterSpacing = "-.01em";
+        t.textContent = mode === "lyft" ? "lyft" : "Back Seat";
+        el.appendChild(t);
+      }
+    }
+    fill(wm, false); if (aw) fill(aw, true);
+  }
+
+  function applyPlatform(){
+    document.body.setAttribute("data-platform", settings.platform || "");
+    // greeting subline + About eyebrow follow the active platform
+    var sub = settings.platform === "uber" ? "Uber partner" :
+              settings.platform === "lyft" ? "Lyft driver" : "";
+    $("greet-sub").textContent = PROFILE.name + " · " + PROFILE.rating + (sub ? " · " + sub : "");
+    Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function(b){
+      b.classList.toggle("on", (b.getAttribute("data-plat") || "") === settings.platform);
+    });
+    renderWordmark();
+  }
+
+  // ── Attract loop (idle) ────────────────────────────────────────────
+  var attract = { slides: [], i: 0, timer: 0, resume: 0, running: false };
+
+  function buildSlides(){
+    var out = [];
+    if (state.channel){
+      out.push({
+        eyebrow: state.channel.video ? "Now watching" : "Now playing",
+        title: state.channel.name,
+        line: state.channel.note || "",
+        icon: "♪",
+        accent: state.channel.accent,
+        go: "player"
+      });
+    }
+    spotCity.spots.forEach(function(sp){
+      out.push({ eyebrow: sp.kind, title: sp.name, line: sp.blurb, icon: sp.icon,
+                 go: "spot", spot: sp });
+    });
+    if (weatherData && weatherData.data && weatherData.data.current){
+      var c = weatherData.data.current, ic = wxIcon(c.weather_code);
+      out.push({ eyebrow: "Weather", title: Math.round(c.temperature_2m) + "° " + ic[1],
+                 line: "Right now in " + spotCity.city, icon: "☀️", go: "weather" });
+    }
+    if (lastEvents && lastEvents.length){
+      lastEvents.slice(0, 5).forEach(function(ev){
+        out.push({ eyebrow: ev.when, title: ev.title, line: "Tap to read on your phone",
+                   icon: "📅", go: "event", event: ev });
+      });
+    }
+    return out;
+  }
+
+  function paintSlide(){
+    var s = attract.slides[attract.i];
+    if (!s) return;
+    $("att-eyebrow").textContent = s.eyebrow || "";
+    $("att-title").textContent = s.title || "";
+    $("att-line").textContent = s.line || "";
+    $("att-icon").textContent = s.icon || "";
+    $("att-visual").style.background = s.accent
+      ? "linear-gradient(135deg," + s.accent + ", #000)"
+      : "linear-gradient(135deg, #1c1f26, #000)";
+    var dots = $("att-dots"); dots.innerHTML = "";
+    attract.slides.forEach(function(_, n){
+      var d = document.createElement("span"); if (n === attract.i) d.className = "on"; dots.appendChild(d);
+    });
+    var now = $("att-now");
+    if (state.channel && !state.channel.video && !audio.paused){
+      now.style.display = "flex"; $("att-now-txt").textContent = state.channel.name;
+    } else now.style.display = "none";
+    tickClock(true);
+  }
+
+  function startAttract(){
+    attract.slides = buildSlides();
+    if (!attract.slides.length){ attract.slides = [{ eyebrow: "", title: "Tap to start", line: "", icon: "" }]; }
+    attract.i = Math.min(attract.i, attract.slides.length - 1);
+    attract.running = true;
+    paintSlide();
+    clearTimeout(attract.timer);
+    attract.timer = setTimeout(nextSlide, 8000);
+  }
+  function stopAttract(){ attract.running = false; clearTimeout(attract.timer); }
+
+  function nextSlide(){
+    if (!attract.running) return;
+    attract.i = (attract.i + 1) % attract.slides.length;
+    paintSlide();
+    clearTimeout(attract.timer);
+    attract.timer = setTimeout(nextSlide, 8000);
+  }
+  function stepSlide(d){
+    attract.i = (attract.i + d + attract.slides.length) % attract.slides.length;
+    paintSlide();
+    clearTimeout(attract.timer);
+    clearTimeout(attract.resume);
+    attract.resume = setTimeout(function(){ if (attract.running) attract.timer = setTimeout(nextSlide, 8000); }, 15000);
+  }
+
+  // swipe / tap on the attract card
+  (function(){
+    var el = $("attract"), sx = 0, sy = 0, moved = false, down = false;
+    el.addEventListener("pointerdown", function(e){ down = true; moved = false; sx = e.clientX; sy = e.clientY; });
+    el.addEventListener("pointermove", function(e){
+      if (!down) return;
+      if (Math.abs(e.clientX - sx) > 40) moved = true;
+    });
+    el.addEventListener("pointerup", function(e){
+      if (!down) return; down = false;
+      if (moved){ stepSlide(e.clientX < sx ? 1 : -1); return; }
+      if (Date.now() < swallowUntil) return;
+      var s = attract.slides[attract.i];
+      var onText = !!(e.target && e.target.closest && e.target.closest(".att-inner"));
+      if (onText && s && s.go === "spot") openSpot(s.spot);
+      else if (onText && s && s.go === "event") openEventCard(s.event);
+      else if (onText && s && s.go === "weather") show("weather");
+      else if (onText && s && s.go === "player" && state.channel) show("player");
+      else show("home");
+    });
+    el.addEventListener("pointercancel", function(){ down = false; });
+  })();
+
+  // ── Home cards ─────────────────────────────────────────────────────
+  function wxSummary(){
+    if (!weatherData || !weatherData.data || !weatherData.data.current) return null;
+    var c = weatherData.data.current, ic = wxIcon(c.weather_code);
+    return { icon: ic[0], text: Math.round(c.temperature_2m) + "° " + ic[1] };
+  }
+  function fmtElapsed(s){
+    var m = Math.floor(s / 60), sec = Math.floor(s % 60);
+    return m + ":" + String(sec).padStart(2, "0");
+  }
+  function renderHome(){
+    var box = $("home-cards"); box.innerHTML = "";
+    var cards = [];
+    var ch = state.channel;
+    cards.push({ id: "np", k: "Now playing", t: ch ? ch.name : "Start something",
+      s: ch ? (ch.note || "") : "Music or a channel", accent: ch ? ch.accent : null,
+      go: ch ? "player" : "music" });
+    cards.push({ id: "about", k: "About me", t: "Why I drive", s: PROFILE.name + " · " + PROFILE.rating + " · " + PROFILE.totalTrips + " trips", go: "about" });
+    var sp = spotCity.spots[0];
+    cards.push({ id: "discover", k: "Discover", t: sp.name, s: sp.blurb, go: "discover" });
+    var wx = wxSummary();
+    cards.push({ id: "weather", k: "Weather", t: wx ? wx.text : "—", s: wx ? "Right now in " + spotCity.city : "Loading forecast…", go: "weather" });
+    cards.push({ id: "ride", k: "Ride", t: trip.t0 ? fmtElapsed((Date.now() - trip.t0) / 1000) : "0:00",
+      s: trip.miles.toFixed(1) + " mi" + (trip.speed ? " · " + Math.round(trip.speed) + " mph" : ""), go: "map" });
+
+    cards.forEach(function(c){
+      if (c.id !== "np" && c.id !== "about" && settings.show[c.id] === false) return;
+      var b = document.createElement("button"); b.className = "hcard";
+      var html = '<span class="hc-glow"></span>' +
+        '<span class="hc-k">' + esc(c.k) + '</span>' +
+        '<span class="hc-t">' + esc(c.t) + '</span>' +
+        '<span class="hc-s">' + esc(c.s || "") + '</span>';
+      b.innerHTML = html;
+      if (c.accent) b.querySelector(".hc-glow").style.background =
+        "linear-gradient(160deg," + c.accent + "88, transparent 70%)";
+      b.addEventListener("click", function(){
+        if (c.go === "music"){ state.kind = "music"; openGrid("music"); return; }
+        show(c.go);
+      });
+      box.appendChild(b);
     });
   }
 
-  // ── Screensaver content ───────────────────────────────────────────
-  $("saver-name").textContent = PROFILE.name;
-  $("saver-why").textContent  = PROFILE.tagline;
-  $("saver-rating").textContent = PROFILE.rating;
-  $("saver-rides").textContent  = PROFILE.totalTrips;
-  $("saver-since").textContent  = PROFILE.satisfaction.replace("%", "");
+  // ── Clock / greeting ─────────────────────────────────────────────
+  function tickClock(att){
+    var d = new Date();
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+    var t = h + ":" + String(m).padStart(2, "0") + " " + ap;
+    if (att){ var ac = $("att-clock"); if (ac) ac.textContent = t; return; }
+    var g = $("greet");
+    if (g){
+      var hh = d.getHours();
+      g.textContent = hh < 12 ? "Good morning." : hh < 17 ? "Good afternoon." : "Good evening.";
+    }
+  }
 
-  // ── Idle → screensaver ────────────────────────────────────────────
+  // ── Settings overlay ──────────────────────────────────────────────
+  function openSettings(){
+    var box = $("exp-rows"); if (box) box.innerHTML = "";
+    buildExpRows();
+    $("set-channels").textContent = (window.CHANNELS || []).length + " channels";
+    $("idle-sel").value = String(settings.idleMs);
+    document.body.classList.add("settings-open");
+    $("settings").classList.add("open");
+    clearTimeout(state.idleTimer);
+  }
+  function closeSettings(){
+    $("settings").classList.remove("open");
+    document.body.classList.remove("settings-open");
+    armIdle();
+  }
+  function buildExpRows(){
+    var box = $("exp-rows"); if (!box) return;
+    box.innerHTML = "";
+    [["music","Music"],["tv","Watch"],["map","Ride"],["discover","Discover"],["weather","Weather"],["about","About"]].forEach(function(pair){
+      var row = document.createElement("div"); row.className = "row";
+      row.innerHTML = '<div class="lab">' + pair[1] + '</div>';
+      var t = document.createElement("div"); t.className = "tog" + (settings.show[pair[0]] !== false ? " on" : "");
+      t.setAttribute("role","switch");
+      t.addEventListener("click", function(){
+        settings.show[pair[0]] = !(settings.show[pair[0]] !== false);
+        t.classList.toggle("on", settings.show[pair[0]]);
+        saveSettings(); renderNav(); renderHome();
+      });
+      row.appendChild(t); box.appendChild(row);
+    });
+  }
+  $("settings").addEventListener("click", function(e){ if (e.target === $("settings")) closeSettings(); });
+  $("set-close").addEventListener("click", closeSettings);
+  $("set-reload").addEventListener("click", function(){ location.reload(); });
+  $("set-reset").addEventListener("click", function(){ closeSettings(); resetAll(); });
+  $("idle-sel").addEventListener("change", function(){ settings.idleMs = parseInt(this.value, 10) || 0; saveSettings(); armIdle(); });
+  Array.prototype.forEach.call(document.querySelectorAll("#plat-seg button"), function(b){
+    b.addEventListener("click", function(){
+      settings.platform = b.getAttribute("data-plat") || "";
+      saveSettings(); applyPlatform();
+      renderNav(); renderHome();
+    });
+  });
+
+  // long-press the wordmark → settings
+  (function(){
+    var timer = 0;
+    function attach(el){
+      if (!el) return;
+      function start(){ clearTimeout(timer); timer = setTimeout(function(){ openSettings(); }, 1200); }
+      function cancel(){ clearTimeout(timer); }
+      el.addEventListener("pointerdown", start);
+      el.addEventListener("pointerup", cancel);
+      el.addEventListener("pointerleave", cancel);
+      el.addEventListener("pointercancel", cancel);
+      el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+    }
+    attach($("wordmark"));
+    attach($("att-wm"));
+  })();
+
+  // wordmark tap → home
+  $("wordmark").addEventListener("click", function(){ if (!document.body.classList.contains("settings-open")) show("home"); });
+
+  // ── Idle → attract loop ──────────────────────────────────────────
   function armIdle(){
     clearTimeout(state.idleTimer);
-    if (state.screen === "saver") return;         // already there
-    state.idleTimer = setTimeout(function(){
-      show("saver");                          // music keeps playing; video stops in show()
-    }, IDLE_MS);
+    if (state.screen === "saver") return;
+    if (document.body.classList.contains("settings-open")) return;
+    if (!settings.idleMs) return;
+    state.idleTimer = setTimeout(function(){ show("saver"); }, settings.idleMs);
   }
   ["pointerdown","keydown","touchstart","input"].forEach(function(ev){
     document.addEventListener(ev, armIdle, {passive:true});
   });
 
-  // ── Screensaver tap → home ────────────────────────────────────────
-  $("saver").addEventListener("click", function(){ show("home"); });
-
-  // ── 10-tap reset ──────────────────────────────────────────────────
-  // Ten taps inside RESET_WINDOW seconds wipes the session: the trip tracker
-  // restarts from zero, the default music station is set, and the screen goes
-  // back to RESET_SCREEN. Works from any screen.
+  // ── 10-tap reset ─────────────────────────────────────────────────
   var taps = [];
+  var swallowUntil = 0;
   document.addEventListener("pointerdown", function(){
     var now = Date.now();
     taps.push(now);
     taps = taps.filter(function(t){ return now - t <= RESET_WINDOW; });
-    if (taps.length >= RESET_TAPS){
-      taps = [];
-      resetAll();
-    }
+    if (taps.length >= RESET_TAPS){ taps = []; resetAll(); }
   }, {passive:true});
 
   function resetAll(){
-    swallowUntil = Date.now() + 600;   // drop the click the 10th tap will fire
-    // 1 · stop whatever is playing and wipe the trip
-    stopAll();
-    stopTrip();
-    resetMapState();
-    show(RESET_SCREEN);            // leave the player/screen first — show() stops audio
-
-    // 2 · set the default music station (play it without jumping to the player)
+    swallowUntil = Date.now() + 600;
+    stopAll(); stopTrip(); resetMapState();
+    show(RESET_SCREEN);
     var def = null;
     for (var i = 0; i < window.CHANNELS.length; i++){
       if (window.CHANNELS[i].id === DEFAULT_CHANNEL){ def = window.CHANNELS[i]; break; }
     }
     if (def) playChannel(def, { silent: true });
   }
-
-  // While a tap burst is in progress, or just after a reset, swallow the click
-  // so the burst doesn't also navigate (screensaver → home, a tile → grid, etc.).
-  var swallowUntil = 0;
   document.addEventListener("click", function(e){
-    if (taps.length >= 3 || Date.now() < swallowUntil){
-      e.stopPropagation(); e.preventDefault();
-    }
+    if (taps.length >= 3 || Date.now() < swallowUntil){ e.stopPropagation(); e.preventDefault(); }
   }, true);
 
-  // ── Bottom nav bar taps ──────────────────────────────────────────
-  document.querySelectorAll(".navbtn").forEach(function(b){
+  // ── Rail taps ────────────────────────────────────────────────────
+  Array.prototype.forEach.call(document.querySelectorAll(".railbtn"), function(b){
     b.addEventListener("click", function(){
       var dest = b.getAttribute("data-nav");
-      // Music/Watch don't have their own screen — they open the channel grid
-      // (or jump back to the player if that category is already playing).
+      if (dest === "home"){ show("home"); return; }
       if (dest === "music" || dest === "tv"){
         if (navTarget(dest) === "player"){ show("player"); }
-        else { openGrid(dest); }
+        else { state.kind = dest; openGrid(dest); }
         return;
       }
-      show(navTarget(dest));
+      show(dest);
     });
   });
-
-  // ── Home tiles ────────────────────────────────────────────────────
-  document.querySelectorAll(".tile").forEach(function(t){
-    t.addEventListener("click", function(){
-      var go = t.getAttribute("data-go");
-      if (go === "music" || go === "tv"){ state.kind = go; openGrid(go); return; }
-      show(navTarget(go));
-    });
-  });
-
-  // ── Clock ─────────────────────────────────────────────────────────
-  function tickClock(){
-    var d = new Date();
-    var h = d.getHours(), m = d.getMinutes();
-    var ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
-    $("clock").textContent = h + ":" + String(m).padStart(2,"0") + " " + ap;
-  }
-  tickClock();
-  setInterval(function(){ if (state.screen === "home") tickClock(); }, 15000);
 
   // ── Channel grid ─────────────────────────────────────────────────
   var chipsEl = $("chips"), cardsEl = $("cards"), gridTitle = $("grid-title");
@@ -711,7 +1028,6 @@
     renderCards(currentList);
     show("grid");
   }
-
   function buildChips(list){
     chipsEl.innerHTML = "";
     var cats = [];
@@ -729,7 +1045,6 @@
       chipsEl.appendChild(b);
     });
   }
-
   function renderCards(list){
     cardsEl.innerHTML = "";
     list.forEach(function(c){
@@ -738,30 +1053,24 @@
                    ((c.video && !video.paused) || (!c.video && !audio.paused));
       b.className = "card" + (state.channel && state.channel.id === c.id ? " playing" : "");
       b.innerHTML =
-        '<span class="dot" style="background:' + (c.accent || "#7c5cff") + '">' + esc(c.short || "♪") + '</span>' +
+        '<span class="dot" style="background:' + (c.accent || "#06c167") + '">' + esc(c.short || "♪") + '</span>' +
         '<span class="txt"><span class="nm">' + esc(c.name) + '</span><span class="nt">' +
         esc(isLive ? "● now playing" : (c.note || "")) + '</span></span>';
       b.addEventListener("click", function(){ playChannel(c); });
       cardsEl.appendChild(b);
     });
   }
-  function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){
+  function esc(s){ return String(s).replace(/[&<>\"]/g, function(ch){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]; }); }
-
-  $("grid-back").addEventListener("click", function(){ show("home"); });
 
   // ── Player ───────────────────────────────────────────────────────
   var audio = $("audio"), video = $("video");
   var metaTimer = null, hls = null;
-  // Some streams (SomaFM) 403 any request that carries a Referer. Send none.
   audio.referrerPolicy = "no-referrer";
   video.referrerPolicy = "no-referrer";
 
-  function killHls(){
-    if (hls){ try { hls.destroy(); } catch(e){} hls = null; }
-  }
+  function killHls(){ if (hls){ try { hls.destroy(); } catch(e){} hls = null; } }
 
-  // Short videos (15s–2min cards, per the JourneyTV format) roll on to the next channel.
   video.addEventListener("ended", function(){
     if (!state.channel || !state.channel.video) return;
     var list = window.CHANNELS.filter(function(c){ return c.category === state.channel.category; });
@@ -770,20 +1079,18 @@
     if (i >= 0) playChannel(list[(i + 1) % list.length]);
   });
 
-  // Media element events are wired once here rather than per channel switch.
-  video.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
+  video.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; if (state.screen === "saver") paintSlide(); });
   video.addEventListener("waiting",  function(){ $("pl-state").textContent = "Buffering…"; });
   video.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
-  audio.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
+  audio.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; if (state.screen === "saver") paintSlide(); });
   audio.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
 
   function playChannel(c, opts){
     opts = opts || {};
     state.channel = c;
-    // reset both media elements
     audio.pause(); audio.removeAttribute("src"); audio.load();
     video.pause(); video.removeAttribute("src"); video.load();
-    $("art-halo").style.background = "linear-gradient(135deg," + (c.accent||"#7c5cff") + ", #000000)";
+    $("art-halo").style.background = "linear-gradient(135deg," + (c.accent||"#06c167") + ", #000000)";
     $("art-glyph").textContent = c.short || "♪";
     $("pl-name").textContent = c.name;
     $("pl-track").textContent = c.note || "";
@@ -795,7 +1102,6 @@
       $("art-glyph").style.display = "none";
       video.style.display = "block";
       if (/\.m3u8(\?|$)/i.test(c.url) && window.Hls && window.Hls.isSupported()){
-        // hls.js where Media Source is available (Chrome, Edge, Firefox, desktop Safari)
         hls = new window.Hls({lowLatencyMode:false});
         hls.loadSource(c.url);
         hls.attachMedia(video);
@@ -806,7 +1112,7 @@
           if (d && d.fatal) $("pl-state").textContent = "Channel unavailable";
         });
       } else if (video.canPlayType("application/vnd.apple.mpegurl")){
-        video.src = c.url;                       // iPad Safari: native HLS
+        video.src = c.url;
         video.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
       } else {
         video.src = c.url;
@@ -819,28 +1125,18 @@
       audio.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
       startMeta(c);
     }
-    if (opts.silent) return;      // set the station without leaving the current screen
+    if (opts.silent) return;
     show("player");
   }
 
-  $("pl-change").addEventListener("click", function(){
-    openGrid(state.kind);
-  });
+  $("pl-change").addEventListener("click", function(){ openGrid(state.kind); });
   $("pl-pause").addEventListener("click", togglePause);
 
-  // Pause/resume. Uses pause()/play() on the live element so the source is
-  // never unloaded — resume is instant and the choice survives navigation.
   function togglePause(){
     if (!state.channel) return;
     var el = state.channel.video ? video : audio;
-    if (el.paused){
-      el.play().catch(function(){});
-      $("pl-pause").textContent = "Pause";
-    } else {
-      el.pause();
-      $("pl-pause").textContent = "Play";
-      $("pl-state").textContent = "Paused";
-    }
+    if (el.paused){ el.play().catch(function(){}); $("pl-pause").textContent = "Pause"; }
+    else { el.pause(); $("pl-pause").textContent = "Play"; $("pl-state").textContent = "Paused"; }
   }
   audio.addEventListener("pause", function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Play"; });
   audio.addEventListener("play",  function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Pause"; });
@@ -854,9 +1150,6 @@
   }
 
   // ── Now-playing metadata ─────────────────────────────────────────
-  // Only sources with CORS-enabled JSON endpoints are wired up:
-  //   SomaFM  https://somafm.com/songs/<id>.json
-  //   KEXP    https://api.kexp.org/v2/plays/?format=json&limit=1
   function startMeta(c){
     clearInterval(metaTimer); metaTimer = null;
     var m = c.meta;
@@ -865,10 +1158,9 @@
     if (m.type === "somafm") url = "https://somafm.com/songs/" + encodeURIComponent(m.id) + ".json";
     if (m.type === "kexp")   url = "https://api.kexp.org/v2/plays/?format=json&limit=1";
     if (!url) return;
-
     function pull(){
       fetch(url, {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(d){
-        if (state.channel !== c) return;      // channel changed since request
+        if (state.channel !== c) return;
         if (m.type === "somafm"){
           var s = d && d.songs && d.songs[0];
           if (s) $("pl-track").textContent = (s.artist ? s.artist + " — " : "") + (s.title || "");
@@ -876,17 +1168,13 @@
           var p = d && d.results && d.results[0];
           if (p) $("pl-track").textContent = ((p.artist || "") + " — " + (p.track || "")).replace(/^ — | — $/g,"");
         }
-      }).catch(function(){ /* leave note in place */ });
+      }).catch(function(){});
     }
     pull();
     metaTimer = setInterval(pull, 20000);
   }
 
   // ── Map: street map, live position, places along the way ─────────
-  // GPS only: no destination, no ETA. The map is a real street map (CARTO
-  // Voyager tiles, Google-Maps-like). Nearby shops/restaurants/entertainment
-  // come from OpenStreetMap via Overpass; tapping one shows a QR code that
-  // opens the place in the phone's own maps app.
   var trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0 };
   var map = null, meMarker = null, trailLine = null, placeMarkers = [];
   var placesFetched = false, lastPlaces = null;
@@ -896,17 +1184,10 @@
     var dLat = (b.lat - a.lat) * Math.PI / 180;
     var dLon = (b.lon - a.lon) * Math.PI / 180;
     var la1 = a.lat * Math.PI / 180, la2 = b.lat * Math.PI / 180;
-    var h = Math.sin(dLat/2)*Math.sin(dLat/2) +
-            Math.cos(la1)*Math.cos(la2)*Math.sin(dLon/2)*Math.sin(dLon/2);
+    var h = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(la1)*Math.cos(la2)*Math.sin(dLon/2)*Math.sin(dLon/2);
     return 2 * R * Math.asin(Math.sqrt(h));
   }
 
-  function fmtElapsed(s){
-    var m = Math.floor(s / 60), sec = Math.floor(s % 60);
-    return m + ":" + String(sec).padStart(2, "0");
-  }
-
-  // ── Leaflet map ──────────────────────────────────────────────────
   function initMap(){
     if (map || !window.L) return;
     map = L.map("leaflet", { zoomControl: false, attributionControl: true, preferCanvas: true })
@@ -915,42 +1196,33 @@
       maxZoom: 19, subdomains: "abcd",
       attribution: "&copy; OpenStreetMap contributors &copy; CARTO"
     }).addTo(map);
-    trailLine = L.polyline([], {color: "#7c5cff", weight: 5, opacity: .95, lineJoin: "round"}).addTo(map);
+    trailLine = L.polyline([], {color: getComputedStyle(document.body).getPropertyValue('--accent') || "#06c167", weight: 5, opacity: .95, lineJoin: "round"}).addTo(map);
   }
-
   function updateMyMarker(lat, lon){
     if (!map) return;
     if (!meMarker){
-      meMarker = L.circleMarker([lat, lon], {
-        radius: 9, color: "#ffffff", weight: 3, fillColor: "#7c5cff", fillOpacity: 1
-      }).addTo(map);
-    } else {
-      meMarker.setLatLng([lat, lon]);
-    }
+      meMarker = L.circleMarker([lat, lon], { radius: 9, color: "#ffffff", weight: 3, fillColor: "#06c167", fillOpacity: 1 }).addTo(map);
+    } else meMarker.setLatLng([lat, lon]);
   }
 
-  // ── Places along the way (OpenStreetMap via Overpass) ───────────
-  // Overpass endpoints with CORS; tried in order. The main one (overpass-api.de)
-  // rejects some hosts, so these are used instead.
   var OVERPASS = [
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     "https://overpass.osm.ch/api/interpreter"
   ];
   var PLACE_TAGS = {
-    restaurant: {icon: "🍽", color: "#f4a261", label: "Restaurant"},
-    cafe:       {icon: "☕", color: "#e9c46a", label: "Café"},
-    fast_food:  {icon: "🍔", color: "#f77f00", label: "Fast food"},
-    bar:        {icon: "🍸", color: "#b5179e", label: "Bar"},
-    pub:        {icon: "🍺", color: "#2a9d8f", label: "Pub"},
-    cinema:     {icon: "🎬", color: "#7209b7", label: "Cinema"},
-    theatre:    {icon: "🎭", color: "#9d4edd", label: "Theatre"},
-    nightclub:  {icon: "🪩", color: "#e63946", label: "Nightclub"},
-    ice_cream:  {icon: "🍦", color: "#f72585", label: "Ice cream"},
-    museum:     {icon: "🏛", color: "#4361ee", label: "Museum"},
-    attraction: {icon: "🎡", color: "#3a86ff", label: "Attraction"},
-    bowling_alley: {icon: "🎳", color: "#00b4d8", label: "Bowling"}
+    restaurant: {icon:"🍽", color:"#f4a261", label:"Restaurant"},
+    cafe: {icon:"☕", color:"#e9c46a", label:"Café"},
+    fast_food: {icon:"🍔", color:"#f77f00", label:"Fast food"},
+    bar: {icon:"🍸", color:"#b5179e", label:"Bar"},
+    pub: {icon:"🍺", color:"#2a9d8f", label:"Pub"},
+    cinema: {icon:"🎬", color:"#7209b7", label:"Cinema"},
+    theatre: {icon:"🎭", color:"#9d4edd", label:"Theatre"},
+    nightclub: {icon:"🪩", color:"#e63946", label:"Nightclub"},
+    ice_cream: {icon:"🍦", color:"#f72585", label:"Ice cream"},
+    museum: {icon:"🏛", color:"#4361ee", label:"Museum"},
+    attraction: {icon:"🎡", color:"#3a86ff", label:"Attraction"},
+    bowling_alley: {icon:"🎳", color:"#00b4d8", label:"Bowling"}
   };
-
   function placeLabel(t){
     var a = t.amenity || t.tourism || t.leisure || "";
     var info = PLACE_TAGS[a];
@@ -959,9 +1231,8 @@
   function placeIcon(t){
     var a = t.amenity || t.tourism || t.leisure || "";
     var info = PLACE_TAGS[a];
-    return info ? info : {icon: "📍", color: "#7c5cff", label: "Place"};
+    return info ? info : {icon: "📍", color: "#06c167", label: "Place"};
   }
-  // Rider-facing categories for the filter chips.
   var PLACE_KINDS = {
     Food:   ["restaurant", "cafe", "fast_food", "ice_cream"],
     Drinks: ["bar", "pub"],
@@ -969,12 +1240,9 @@
   };
   function kindOf(tags){
     var a = tags.amenity || tags.tourism || tags.leisure || "";
-    for (var k in PLACE_KINDS){
-      if (PLACE_KINDS[k].indexOf(a) !== -1) return k;
-    }
+    for (var k in PLACE_KINDS) if (PLACE_KINDS[k].indexOf(a) !== -1) return k;
     return null;
   }
-
   function overpassQuery(lat, lon, radius){
     var re = Object.keys(PLACE_TAGS).join("|");
     return "[out:json][timeout:20];(" +
@@ -983,7 +1251,6 @@
       'node["leisure"~"bowling_alley"](around:' + radius + "," + lat + "," + lon + ");" +
       ");out body 40;";
   }
-
   function fetchPlaces(lat, lon){
     var q = overpassQuery(lat, lon, 1200);
     function tryHost(i){
@@ -996,22 +1263,19 @@
     }
     return tryHost(0).then(function(d){ return d && d.elements ? d.elements : []; });
   }
-
   function placeList(nodes, center){
     var out = [], seen = {};
     nodes.forEach(function(n){
       var t = n.tags || {};
       var name = t.name || t.brand || "";
-      if (!name) return;                          // unnamed POIs aren't useful to a rider
+      if (!name) return;
       if (seen[n.id]) return; seen[n.id] = true;
       out.push({ id: n.id, lat: n.lat, lon: n.lon, name: name, tags: t,
                  label: placeLabel(t), icon: placeIcon(t).icon, color: placeIcon(t).color,
                  kind: kindOf(t) });
     });
-    // nearest first
     out.sort(function(a,b){
-      return haversineMiles({lat:a.lat,lon:a.lon}, center) -
-             haversineMiles({lat:b.lat,lon:b.lon}, center);
+      return haversineMiles({lat:a.lat,lon:a.lon}, center) - haversineMiles({lat:b.lat,lon:b.lon}, center);
     });
     return out;
   }
@@ -1027,36 +1291,28 @@
     el.innerHTML = "";
     clearPlaceMarkers();
     var list = filteredPlaces();
-    if (!list.length){
-      el.innerHTML = '<div class="trip-note">No places in this category nearby.</div>';
-      return;
-    }
+    if (!list.length){ el.innerHTML = '<div class="trip-note">No places in this category nearby.</div>'; return; }
     list.slice(0, 30).forEach(function(p){
       var b = document.createElement("button");
       b.className = "place";
-      b.innerHTML =
-        '<span class="ic" style="background:' + p.color + '33;color:' + p.color + '">' + p.icon + '</span>' +
+      b.innerHTML = '<span class="ic" style="background:' + p.color + '33;color:' + p.color + '">' + p.icon + '</span>' +
         '<span><span class="nm">' + esc(p.name) + '</span><span class="ds">' + esc(p.label) + '</span></span>';
       b.addEventListener("click", function(){ openPlace(p); });
       el.appendChild(b);
     });
     list.slice(0, 30).forEach(function(p){
-      var m = L.circleMarker([p.lat, p.lon], {
-        radius: 6, color: "#000000", weight: 2, fillColor: p.color, fillOpacity: .95
-      }).addTo(map);
+      var m = L.circleMarker([p.lat, p.lon], { radius: 6, color: "#000000", weight: 2, fillColor: p.color, fillOpacity: .95 }).addTo(map);
       m.bindTooltip(p.name, {direction: "top", offset: [0, -6]});
       m.on("click", function(){ openPlace(p); });
       placeMarkers.push(m);
     });
   }
-
   function clearPlaceMarkers(){
     placeMarkers.forEach(function(m){ if (map) map.removeLayer(m); });
     placeMarkers = [];
   }
   function renderPlaceChips(){
-    var el = $("pchips");
-    el.innerHTML = "";
+    var el = $("pchips"); el.innerHTML = "";
     ["All", "Food", "Drinks", "Fun"].forEach(function(k){
       var b = document.createElement("button");
       b.className = "chip" + (placesFilter === k ? " on" : "");
@@ -1070,62 +1326,45 @@
       el.appendChild(b);
     });
   }
-
   function loadPlacesFor(lat, lon){
     fetchPlaces(lat, lon).then(function(nodes){
-      var list = placeList(nodes, {lat: lat, lon: lon});
-      lastPlaces = list;
-      renderPlaceChips();
-      renderPlaces();
-    }).catch(function(){
-      $("plist").innerHTML = '<div class="trip-note">Places unavailable right now.</div>';
-    });
+      lastPlaces = placeList(nodes, {lat: lat, lon: lon});
+      renderPlaceChips(); renderPlaces();
+    }).catch(function(){ $("plist").innerHTML = '<div class="trip-note">Places unavailable right now.</div>'; });
   }
 
   // ── Place card + QR ──────────────────────────────────────────────
-  function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){
-    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]; }); }
-
   function mapsUrlFor(p){
-    // Universal link: Google Maps on Android, Apple Maps on iPhone (geo/apple URL).
-    // Use a plain google.com/maps search link so every phone camera app opens it.
     return "https://www.google.com/maps/search/?api=1&query=" +
-      encodeURIComponent(p.name) + "&query_place_id=" +
-      encodeURIComponent(p.id) + "&ll=" + p.lat + "," + p.lon;
+      encodeURIComponent(p.name) + "&query_place_id=" + encodeURIComponent(p.id) +
+      "&ll=" + p.lat + "," + p.lon;
   }
-
   function drawQr(text){
     var el = $("qr-canvas");
-    var qr = qrcode(0, "M");
-    qr.addData(text);
-    qr.make();
+    var qr = qrcode(0, "M"); qr.addData(text); qr.make();
     var n = qr.getModuleCount();
     var ctx = el.getContext("2d");
-    var size = el.width;                // 220
-    var cell = size / n;
+    var size = el.width, cell = size / n;
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
     ctx.fillStyle = "#000";
-    for (var r = 0; r < n; r++){
-      for (var c = 0; c < n; c++){
-        if (qr.isDark(r, c)) ctx.fillRect(Math.floor(c*cell), Math.floor(r*cell), Math.ceil(cell), Math.ceil(cell));
-      }
-    }
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++)
+      if (qr.isDark(r, c)) ctx.fillRect(Math.floor(c*cell), Math.floor(r*cell), Math.ceil(cell), Math.ceil(cell));
   }
-
   function openPlace(p){
+    $("pc-kicker").textContent = "Along the way";
     $("pc-name").textContent = p.name;
     $("pc-addr").textContent = p.tags["addr:housenumber"] && p.tags["addr:street"]
       ? p.tags["addr:housenumber"] + " " + p.tags["addr:street"] : "";
     $("pc-cats").innerHTML = '<span class="cat">' + esc(p.label) + "</span>";
     drawQr(mapsUrlFor(p));
     $("placecard").classList.add("open");
-    swallowUntil = Date.now() + 400;      // don't feed the tap counter
+    swallowUntil = Date.now() + 400;
   }
   function closePlace(){ $("placecard").classList.remove("open"); }
   $("pc-close").addEventListener("click", closePlace);
   $("placecard").addEventListener("click", function(e){ if (e.target === $("placecard")) closePlace(); });
 
-  // ── GPS ─────────────────────────────────────────────────────────
+  // ── GPS ───────────────────────────────────────────────────────────
   function onPosition(pos){
     var lat = pos.coords.latitude, lon = pos.coords.longitude;
     var now = Date.now();
@@ -1135,103 +1374,81 @@
     if (prev){
       var d = haversineMiles(prev, p);
       if (d > 0.005){ trip.miles += d; trip.trail.push(p); trip.last = p; }
-    } else {
-      trip.trail.push(p); trip.last = p;
-    }
-    if (pos.coords.speed != null && !isNaN(pos.coords.speed)){
-      trip.speed = Math.max(0, pos.coords.speed * 2.23694);
-    }
+    } else { trip.trail.push(p); trip.last = p; }
+    if (pos.coords.speed != null && !isNaN(pos.coords.speed)) trip.speed = Math.max(0, pos.coords.speed * 2.23694);
     $("trip-speed").textContent = Math.round(trip.speed);
     $("trip-dist").textContent = trip.miles.toFixed(1);
     $("trip-note").textContent = "";
-
     if (map){
       updateMyMarker(lat, lon);
       trailLine.setLatLngs(trip.trail.map(function(q){ return [q.lat, q.lon]; }));
       if (!trip.trail.length || trip.trail.length === 1) map.setView([lat, lon], 16);
       else map.panTo([lat, lon], {animate: true});
     }
-    if (!placesFetched){
-      placesFetched = true;
-      loadPlacesFor(lat, lon);
-    }
+    if (!placesFetched && state.screen === "map"){ placesFetched = true; loadPlacesFor(lat, lon); }
   }
 
   function startTrip(){
-    if (trip.watch) return;                    // already tracking
+    if (trip.watch) return;
     initMap();
     setTimeout(function(){ if (map) map.invalidateSize(); }, 60);
     $("trip-note").textContent = "Waiting for GPS…";
     if (!navigator.geolocation){ $("trip-note").textContent = "No GPS on this device"; return; }
     trip.watch = navigator.geolocation.watchPosition(onPosition, function(err){
-      $("trip-note").textContent = err && err.code === 1
-        ? "Location permission needed (Settings → Safari)"
-        : "GPS signal unavailable";
+      $("trip-note").textContent = err && err.code === 1 ? "Location permission needed (Settings → Safari)" : "GPS signal unavailable";
     }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
 
     clearInterval(trip.timer);
     trip.timer = setInterval(function(){
-      if (trip.t0) $("trip-elapsed").textContent = fmtElapsed((Date.now() - trip.t0) / 1000);
+      if (trip.t0){
+        var t = fmtElapsed((Date.now() - trip.t0) / 1000);
+        $("trip-elapsed").textContent = t;
+        var tw = $("tw-time"); if (tw) tw.textContent = t;
+        var tm = $("tw-miles"); if (tm) tm.textContent = trip.miles.toFixed(1) + " mi";
+      }
     }, 1000);
-    window.addEventListener("resize", function(){ if (map) map.invalidateSize(); });
   }
-
   function stopTrip(){
     if (trip.watch){ navigator.geolocation.clearWatch(trip.watch); trip.watch = null; }
     clearInterval(trip.timer); trip.timer = 0;
   }
-
   function resetMapState(){
     trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0 };
-    placesFetched = false;
-    placesFilter = "All";
-    lastPlaces = null;
+    placesFetched = false; placesFilter = "All"; lastPlaces = null;
     if (trailLine) trailLine.setLatLngs([]);
     clearPlaceMarkers();
-    $("pchips").innerHTML = "";
-    $("plist").innerHTML = "";
-    $("trip-elapsed").textContent = "0:00";
-    $("trip-dist").textContent = "0.0";
-    $("trip-speed").textContent = "—";
+    $("pchips").innerHTML = ""; $("plist").innerHTML = "";
+    $("trip-elapsed").textContent = "0:00"; $("trip-dist").textContent = "0.0"; $("trip-speed").textContent = "—";
     $("trip-note").textContent = "Waiting for GPS…";
+    var tw = $("tw-time"); if (tw) tw.textContent = "0:00";
+    var tm = $("tw-miles"); if (tm) tm.textContent = "0.0 mi";
     closePlace();
   }
 
-  $("map-back").addEventListener("click", function(){ stopTrip(); show("home"); });
-
-  // ── About the driver (browsable profile) ─────────────────────────
+  // ── About the driver ─────────────────────────────────────────────
   function fillAbout(){
     $("about-name").textContent = PROFILE.name;
     $("about-story").textContent = ABOUT_TEXT;
-    $("about-tier").textContent = "★ " + PROFILE.tagline;
-    var facts = [
-      [PROFILE.rating, "Star rating"],
-      [PROFILE.satisfaction, "Satisfaction"],
-      [PROFILE.totalTrips, "Total trips"],
-      [PROFILE.tenure, "With Uber"]
-    ];
-    var box = $("about-facts");
-    box.innerHTML = "";
+    $("about-tier").textContent = PROFILE.tagline;
+    var facts = [[PROFILE.rating,"Star rating"],[PROFILE.satisfaction,"Satisfaction"],
+                 [PROFILE.totalTrips,"Total trips"],[PROFILE.tenure,"With Uber"]];
+    var box = $("about-facts"); box.innerHTML = "";
     facts.forEach(function(f){
-      var d = document.createElement("div");
-      d.className = "fact glass-card";
+      var d = document.createElement("div"); d.className = "fact glass-card";
       d.innerHTML = '<div class="n">' + esc(f[0]) + '</div><div class="l">' + esc(f[1]) + '</div>';
       box.appendChild(d);
     });
-    var bx = $("about-badges");
-    bx.innerHTML = "";
+    var bx = $("about-badges"); bx.innerHTML = "";
     PROFILE.badges.forEach(function(b){
-      var s = document.createElement("span");
-      s.className = "badge";
+      var s = document.createElement("span"); s.className = "badge";
       s.innerHTML = '<span class="b-ic">🏅</span>' + esc(b);
       bx.appendChild(s);
     });
   }
-  fillAbout();
 
-  // ── Spotlight strip + Discover (local spots & events) ────────────
+  // ── Spotlights + Discover ────────────────────────────────────────
   var spotCity = LOCATIONS.default;
-  var QR_CACHE = {};
+  var lastEvents = null;
 
   function spotCardHtml(sp){
     return '<div class="sp-top"><span class="sp-ic">' + sp.icon + '</span>' +
@@ -1241,86 +1458,67 @@
       '<div class="sp-cta">Scan to open in maps</div>';
   }
   function openSpot(sp){
-    // Reuse the place-card overlay (QR + name) built for the Ride map.
     $("pc-kicker").textContent = "Local highlight · " + spotCity.city;
     $("pc-name").textContent = sp.name;
     $("pc-addr").textContent = sp.blurb;
     $("pc-cats").innerHTML = '<span class="cat">' + esc(sp.kind.trim()) + "</span>";
-    var url = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(sp.q || sp.name);
-    drawQr(url);
+    drawQr("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(sp.q || sp.name));
     $("placecard").classList.add("open");
     swallowUntil = Date.now() + 400;
   }
-
+  function openEventCard(ev){
+    $("pc-kicker").textContent = "Local news · " + spotCity.city;
+    $("pc-name").textContent = ev.title.length > 60 ? ev.title.slice(0, 57) + "…" : ev.title;
+    $("pc-addr").textContent = "Opens the full story on your phone.";
+    $("pc-cats").innerHTML = '<span class="cat">' + esc(ev.when) + "</span>";
+    drawQr(ev.link || "https://news.google.com/search?q=Albuquerque+events");
+    $("placecard").classList.add("open");
+    swallowUntil = Date.now() + 400;
+  }
   function fillSpots(){
-    // Home strip: first 6 spots.
-    var strip = $("spotlight-strip");
-    strip.innerHTML = "";
-    spotCity.spots.slice(0, 6).forEach(function(sp){
-      var b = document.createElement("button");
-      b.className = "spot glass-card";
-      b.innerHTML = spotCardHtml(sp);
-      b.addEventListener("click", function(){ openSpot(sp); });
-      strip.appendChild(b);
-    });
-    // Discover tab: all spots + events feed.
-    var grid = $("spot-grid");
-    grid.innerHTML = "";
+    var grid = $("spot-grid"); grid.innerHTML = "";
     spotCity.spots.forEach(function(sp){
-      var b = document.createElement("button");
-      b.className = "spot glass-card";
+      var b = document.createElement("button"); b.className = "spot glass-card";
       b.innerHTML = spotCardHtml(sp);
       b.addEventListener("click", function(){ openSpot(sp); });
       grid.appendChild(b);
     });
     $("discover-title").textContent = "Discover · " + spotCity.city;
-    loadEvents();
   }
-
-  // Local events via Google News RSS (Albuquerque) through rss2json
-  // (CORS-enabled JSON). Falls back silently — the spots section always
-  // works regardless.
+  var eventsLoaded = false;
   function loadEvents(){
+    if (eventsLoaded) return; eventsLoaded = true;
     var grid = $("event-grid");
-    grid.innerHTML = '<div class="sp glass-card spot" style="width:auto"><div class="sp-blurb">Loading local events…</div></div>';
+    grid.innerHTML = '<div class="spot glass-card"><div class="sp-blurb">Loading local events…</div></div>';
     var feed = "https://news.google.com/rss/search?q=Albuquerque+events+festival+concert&hl=en-US&gl=US&ceid=US:en";
     fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed), {cache:"no-store"})
       .then(function(r){ return r.json(); })
       .then(function(d){
         var items = (d && d.items) ? d.items.slice(0, 8) : [];
         grid.innerHTML = "";
-        if (!items.length){ grid.innerHTML = '<div class="sp glass-card spot" style="width:auto"><div class="sp-blurb">No local events found right now.</div></div>'; return; }
+        if (!items.length){ grid.innerHTML = '<div class="spot glass-card"><div class="sp-blurb">No local events found right now.</div></div>'; return; }
+        lastEvents = [];
         items.forEach(function(it){
-          var title = it.title || "";
-          var link  = it.link || "";
-          var when = "";
+          var title = it.title || "", link = it.link || "", when = "";
           try { when = new Date(it.pubDate).toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric"}); } catch(e){}
-          var b = document.createElement("button");
-          b.className = "spot glass-card";
+          lastEvents.push({ title: title, link: link, when: when });
+          var b = document.createElement("button"); b.className = "spot glass-card";
           b.innerHTML = '<div class="sp-top"><span class="sp-ic">📅</span>' +
             '<span class="sp-kind">' + esc(when) + '</span></div>' +
             '<div class="sp-name" style="font-size:clamp(14px,1.4vw,18px)">' + esc(title) + '</div>' +
             '<div class="sp-cta">Scan to read on your phone</div>';
-          b.addEventListener("click", function(){
-            $("pc-kicker").textContent = "Local news · " + spotCity.city;
-            $("pc-name").textContent = title.length > 60 ? title.slice(0, 57) + "…" : title;
-            $("pc-addr").textContent = "Opens the full story on your phone.";
-            $("pc-cats").innerHTML = '<span class="cat">Event</span>';
-            drawQr(link || "https://news.google.com/search?q=Albuquerque+events");
-            $("placecard").classList.add("open");
-            swallowUntil = Date.now() + 400;
-          });
+          b.addEventListener("click", function(){ openEventCard({title:title, link:link, when:when}); });
           grid.appendChild(b);
         });
         $("discover-note").textContent = "Spots are hand-picked local favorites · events update hourly from local news.";
+        if (state.screen === "saver") attract.slides = buildSlides();
       })
       .catch(function(){
-        grid.innerHTML = '<div class="sp glass-card spot" style="width:auto"><div class="sp-blurb">Local events unavailable right now.</div></div>';
+        grid.innerHTML = '<div class="spot glass-card"><div class="sp-blurb">Local events unavailable right now.</div></div>';
       });
   }
-  fillSpots();
 
-  // ── Weather (Open-Meteo, no API key) ────────────────────────────
+  // ── Weather ───────────────────────────────────────────────────────
   var WMO_CODES = {
     0:["☀️","Clear sky"], 1:["🌤️","Mainly clear"], 2:["⛅","Partly cloudy"], 3:["☁️","Overcast"],
     45:["🌫️","Fog"], 48:["🌫️","Freezing fog"],
@@ -1333,11 +1531,10 @@
     95:["⛈️","Thunderstorm"], 96:["⛈️","Storm + hail"], 99:["⛈️","Storm + hail"]
   };
   var weatherTimer = null, weatherData = null;
-
   function wxIcon(code){ return WMO_CODES[code] || ["🌡️","—"]; }
 
   function startWeather(){
-    if (weatherData){ paintWeather(); return; }   // cached < 15 min
+    if (weatherData){ paintWeather(); return; }
     fetchWeather();
     clearInterval(weatherTimer);
     weatherTimer = setInterval(fetchWeather, 15 * 60 * 1000);
@@ -1345,10 +1542,7 @@
   function stopWeather(){ clearInterval(weatherTimer); weatherTimer = null; }
 
   function fetchWeather(){
-    if (!navigator.geolocation){
-      $("wx-note").textContent = "Location unavailable on this device.";
-      return;
-    }
+    if (!navigator.geolocation){ $("wx-note").textContent = "Location unavailable on this device."; return; }
     navigator.geolocation.getCurrentPosition(function(pos){
       var lat = pos.coords.latitude, lon = pos.coords.longitude;
       var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat.toFixed(4) +
@@ -1362,15 +1556,13 @@
       }).catch(function(){ $("wx-note").textContent = "Forecast unavailable right now."; });
     }, function(err){
       $("wx-note").textContent = err && err.code === 1
-        ? "Location permission needed (Settings → Safari)"
-        : "Couldn't get a location fix.";
+        ? "Location permission needed (Settings → Safari)" : "Couldn't get a location fix.";
     }, { timeout: 12000, maximumAge: 300000 });
   }
 
   function paintWeather(){
     if (!weatherData) return;
-    var d = weatherData.data;
-    var cur = d.current, hr = d.hourly;
+    var d = weatherData.data, cur = d.current, hr = d.hourly;
     var ic = wxIcon(cur.weather_code);
     $("wx-icon").textContent = ic[0];
     $("wx-desc").textContent = ic[1];
@@ -1378,8 +1570,6 @@
     $("wx-hilo").textContent = "";
     var isDay = cur.is_day === 1;
     $("wx-live").style.display = isDay ? "inline-flex" : "none";
-
-    // Next 6 hours, starting from the current hour.
     var nowH = Math.floor(Date.now() / 1000 / 3600) * 3600;
     var startIdx = 0;
     for (var i = 0; i < hr.time.length; i++){ if (hr.time[i] >= nowH) { startIdx = i; break; } }
@@ -1389,8 +1579,7 @@
       var ap = t.getHours() >= 12 ? "pm" : "am";
       var label = (t.getHours() % 12 || 12) + ap;
       var hi = wxIcon(hr.weather_code[j]);
-      var cell = document.createElement("div");
-      cell.className = "hr";
+      var cell = document.createElement("div"); cell.className = "hr";
       cell.innerHTML = '<div class="t">' + label + '</div><div class="i">' + hi[0] +
         '</div><div class="l">' + Math.round(hr.temperature_2m[j]) + '°</div>';
       hh.appendChild(cell);
@@ -1400,9 +1589,10 @@
       '<div class="mr"><div class="n">' + cur.relative_humidity_2m + '%</div><div class="l">Humidity</div></div>' +
       '<div class="mr"><div class="n">' + (isDay ? "Day" : "Night") + '</div><div class="l">Now</div></div>';
     $("wx-note").textContent = "Forecast for your current location · updates every 15 minutes.";
+    if (state.screen === "home") renderHome();
   }
 
-  // ── Wake lock (keep the tablet awake while playing) ──────────────
+  // ── Wake lock ─────────────────────────────────────────────────────
   var wakeLock = null;
   function requestWakeLock(){
     if (!("wakeLock" in navigator)) return;
@@ -1414,7 +1604,11 @@
     else armIdle();
   });
 
-  // ── Startup ──────────────────────────────────────────────────────
+  // ── Startup ───────────────────────────────────────────────────────
+  fillAbout();
+  fillSpots();
+  loadEvents();
+  applyPlatform();
   show("saver");
 })();
 </script>
