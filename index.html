@@ -1318,11 +1318,35 @@
     });
   }
 
+  // ── Worker (optional): stream health, ICY now-playing, Pluto ─────
+  // Set WORKER_BASE to the deployed Worker origin. Every call is
+  // best-effort: the app works exactly as before if it isn't there.
+  var WORKER_BASE = "";          // e.g. "https://api.rideshare.t64.org"
+  function workerCall(path){
+    if (!WORKER_BASE) return Promise.reject(new Error("no worker"));
+    return fetch(WORKER_BASE + path, {cache: "no-store"}).then(function(r){
+      if (!r.ok) throw new Error("worker " + r.status);
+      return r.json();
+    });
+  }
+
   // ── Now-playing metadata ─────────────────────────────────────────
   function startMeta(c){
     clearInterval(metaTimer); metaTimer = null;
     var m = c.meta;
-    if (!m) return;
+    if (!m){
+      // No JSON feed: try the Worker's ICY reader if one is configured.
+      if (!WORKER_BASE) return;
+      function icy(){
+        workerCall("/nowplaying?url=" + encodeURIComponent(c.url)).then(function(d){
+          if (state.channel !== c) return;
+          if (d && d.title) $("pl-track").textContent = d.title;
+        }).catch(function(){});
+      }
+      icy();
+      metaTimer = setInterval(icy, 30000);
+      return;
+    }
     var url = null;
     if (m.type === "somafm") url = "https://somafm.com/songs/" + encodeURIComponent(m.id) + ".json";
     if (m.type === "kexp")   url = "https://api.kexp.org/v2/plays/?format=json&limit=1";
