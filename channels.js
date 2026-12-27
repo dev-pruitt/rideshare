@@ -10,7 +10,7 @@ window.CHANNELS = [
   // ── MUSIC · AD-FREE (commercial-free streams — the defaults) ─────────
   // The app resets to this one (see DEFAULT_CHANNEL in index.html) — a quiet,
   // lyric-free bed for a new rider while the driver pulls out.
-  { id: "lofi-chill",   name: "Litt Live Lofi",       short: "LF",  category: "music", tag: "Public Radio", ads: false, accent: "#8ecae6", url: "https://das-sa39.cdnstream1.com/5582_128", note: "Chill instrumental lofi", meta: null },
+  { id: "lofi-chill",   name: "Litt Live Lofi",       short: "LF",  category: "music", tag: "Lo-Fi", ads: true, accent: "#8ecae6", url: "https://das-sa39.cdnstream1.com/5582_128", note: "Chill instrumental lofi", meta: null },
   { id: "rp-main",      name: "Radio Paradise",       short: "RP",  category: "music", tag: "Public Radio", ads: false, accent: "#f4a261", url: "https://stream.radioparadise.com/mp3-128",      note: "Eclectic mix", meta: null },
   { id: "rp-mellow",    name: "RP Mellow",            short: "RM",  category: "music", tag: "Public Radio", ads: false, accent: "#e9c46a", url: "https://stream.radioparadise.com/mellow-128",   note: "Calm & acoustic", meta: null },
   { id: "rp-rock",      name: "RP Rock",              short: "RR",  category: "music", tag: "Public Radio", ads: false, accent: "#e76f51", url: "https://stream.radioparadise.com/rock-128",     note: "Classic & modern rock", meta: null },
@@ -62,7 +62,6 @@ window.CHANNELS = [
   { id: "npr",         name: "NPR 24-Hour",         short: "NP",  category: "music", tag: "News Talk", accent: "#1b4332", url: "https://npr-ice.streamguys1.com/live.mp3", note: "National public radio", video: false, meta: null },
 
   // ── MUSIC · EXTRA (added to widen the list again) ─────────────────────
-  { id: "rp-eclectic2", name: "RP Eclectic (alt)", short: "RE", category: "music", tag: "Public Radio", ads: false, accent: "#8ecae6", url: "https://stream.radioparadise.com/eclectic-128", note: "Best of the rest", video: false, meta: null },
   { id: "wfmu",      name: "WFMU 91.1",        short: "WF",  category: "music", tag: "Public Radio", ads: false, accent: "#f4a261", url: "https://stream0.wfmu.org/freeform-128k", note: "Freeform radio · New Jersey", video: false, meta: null },
   { id: "wnyc",      name: "WNYC 93.9",        short: "WN",  category: "music", tag: "News Talk", ads: false, accent: "#4361ee", url: "https://stream.wnyc.org/wnyc-am", note: "New York public radio", video: false, meta: null },
   { id: "kut",       name: "KUT 90.5",         short: "KU",  category: "music", tag: "Public Radio", ads: false, accent: "#ff9f1c", url: "https://streams.kut.org/903", note: "Austin public radio", video: false, meta: null },

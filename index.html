@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-3">
+<meta name="build" content="rs-2026-12-27-4">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -871,6 +871,7 @@
         <select id="still-sel" class="pfselect">
           <option value="0">Off</option>
           <option value="1">1 minute</option>
+          <option value="2">2 minutes</option>
           <option value="2.5">2.5 minutes · recommended</option>
           <option value="5">5 minutes</option>
           <option value="10">10 minutes</option>
@@ -964,7 +965,7 @@
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
-<script src="channels.js?v=4"></script>
+<script src="channels.js?v=5"></script>
 <script src="pluto.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -2492,35 +2493,59 @@
     ice_cream: {icon:"🍦", color:"#f72585", label:"Ice cream"},
     museum: {icon:"🏛", color:"#4361ee", label:"Museum"},
     attraction: {icon:"🎡", color:"#3a86ff", label:"Attraction"},
-    bowling_alley: {icon:"🎳", color:"#00b4d8", label:"Bowling"}
+    bowling_alley: {icon:"🎳", color:"#00b4d8", label:"Bowling"},
+    pharmacy: {icon:"💊", color:"#2ec4b6", label:"Pharmacy"},
+    bank: {icon:"🏦", color:"#3d5a80", label:"Bank"},
+    fuel: {icon:"⛽", color:"#e07a5f", label:"Fuel"},
+    hotel: {icon:"🛏", color:"#8d99ae", label:"Hotel"},
+    supermarket: {icon:"🛒", color:"#43aa8b", label:"Groceries"},
+    park: {icon:"🌳", color:"#4c956c", label:"Park"},
+    museum2: {icon:"🖼", color:"#7b2cbf", label:"Gallery"},
+    viewpoint: {icon:"👀", color:"#00a896", label:"Viewpoint"}
   };
+  // the OSM tags we actually ask Overpass for: the ones above that exist as tags
+  var PLACE_QUERY_TAGS = ["restaurant","cafe","fast_food","bar","pub","cinema","theatre",
+    "nightclub","ice_cream","museum","attraction","bowling_alley","pharmacy","bank",
+    "fuel","hotel","supermarket","park","viewpoint"];
   function placeLabel(t){
-    var a = t.amenity || t.tourism || t.leisure || "";
+    var a = t.amenity || t.tourism || t.leisure || t.shop || "";
     var info = PLACE_TAGS[a];
     return info ? info.label : (a || "Place");
   }
   function placeIcon(t){
-    var a = t.amenity || t.tourism || t.leisure || "";
+    var a = t.amenity || t.tourism || t.leisure || t.shop || "";
     var info = PLACE_TAGS[a];
     return info ? info : {icon: "📍", color: "#06c167", label: "Place"};
   }
   var PLACE_KINDS = {
-    Food:   ["restaurant", "cafe", "fast_food", "ice_cream"],
-    Drinks: ["bar", "pub"],
-    Fun:    ["cinema", "theatre", "nightclub", "museum", "attraction", "bowling_alley"]
+    Food:     ["restaurant", "cafe", "fast_food", "ice_cream"],
+    Drinks:   ["bar", "pub"],
+    Fun:      ["cinema", "theatre", "nightclub", "museum", "attraction", "bowling_alley"],
+    Services: ["pharmacy", "bank", "fuel", "supermarket"],
+    Stay:     ["hotel"],
+    Outside:  ["park", "viewpoint"]
   };
   function kindOf(tags){
-    var a = tags.amenity || tags.tourism || tags.leisure || "";
+    var a = tags.amenity || tags.tourism || tags.leisure || tags.shop || "";
     for (var k in PLACE_KINDS) if (PLACE_KINDS[k].indexOf(a) !== -1) return k;
     return null;
   }
   function overpassQuery(lat, lon, radius){
-    var re = Object.keys(PLACE_TAGS).join("|");
-    return "[out:json][timeout:20];(" +
-      'node["amenity"~"' + re + '"](around:' + radius + "," + lat + "," + lon + ");" +
-      'node["tourism"~"museum|attraction"](around:' + radius + "," + lat + "," + lon + ");" +
-      'node["leisure"~"bowling_alley"](around:' + radius + "," + lat + "," + lon + ");" +
-      ");out body 40;";
+    // Amenity vs tourism vs leisure vs shop are separate keys in OSM, so each
+    // group needs its own clause (one regex on one key would silently miss
+    // the others).
+    var out = "[out:json][timeout:20];(";
+    var groups = { amenity: [], tourism: [], leisure: [], shop: [] };
+    PLACE_QUERY_TAGS.forEach(function(t){
+      if (/^(restaurant|cafe|fast_food|bar|pub|cinema|theatre|nightclub|ice_cream|pharmacy|bank|fuel)$/.test(t)) groups.amenity.push(t);
+      else if (/^(museum|attraction|hotel|viewpoint)$/.test(t)) groups.tourism.push(t);
+      else if (/^(bowling_alley|park)$/.test(t)) groups.leisure.push(t);
+      else if (t === "supermarket") groups.shop.push(t);
+    });
+    Object.keys(groups).forEach(function(k){
+      if (groups[k].length) out += 'node["' + k + '"~"' + groups[k].join("|") + '"](around:' + radius + "," + lat + "," + lon + ");";
+    });
+    return out + ");out body 60;";
   }
   function fetchPlaces(lat, lon){
     var q = overpassQuery(lat, lon, 1200);
@@ -2600,7 +2625,7 @@
   }
   function renderPlaceChips(){
     var el = $("pchips"); el.innerHTML = "";
-    ["All", "Food", "Drinks", "Fun"].forEach(function(k){
+    ["All"].concat(Object.keys(PLACE_KINDS)).forEach(function(k){
       var b = document.createElement("button");
       b.className = "chip" + (placesFilter === k ? " on" : "");
       b.textContent = k;
