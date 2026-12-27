@@ -3,6 +3,11 @@
 window.BUILD_NOTES = [
   {
     date: "2026-12-27",
+    title: "Light-mode contrast fixes",
+    body: "Album tiles and station badges now pick black or white lettering from their background colour, so pale accents stay readable. Station initials no longer wash out in light mode."
+  },
+  {
+    date: "2026-12-27",
     title: "Light + dark theme",
     body: "The whole screen now follows the device's light or dark mode, with an Appearance toggle in Settings (Auto / Dark / Light). Every colour was moved to a token so both themes stay readable."
   },
