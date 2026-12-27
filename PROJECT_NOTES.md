@@ -321,3 +321,33 @@ rate, violent crime down three years running (−27% since 2022), plus the sourc
 citycrimerate.com/new-mexico/albuquerque, crimeratebycity.com/new-mexico/albuquerque,
 spotcrime.io/crime-grade/new-mexico/albuquerque. Note 2024 murders: FBI series has 103,
 APD's own count is 96 — the card says "about 30%" to stay clear of that.
+
+## Home card widths + News screen (2026-12-27, build -14)
+
+**Home widths.** `.hc-col` (About me + Weather) is now `flex:0.62`, `.hcard-big` (Discover)
+`flex:1.85` — measured 239px vs 754px at 1440 wide (ratio 3.15). Discover is the big square it
+was always meant to be; the left strip is a narrow stack.
+
+**News — new rail destination after Watch.** `data-nav="news"`, screen `#news`, list `#news-list`,
+inserted between Watch and Ride in the rail. Also a `show` setting (`news: true`) and a settings
+row so the driver can hide it. Tapping a headline opens the QR sheet (`openEventCard`) so the
+passenger reads it on their phone instead of navigating the car tablet.
+
+**The feed is the Worker, not a relay.** Two failures found while building this:
+- `api.rss2json.com` rate-limits and returned **429** — the existing Discover "What's happening"
+  events feed uses rss2json and will break the same way when it's hot.
+- Google News RSS answers **503** to Cloudflare's egress (works from a laptop, not from the Worker).
+So the Worker now owns `/news`: it fetches **KRQE (krqe.com/feed/)** and **KOB 4 (kob.com/feed/)**
+directly, merges both, dedupes on title, sorts newest-first, and returns
+`{ok,count,items:[{title,link,pubDate,source}]}`. Each item carries `source` ("KRQE News 13" /
+"KOB 4") which the app prints as the kicker.
+KOB also publishes national wire copy (Cuba, Trump, Ebola…) so the Worker filters with
+`LOCAL_RE` — a headline survives only if it names New Mexico, a NM city, a local road/landmark,
+or APD. Without that the list was ~30% national.
+`https://www.abqjournal.com/feed/` returns 200 with HTML (no RSS) and
+`santafenewmexican.com/feed/` 429s — don't add either. `koat.com/rss` 301s.
+App fetches `WORKER_BASE + "/news"`, refreshes hourly while the screen is open (`startNews`/
+`stopNews`, wired into `show()`).
+
+**New tokens/CSS:** `.news-list`, `.nitem`, `.nmeta`, `.nsrc`, `.nwhen`, `.nt`, `.ngo` next to
+the `.discover-scroll` rules.

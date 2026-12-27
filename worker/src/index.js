@@ -5,6 +5,7 @@
  *   2. GET  /nowplaying?url=...     ICY "artist - title" from an audio stream
  *   3. GET  /pluto/channels         Pluto TV channel catalogue (CORS-blocked otherwise)
  *   4. GET  /pluto/proxy?id=...     Signed JWT stitcher URL + HLS rewrite (CORS)
+ *   5. GET  /news?q=...             Local news headlines (Google News RSS → JSON)
  *
  * Pluto auth: boot.pluto.tv/v4/start → sessionToken (JWT, ~8h) + stitcherParams.
  * Streams live at /v2/stitch/hls/channel/<id>/master.m3u8?...&jwt=<token>.
@@ -290,6 +291,61 @@ async function handleApdArea(url) {
   }
 }
 
+/* ── 5 · News ────────────────────────────────────────────────────────── */
+// Google News RSS is not CORS-readable from the page, and third-party RSS→JSON
+// relay services rate-limit (429) — so the Worker fetches the feed itself and
+// returns a trimmed JSON list. Only the fields the app renders are returned.
+function decodeEntities(s) {
+  return String(s || "")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
+}
+
+// A headline is "local" when it names New Mexico, a NM city, or a local road.
+const LOCAL_RE = /albuquerque|new mexico|santa fe|las cruces|rio rancho|bernalillo|\bNM\b|\bABQ\b|kirtland|los alamos|roswell|farmington|gallup|clovis|hobbs|taos|mesilla|sandia|socorro|silver city|alamogordo|espa[nñ]ola|artesia|carlsbad|state police|\bAPD\b|balloon fiesta|i-25|i-40|eubank|sunport|bottomless lakes|san juan river/i;
+
+async function handleNews(url) {
+  // Google News RSS answers 503 from Cloudflare's egress, so read the local
+  // newsrooms' own feeds instead: KRQE (CBS 13) and KOB 4 both publish RSS.
+  // Both are New Mexico-wide, and we merge + sort by publish time.
+  const FEEDS = [
+    ["https://www.krqe.com/feed/", "KRQE News 13"],
+    ["https://www.kob.com/feed/", "KOB 4"],
+  ];
+  const seen = new Set();
+  const items = [];
+  for (const [feed, source] of FEEDS) {
+    try {
+      const r = await fetch(feed, {
+        headers: { "user-agent": "Mozilla/5.0", "accept": "application/rss+xml, application/xml" },
+      });
+      if (!r.ok) continue;
+      const xml = await r.text();
+      const blocks = xml.split("<item>").slice(1);
+      for (const b of blocks) {
+        const pick = (tag) => {
+          const m = b.match(new RegExp("<" + tag + ">(.*?)</" + tag + ">", "s"));
+          return m ? m[1].replace(/<!\[CDATA\[(.*?)\]\]>/gs, "$1").trim() : "";
+        };
+        const title = decodeEntities(pick("title"));
+        if (!title || seen.has(title)) continue;
+        // KOB runs national wire copy too — keep only New Mexico stories.
+        if (!LOCAL_RE.test(title)) continue;
+        seen.add(title);
+        items.push({
+          title,
+          link: pick("link"),
+          pubDate: pick("pubDate"),
+          source,
+        });
+      }
+    } catch (e) { /* one feed down: keep the other */ }
+  }
+  items.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+  return json({ ok: true, count: items.length, items: items.slice(0, 30) });
+}
+
 /* ── Router ─────────────────────────────────────────────────────────── */
 export default {
   async fetch(request) {
@@ -304,8 +360,9 @@ export default {
         case "/pluto/channels": return await handlePluto();
         case "/pluto/proxy":  return await handlePlutoProxy(url);
         case "/apd/area":     return await handleApdArea(url);
+        case "/news":         return await handleNews(url);
         case "/":
-          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy", "apd/area"] });
+          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy", "apd/area", "news"] });
         default:
           return json({ error: "not found" }, 404);
       }
