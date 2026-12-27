@@ -110,15 +110,18 @@ async function handlePluto() {
     );
     if (!r.ok) return json({ error: "pluto " + r.status }, 502);
     const d = await r.json();
-    const list = (Array.isArray(d) ? d : (d.channels || [])).map((c) => ({
-      id: c._id || c.id,
-      name: c.name,
-      category: c.category,
-      summary: c.summary,
-      logo: c.images && c.images.logo && c.images.logo.url,
-      stitched: (c.stitched && c.stitched.path) || null,
-      isStitched: !!(c.isStitched || (c.stitched && c.stitched.path)),
-    })).filter((c) => c.stitched && c.isStitched);
+    const list = (Array.isArray(d) ? d : (d.channels || [])).map((c) => {
+      const urls = (c.stitched && c.stitched.urls) || [];
+      const hls = urls.find((u) => u.type === "hls") || urls[0];
+      return {
+        id: c._id || c.id,
+        name: c.name,
+        category: c.category,
+        summary: c.summary,
+        logo: (c.logo && c.logo.path) || (c.colorLogoPNG && c.colorLogoPNG.path) || null,
+        stream: hls && hls.url ? hls.url : null,
+      };
+    }).filter((c) => c.stream);
     return json({ count: list.length, channels: list.slice(0, 100) });
   } catch (e) {
     return json({ error: String(e && e.message || e) }, 502);

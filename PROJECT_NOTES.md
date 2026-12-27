@@ -117,9 +117,21 @@ navigate; a 600 ms swallow window covers the 10th tap's click.
   tag-filtered from the active chip; results append as `rb-*` pseudo-channels. `lastcheckok` is
   kept on the channel as `health`. No channel is written to `channels.js` — it is all runtime.
 - **Worker** (`worker/`) — `rideshare-api`, three jobs: `/health`, `/nowplaying` (ICY reader),
-  `/pluto/channels`. Tested locally with stubbed fetch; **not deployed** (no Cloudflare login on
-  this machine). The app has `WORKER_BASE` at the top of the script — set it to the Worker origin
-  and now-playing titles light up for every station without a JSON feed.
+  `/pluto/channels`. **Deployed** at `https://api.rideshare.t64.org` (custom domain on the Worker,
+  zone t64.org, account 7415aa11…). `WORKER_BASE` in `index.html` points at it. Cloudflare auth
+  for this account: the global key in `~/.cloudflare-token` pairs with `cloudflare.conflict127@aleeas.com`
+  (NOT the icloud/t64 addresses — those return 9103).
+  Verified live: `/health` (good/bad URLs), `/nowplaying` (returns "artist - title"),
+  `/pluto/channels` (194 channels with stitch URLs).
+
+### Deploying the Worker
+
+```bash
+cd worker
+CLOUDFLARE_API_KEY="$(cat ~/.cloudflare-token)" CLOUDFLARE_EMAIL=cloudflare.conflict127@aleeas.com npx wrangler@4 deploy
+```
+
+First request after a deploy/route change takes ~2 min while the custom domain cert propagates.
 
 ### Two things learned the hard way (new)
 

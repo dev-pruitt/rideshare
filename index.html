@@ -1321,7 +1321,7 @@
   // ── Worker (optional): stream health, ICY now-playing, Pluto ─────
   // Set WORKER_BASE to the deployed Worker origin. Every call is
   // best-effort: the app works exactly as before if it isn't there.
-  var WORKER_BASE = "";          // e.g. "https://api.rideshare.t64.org"
+  var WORKER_BASE = "https://api.rideshare.t64.org";
   function workerCall(path){
     if (!WORKER_BASE) return Promise.reject(new Error("no worker"));
     return fetch(WORKER_BASE + path, {cache: "no-store"}).then(function(r){

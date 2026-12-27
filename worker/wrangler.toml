@@ -1,6 +1,9 @@
 name = "rideshare-api"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
-# account_id is supplied at deploy time: npx wrangler deploy --account-id <id>
-# route (set in the Cloudflare dashboard or here):
-# routes = [{ pattern = "api.rideshare.t64.org/*", custom_domain = true }]
+account_id = "7415aa110971b147d414b478333d4ad8"
+
+# api.rideshare.t64.org -> this Worker (custom domain: DNS + cert handled by Workers)
+routes = [
+  { pattern = "api.rideshare.t64.org", custom_domain = true }
+]
