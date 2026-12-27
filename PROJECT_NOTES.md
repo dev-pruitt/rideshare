@@ -62,6 +62,22 @@ first, no ads, no third-party hardware, no 100-rides/month obligation.
   for GitHub's cert (`pages API: https_certificate.state`). Cert issuance can
   take 30–60+ min after DNS propagates. Do not panic-flip DNS while waiting.
 
+## Design pass 1 (2026-12-27)
+
+- **Left rail** replaces the bottom nav — icon + label, active tinted, dot on the playing tab.
+  It's on the driver's edge (iPad mounts on the passenger seat back).
+- **Idle is an attract loop** (Xbox-style): one full-bleed slide, ~8s auto-advance, dots,
+  swipe to step, tap the text block to open the card, tap the background for Home.
+  Slides: now playing → Discover spots → weather → local events. No "did you know" facts.
+- **Home** = time-aware greeting + trip widget + a row of cards (Now playing, About me,
+  Discover, Weather, Ride) — the 3×2 tile grid is retired.
+- **Settings** is a driver-only overlay: **long-press the wordmark** (rail or idle) — no rail item.
+  Platform segmented toggle (None / Uber / Lyft, one active), experience toggles,
+  idle timeout, network, maintenance. Persisted in `localStorage` as `rs.settings.v1`.
+- **Neutral chrome, platform identity**: no mark by default; `body[data-platform]` sets
+  `--accent` (Uber #06c167 / Lyft #ff00bf) and swaps the wordmark + subline.
+- `manifest.webmanifest` is now "Back Seat — Passenger Screen".
+
 ## The 10-tap reset
 
 10 taps within 3 seconds, from any screen, resets the session: trip tracker
