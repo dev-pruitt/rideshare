@@ -351,3 +351,65 @@ App fetches `WORKER_BASE + "/news"`, refreshes hourly while the screen is open (
 
 **New tokens/CSS:** `.news-list`, `.nitem`, `.nmeta`, `.nsrc`, `.nwhen`, `.nt`, `.ngo` next to
 the `.discover-scroll` rules.
+
+## HANDOFF — where things stand (build rs-2026-12-27-14, commit fbed4f8)
+
+Everything below is committed, pushed and live at rideshare.t64.org.
+Worker deployed (version 3a96680b) with `/news`.
+
+### Done this stretch
+- **Dead-code cleanup** (build -10): `#saver` idle screen, YouTube player, notes.js, orphan
+  CSS vars and dead classes removed. 430 lines out; HTML 190KB → 169KB.
+- **Three loose ends closed** (build -11): every music station streams (13 dead/HLS URLs
+  replaced; lazeta and nm3 renamed to the stations they actually are); "typical busy hours"
+  replaced with real OSM `opening_hours` parsed into a 7-day open/closed strip
+  (`parseOpeningHours()`, `.bars.oh`, `--ok` token in BOTH themes); safety card gained the
+  FBI 2025 figures (1,013 violent / 3,956 property per 100k, 72 murders, −27% since 2022).
+- **Watch banner removed** (build -12): the big "LIVE NOW" card above the tile grid was just
+  list[0] of Pluto's feed (a kids' channel that day). Deleted with its `.tv-banner`/`.tvb-*`
+  CSS and `pulseDot` keyframes.
+- **Watch tiles show real art** (build -13): Pluto's `featuredImage.jpg` (16:9, title baked in)
+  per channel; 477/477 verified present. Fallback to the gradient + two-letter badge on error;
+  the badge hides when the art has a title. Twitch keeps the gradient (no Pluto art).
+- **Home widths + News** (build -14): `.hc-col` flex 0.62, `.hcard-big` flex 1.85
+  (239px vs 754px at 1440). News rail destination after Watch, full screen, QR sheet on tap.
+
+### Next — the two NEW requests from Devin (NOT STARTED)
+1. **Speed readout.** Put the current speed in the top-right of the trip widget on Home,
+   next to the time on trip. There is already a mph figure on the Ride screen — the KPI strip
+   `#map .kpi-strip` computes it in the trip tick (look for the `.kpi` mph value around
+   `trip.miles` / the `tick` function near line 2934, where `tw-time`/`tw-miles` are set).
+   Nothing new needs fetching — just surface that number in `.tripwidget`
+   (`#tw-time` line 667, `#tw-miles` line 669, CSS at lines 172–175).
+2. **Home screen restructure.** Devin says the About-me card is "too much real estate for me."
+   He wants: weather as a widget at the top alongside the time-on-trip widget; then use the
+   freed space for Watch and News options; "three bars" (he means three tiles/bars, probably
+   Watch, News and something else — CONFIRM with him which third); and possibly move the
+   "Why I drive" (About me) content to the top / demote it. **Ask him to confirm the exact
+   three bars before building.**
+   Current Home markup is lines 645–676: `.home-head` (greeting + `.tripwidget`), then
+   `.home-body` → `#home-hero` (now playing) → `#home-cards` (rendered by `renderHome()`
+   around line 1515: about / discover / weather cards, big Discover tile + `.hc-col` stack).
+
+### Known open items / risks
+- `api.rss2json.com` 429s — the Discover "What's happening" events feed still uses it and
+  WILL break the same way. Move it to a Worker route like `/news` when it bites.
+- `pluto.js` is in Pluto's feed order, not alphabetical — Little Stars still leads the Watch
+  grid (it's a normal tile now). Offered to sort; not done.
+- Ride screen's Overpass places list timed out intermittently in the devtools browser during
+  the last checks — worth a glance on the iPad.
+- Older backlog: real-iPad test (Home Screen install, Bluetooth, GPS, fresh Safari load to
+  trigger the stale-build guard); vendor the 14 Wikimedia photos (~4–6MB) offline-proof;
+  native SwiftUI app (blocked on Apple Developer approval); one-page Uber/Lyft pitch;
+  robots.txt `Disallow: /` until the app ships; rotate the Cloudflare global key;
+  `tools/refresh-pluto.sh` for stale Pluto lists.
+
+### Build / deploy recipe
+- Build stamp: `<meta name="build" content="rs-2026-12-27-N">` (next is -15); bump it.
+- Validate JS: extract the last `<script>` to /tmp/app.js and `node --check`.
+- Worker: `cd worker && CLOUDFLARE_API_KEY="$(cat ~/.cloudflare-token)"
+  CLOUDFLARE_EMAIL=cloudflare.conflict127@aleeas.com npx --yes wrangler@4 deploy`.
+- Local test: `python3 -m http.server 8788` (page ids in chrome-devtools are ephemeral —
+  always open a new page).
+- GitHub Pages takes ~1–2 min; verify with `curl "https://www.rideshare.t64.org/?cb=$(date +%s)"`
+  and grep the `build` meta.
