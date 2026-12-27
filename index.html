@@ -23,11 +23,86 @@
     --ink-dim:#a0a0a0;
     --line:rgba(255,255,255,.14);
     --accent:#06c167;                 /* active platform accent; neutral default */
+    --accent-ink:#06c167;              /* same hue when used as TEXT (light needs darker) */
+
+    /* surfaces — every hardcoded dark value now routes through one of these */
+    --surface:rgba(255,255,255,.05);   /* chips, tiles, place rows */
+    --glass:rgba(255,255,255,.07);     /* frosted panels over content */
+    --surface-2:rgba(255,255,255,.07); /* buttons, inputs, toggle track */
+    --surface-3:rgba(255,255,255,.12); /* pressed */
+    --panel:#111214;                   /* sheets, cards */
+    --panel-2:#141518;                 /* inputs inside sheets */
+    --card-a:#17191f;                  /* gradient tops */
+    --card-b:#0a0a0b;
+    --hero-a:#17191f;
+    --hero-b:#0a0a0b;
+    --hcard-a:#16181d;
+    --hcard-b:#0a0a0b;
+    --att-a:#1a1d24;
+    --att-b:#000000;
+    --att-scrim:linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.05) 40%, rgba(0,0,0,.78) 100%);
+    --map-bg:#e9ecef;
+    --rail-bg:rgba(14,14,16,.78);
+    --rail-line:rgba(255,255,255,.12);
+    --overlay:rgba(0,0,0,.78);
+    --overlay-2:rgba(0,0,0,.72);
+    --shadow:rgba(0,0,0,.35);
+    --avatar-a:#3a3d45;
+    --avatar-b:#16181d;
+    --ink-on-accent:#000000;           /* text on the accent pill */
+    --invert:#000000;                  /* text on the ink chip/button */
+    --live:#ff5a5a;
+    --live-dim:#ff6b6b;
+    --ok:#7ee2a8;
+
     --rail-w:clamp(96px,8.4vw,118px);
     --r:22px;
   }
-  body[data-platform="uber"]{ --accent:#06c167; }
-  body[data-platform="lyft"]{ --accent:#ff00bf; }
+  body[data-platform="uber"]{ --accent:#06c167; --accent-ink:#06c167; }
+  body[data-platform="lyft"]{ --accent:#ff00bf; --accent-ink:#ff00bf; }
+  body[data-theme="light"][data-platform="uber"]{ --accent-ink:#046c3a; }
+  body[data-theme="light"][data-platform="lyft"]{ --accent-ink:#a8007d; }
+
+  /* ── Light theme ─────────────────────────────────────────────────
+     Applied by JS (Settings → Appearance) or automatically when the
+     device is in light mode and setting is "auto". iOS/Android system
+     light mode is the default source of truth; the driver can pin it. */
+  body[data-theme="light"]{
+    --bg:#f4f5f7;
+    --bg-2:#ffffff;
+    --ink:#111214;
+    --ink-dim:#5c626e;
+    --line:rgba(17,18,20,.14);
+    --surface:rgba(17,18,20,.05);
+    --surface-2:rgba(17,18,20,.07);
+    --glass:rgba(255,255,255,.88);
+    --surface-3:rgba(17,18,20,.12);
+    --panel:#ffffff;
+    --panel-2:#f2f3f6;
+    --card-a:#ffffff;
+    --card-b:#e9ecf1;
+    --hero-a:#ffffff;
+    --hero-b:#e9ecf1;
+    --hcard-a:#ffffff;
+    --hcard-b:#e9ecf1;
+    --att-a:#dfe3ea;
+    --att-b:#f4f5f7;
+    --att-scrim:linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.55) 40%, rgba(255,255,255,.92) 100%);
+    --map-bg:#e9ecef;
+    --rail-bg:rgba(255,255,255,.82);
+    --rail-line:rgba(17,18,20,.12);
+    --overlay:rgba(17,18,20,.45);
+    --overlay-2:rgba(17,18,20,.4);
+    --shadow:rgba(17,18,20,.14);
+    --avatar-a:#c9ced8;
+    --avatar-b:#e9ecf1;
+    --ink-on-accent:#000000;
+    --invert:#ffffff;
+    --accent-ink:#046c3a;      /* 6.0:1 on #f4f5f7 */
+    --live:#e02424;
+    --live-dim:#e02424;
+    --ok:#0a7d4b;
+  }
 
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%; margin:0; background:var(--bg); color:var(--ink);
@@ -44,63 +119,63 @@
   #rail{position:fixed; left:0; top:0; bottom:0; width:var(--rail-w); z-index:55;
     display:none; flex-direction:column; align-items:center; gap:4px;
     padding:max(14px, env(safe-area-inset-top)) 8px max(14px, env(safe-area-inset-bottom));
-    background:rgba(14,14,16,.78);
+    background:var(--rail-bg);
     -webkit-backdrop-filter:blur(26px) saturate(1.6); backdrop-filter:blur(26px) saturate(1.6);
-    border-right:1px solid rgba(255,255,255,.12);
-    box-shadow:8px 0 40px rgba(0,0,0,.35);}
+    border-right:1px solid var(--rail-line);
+    box-shadow:8px 0 40px var(--shadow);}
   body.hasrail #rail{display:flex;}
 
   #wordmark{width:100%; min-height:56px; display:grid; place-items:center; margin-bottom:6px;
     border-radius:14px; padding:6px 4px;}
   #wordmark .wm-txt{font-weight:750; letter-spacing:-.01em; font-size:clamp(13px,1.2vw,16px);}
-  #wordmark img{height:clamp(16px,1.5vw,20px); display:block;}
-  #wordmark:active{background:rgba(255,255,255,.06);}
+  #wordmark img, #wordmark svg{height:clamp(16px,1.5vw,20px); display:block;}
+  #wordmark:active{background:var(--surface);}
 
   .railbtn{width:100%; min-height:70px; border-radius:16px; display:flex; flex-direction:column;
     align-items:center; justify-content:center; gap:5px; color:var(--ink-dim);
     font-size:clamp(10px,.95vw,12px); letter-spacing:.04em; font-weight:600;
     transition:background .16s ease, color .16s ease;}
   .railbtn .ni{width:clamp(20px,1.9vw,24px); height:clamp(20px,1.9vw,24px); display:block;}
-  .railbtn:active{background:rgba(255,255,255,.07);}
-  .railbtn.on{color:#000; background:var(--accent); font-weight:700;
-    box-shadow:0 6px 22px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);}
-  .railbtn.playing .ni{ color:var(--accent); }
-  .railbtn.on.playing .ni{ color:#000; }
+  .railbtn:active{background:var(--surface-2);}
+  .railbtn.on{color:var(--ink-on-accent); background:var(--accent); font-weight:700;
+    box-shadow:0 6px 22px var(--shadow), inset 0 1px 0 rgba(255,255,255,.35);}
+  .railbtn.playing .ni{ color:var(--accent-ink); }
+  .railbtn.on.playing .ni{ color:var(--ink-on-accent); }
   .railbtn.playing .lbl::after{content:" ●"; font-size:.55em; vertical-align:middle;}
   .railbtn.hidden{display:none;}
 
   /* ── Attract loop (idle) ────────────────────────────────────── */
-  #saver{background:#000;}
+  #saver{background:var(--bg);}
   .attract{position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end;
     overflow:hidden; cursor:pointer;}
-  .att-visual{position:absolute; inset:0; background:linear-gradient(135deg, #1a1d24, #000);}
+  .att-visual{position:absolute; inset:0; background:linear-gradient(135deg, var(--att-a), var(--att-b));}
   .att-visual::after{content:""; position:absolute; inset:0;
-    background:linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.05) 40%, rgba(0,0,0,.78) 100%);}
+    background:var(--att-scrim);}
   .att-icon{position:absolute; right:6%; top:14%; font-size:clamp(90px,15vw,210px); opacity:.20;
     filter:grayscale(1); pointer-events:none;}
   .att-inner{position:relative; z-index:2; padding:0 clamp(28px,5vw,72px) clamp(150px,22vh,220px); max-width:80%;}
   .att-eyebrow{font-size:clamp(11px,1.1vw,14px); letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim);}
   .att-title{font-size:clamp(34px,5.6vw,78px); font-weight:750; letter-spacing:-.02em; line-height:1.03;
     margin:.18em 0 .16em;}
-  .att-line{font-size:clamp(16px,1.9vw,26px); color:rgba(255,255,255,.86); line-height:1.35; max-width:44ch;}
+  .att-line{font-size:clamp(16px,1.9vw,26px); color:var(--ink); line-height:1.35; max-width:44ch;}
   .att-top{position:absolute; z-index:3; top:max(18px, env(safe-area-inset-top)); left:clamp(28px,5vw,72px);
     right:clamp(28px,5vw,72px); display:flex; align-items:center; justify-content:space-between;}
   .att-wm{font-weight:750; font-size:clamp(13px,1.2vw,16px); letter-spacing:-.01em; display:flex; align-items:center;}
-  .att-wm img{height:clamp(16px,1.5vw,20px); display:block;}
-  .att-clock{font-variant-numeric:tabular-nums; font-size:clamp(14px,1.4vw,20px); color:rgba(255,255,255,.85);}
+  .att-wm img, .att-wm svg{height:clamp(16px,1.5vw,20px); display:block;}
+  .att-clock{font-variant-numeric:tabular-nums; font-size:clamp(14px,1.4vw,20px); color:var(--ink);}
   .att-now{position:absolute; z-index:3; top:max(64px, env(safe-area-inset-top)); right:clamp(28px,5vw,72px);
-    display:flex; align-items:center; gap:8px; font-size:clamp(11px,1vw,13px); color:rgba(255,255,255,.85);
-    background:rgba(0,0,0,.42); padding:8px 14px; border-radius:999px;
-    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.14);}
+    display:flex; align-items:center; gap:8px; font-size:clamp(11px,1vw,13px); color:var(--ink);
+    background:var(--surface); padding:8px 14px; border-radius:999px;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid var(--line);}
   .att-now i{width:8px; height:8px; border-radius:50%; background:var(--accent); display:block;}
   .att-bottom{position:absolute; z-index:4; bottom:max(14px, env(safe-area-inset-bottom)); left:0; right:0;
     display:flex; flex-direction:column; align-items:center; gap:9px; pointer-events:none;}
   .att-dots{display:flex; gap:8px;}
-  .att-dots span{width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.3); display:block;}
-  .att-dots span.on{background:#fff;}
+  .att-dots span{width:8px; height:8px; border-radius:50%; background:var(--surface-3); display:block;}
+  .att-dots span.on{background:var(--ink);}
   .att-cta{pointer-events:auto; display:flex; align-items:center; gap:11px;
-    padding:14px 28px; border-radius:999px; border:1px solid rgba(255,255,255,.26);
-    background:rgba(0,0,0,.55); color:#fff; font:inherit; font-weight:700;
+    padding:14px 28px; border-radius:999px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font:inherit; font-weight:700;
     font-size:clamp(14px,1.5vw,19px); letter-spacing:.01em; cursor:pointer;
     -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
     box-shadow:0 10px 34px rgba(0,0,0,.5);}
@@ -108,14 +183,14 @@
   .att-cta-ring{width:11px; height:11px; border-radius:50%; background:var(--accent); flex:none;
     box-shadow:0 0 0 0 var(--accent); animation:attPulse 2.1s ease-out infinite;}
   @keyframes attPulse{
-    0%{box-shadow:0 0 0 0 rgba(255,255,255,.55);}
+    0%{box-shadow:0 0 0 0 var(--surface-3);}
     70%{box-shadow:0 0 0 13px rgba(255,255,255,0);}
     100%{box-shadow:0 0 0 0 rgba(255,255,255,0);}}
   .att-swipe{font-size:clamp(10px,.95vw,12px); letter-spacing:.14em; text-transform:uppercase;
-    color:rgba(255,255,255,.5);}
+    color:var(--ink-dim);}
 
   /* ── Home ────────────────────────────────────────────────────── */
-  #home{background:#000; padding:max(18px, env(safe-area-inset-top)) clamp(22px,3vw,44px) clamp(18px,3vh,32px);
+  #home{background:var(--bg); padding:max(18px, env(safe-area-inset-top)) clamp(22px,3vw,44px) clamp(18px,3vh,32px);
     display:none; flex-direction:column;}
   #home.active{display:flex;}
   .home-head{display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex:none;}
@@ -133,20 +208,20 @@
   .hero{position:relative; flex:none; display:flex; align-items:center; gap:clamp(14px,2vw,28px);
     padding:clamp(16px,2vw,26px) clamp(18px,2.2vw,30px); border-radius:26px; border:1px solid var(--line);
     text-align:left; overflow:hidden; min-height:clamp(104px,15vh,150px);
-    background:linear-gradient(120deg, #17191f, #0a0a0b); transition:transform .12s ease;}
+    background:linear-gradient(120deg, var(--hero-a), var(--hero-b)); transition:transform .12s ease;}
   .hero:active{transform:scale(.992);}
   .hero .hero-glow{position:absolute; inset:0; opacity:.5; pointer-events:none;}
   .hero .hero-art{position:relative; z-index:2; width:clamp(60px,6.4vw,92px); height:clamp(60px,6.4vw,92px);
     border-radius:20px; display:grid; place-items:center; flex:none; font-weight:800;
     font-size:clamp(18px,2vw,28px); letter-spacing:.02em; color:#fff;
-    background:rgba(255,255,255,.09); box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);}
+    background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--line);}
   .hero .hero-txt{position:relative; z-index:2; min-width:0; display:flex; flex-direction:column; gap:4px;}
   .hero .hero-k{font-size:clamp(10px,1vw,12px); letter-spacing:.22em; text-transform:uppercase; color:var(--ink-dim);}
   .hero .hero-t{font-size:clamp(22px,2.6vw,38px); font-weight:750; letter-spacing:-.02em; line-height:1.08;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .hero .hero-s{font-size:clamp(12px,1.2vw,16px); color:var(--ink-dim); line-height:1.3;}
   .hero .hero-go{margin-left:auto; position:relative; z-index:2; flex:none; align-self:center;
-    font-size:clamp(13px,1.3vw,17px); font-weight:650; color:var(--accent);
+    font-size:clamp(13px,1.3vw,17px); font-weight:650; color:var(--accent-ink);
     display:flex; align-items:center; gap:6px; white-space:nowrap;}
 
   /* row of compact cards */
@@ -157,7 +232,7 @@
   .hcard{position:relative; flex:1 1 0; min-width:clamp(170px,18vw,240px); max-width:none;
     border-radius:24px; border:1px solid var(--line); text-align:left; overflow:hidden;
     display:flex; flex-direction:column; justify-content:flex-end;
-    padding:clamp(14px,1.6vw,22px); background:linear-gradient(160deg, #16181d, #0a0a0b);
+    padding:clamp(14px,1.6vw,22px); background:linear-gradient(160deg, var(--hcard-a), var(--hcard-b));
     transition:transform .12s ease;}
   .hcard:active{transform:scale(.985);}
   .hcard .hc-glow{position:absolute; inset:0; opacity:.5; pointer-events:none;}
@@ -172,23 +247,23 @@
 
   /* ── Channel grid ────────────────────────────────────────────── */
   .headrow{display:flex; align-items:center; gap:16px; padding:max(16px, env(safe-area-inset-top)) 24px 10px;}
-  .back{width:56px; height:56px; border-radius:18px; background:rgba(255,255,255,.08);
+  .back{width:56px; height:56px; border-radius:18px; background:var(--surface-2);
     display:grid; place-items:center; font-size:26px; border:1px solid var(--line);}
   .headrow h2{margin:0; font-size:clamp(24px,3vw,40px); letter-spacing:-.02em;}
   .scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:8px 24px 40px;}
   .categories{display:flex; gap:10px; padding:6px 24px 14px; flex-wrap:wrap;}
   .chip{padding:12px 20px; border-radius:999px; border:1px solid var(--line);
-    background:rgba(255,255,255,.05); font-size:clamp(13px,1.4vw,17px); color:var(--ink-dim);}
-  .chip.on{background:var(--ink); color:#000000; border-color:transparent; font-weight:600;}
+    background:var(--surface); font-size:clamp(13px,1.4vw,17px); color:var(--ink-dim);}
+  .chip.on{background:var(--ink); color:var(--invert); border-color:transparent; font-weight:600;}
   .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px;}
   .card{position:relative; display:flex; align-items:center; gap:16px; text-align:left;
     padding:16px 18px; border-radius:20px; border:1px solid var(--line);
-    background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+    background:linear-gradient(180deg, var(--surface-2), var(--surface));
     overflow:hidden; transition:transform .12s ease;}
   .card:active{transform:scale(.98);}
   .card .dot{width:56px; height:56px; border-radius:16px; flex:none; display:grid; place-items:center;
     font-weight:800; font-size:17px; letter-spacing:.02em; color:#fff;
-    text-shadow:0 1px 2px rgba(0,0,0,.4); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}
+    text-shadow:0 1px 2px rgba(0,0,0,.4); box-shadow:inset 0 0 0 1px var(--line);}
   .card .txt{display:flex; flex-direction:column; min-width:0;}
   .card .nm{font-size:clamp(16px,1.7vw,21px); font-weight:650; letter-spacing:-.01em;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -199,21 +274,21 @@
   .pchips{display:flex; flex-wrap:wrap; gap:8px; padding:4px 0 10px;}
   .pchips .chip{padding:8px 14px; font-size:13px;}
   .morebtn{padding:12px 20px; border-radius:999px; border:1px solid var(--line);
-    background:rgba(255,255,255,.05); font-size:14px; font-weight:600; color:var(--ink);}
-  .morebtn:active{background:rgba(255,255,255,.12);}
+    background:var(--surface); font-size:14px; font-weight:600; color:var(--ink);}
+  .morebtn:active{background:var(--surface-3);}
   .morehint{font-size:12px; color:var(--ink-dim);}
-  .card.rb .dot{background:transparent !important; border:1px dashed rgba(255,255,255,.3); font-size:13px;}
+  .card.rb .dot{background:transparent !important; border:1px dashed var(--line); font-size:13px;}
   .card .nh{position:absolute; top:12px; right:14px; font-size:10px; letter-spacing:.16em;
-    color:#7ee2a8; text-transform:uppercase; opacity:.85;}
+    color:var(--ok); text-transform:uppercase; opacity:.85;}
   .card.playing::after{content:"● LIVE"; position:absolute; top:12px; right:14px;
-    font-size:10px; letter-spacing:.2em; color:#ff6b6b;}
+    font-size:10px; letter-spacing:.2em; color:var(--live-dim);}
 
   /* ── Now playing ─────────────────────────────────────────────── */
-  #player{background:#000000;}
+  #player{background:var(--bg);}
   #player .stage{flex:1; display:flex; min-height:0;}
   #player .art{flex:1.1; position:relative; overflow:hidden; display:grid; place-items:center;}
   #player .art .halo{position:absolute; inset:0; opacity:.9;}
-  #player .art .glyph{position:relative; z-index:2; font-size:clamp(56px,10vw,140px); font-weight:800; letter-spacing:-.03em; color:rgba(255,255,255,.92);}
+  #player .art .glyph{position:relative; z-index:2; font-size:clamp(56px,10vw,140px); font-weight:800; letter-spacing:-.03em; color:var(--ink);}
   #player .video{width:100%; height:100%; background:#000; display:none; object-fit:contain;}
   #player .ytwrap{position:absolute; inset:0; display:none; background:#000;}
   #player .ytwrap iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
@@ -236,22 +311,22 @@
   #player .sub{font-size:clamp(13px,1.5vw,18px); color:var(--ink-dim);}
   #player .controls{display:flex; gap:14px; margin-top:clamp(12px,3vh,30px); flex-wrap:wrap;}
   .btn{padding:18px 26px; border-radius:18px; border:1px solid var(--line);
-    background:rgba(255,255,255,.07); font-size:clamp(15px,1.6vw,20px); font-weight:600;}
-  .btn.primary{background:var(--ink); color:#000000; border-color:transparent;}
+    background:var(--surface-2); font-size:clamp(15px,1.6vw,20px); font-weight:600;}
+  .btn.primary{background:var(--ink); color:var(--invert); border-color:transparent;}
   .btn:active{transform:scale(.98);}
   #player .state{font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim);}
 
   /* ── Map: street map + places + trip KPIs ────────────────────── */
-  #map{background:#000000;}
+  #map{background:var(--bg);}
   #map .live{display:inline-flex; align-items:center; gap:8px; margin-left:auto;
-    font-size:12px; letter-spacing:.22em; color:#ff6b6b;}
-  #map .live i{width:9px; height:9px; border-radius:50%; background:#ff5a5a;
+    font-size:12px; letter-spacing:.22em; color:var(--live-dim);}
+  #map .live i{width:9px; height:9px; border-radius:50%; background:var(--live);
     box-shadow:0 0 0 0 rgba(255,90,90,.7); animation:pulse 1.8s infinite;}
   @keyframes pulse{ 70%{box-shadow:0 0 0 12px rgba(255,90,90,0);} 100%{box-shadow:0 0 0 0 rgba(255,90,90,0);} }
   #map .mapwrap{flex:1; display:flex; min-height:0; gap:clamp(12px,1.6vw,22px);
     padding:6px 20px 8px;}
   #map .mapbox{flex:1.5; min-width:0; border-radius:22px; overflow:hidden; position:relative;
-    border:1px solid var(--line); background:#10152c;}
+    border:1px solid var(--line); background:var(--map-bg);}
   #map #leaflet{position:absolute; inset:0;}
   #map .side{width:clamp(210px,23vw,300px); flex:none; display:flex; flex-direction:column;
     justify-content:center; gap:clamp(10px,2vh,22px);}
@@ -268,21 +343,21 @@
   #map .plist{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex;
     flex-direction:column; gap:8px; padding-right:2px;}
   #map .place{display:flex; gap:10px; align-items:center; padding:12px 14px; border-radius:14px;
-    border:1px solid var(--line); background:rgba(255,255,255,.05); text-align:left; width:100%;}
-  #map .place:active{background:rgba(255,255,255,.12);}
+    border:1px solid var(--line); background:var(--surface); text-align:left; width:100%;}
+  #map .place:active{background:var(--surface-3);}
   #map .place .ic{width:34px; height:34px; border-radius:10px; flex:none; display:grid;
     place-items:center; font-size:15px;}
-  #map .place .nm{font-size:14px; font-weight:600; line-height:1.2; color:var(--ink);
+  #map .place .nm{display:block; font-size:14px; font-weight:600; line-height:1.2; color:var(--ink);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px;}
-  #map .place .ds{font-size:11px; color:var(--ink-dim); margin-top:2px;}
+  #map .place .ds{display:block; font-size:11px; color:var(--ink-dim); margin-top:2px;}
   #map .note{padding:6px 22px max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:11px;}
 
   /* place detail overlay */
   #placecard{position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
-    background:rgba(0,0,0,.78); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);}
+    background:var(--overlay); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);}
   #placecard.open{display:flex;}
   #placecard .sheet{width:min(760px,92vw); max-height:88vh; overflow:auto; border-radius:26px;
-    border:1px solid var(--line); background:#111214; padding:clamp(18px,2.4vw,34px);
+    border:1px solid var(--line); background:var(--panel); padding:clamp(18px,2.4vw,34px);
     display:grid; grid-template-columns:1fr auto; gap:clamp(16px,2.4vw,34px); align-items:start;}
   #placecard .kicker{font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim);}
   #placecard h2{margin:.2em 0 .1em; font-size:clamp(24px,3vw,40px); letter-spacing:-.02em;}
@@ -299,28 +374,28 @@
   /* ── Glass primitives ────────────────────────────────────────── */
   .glass-card{
     position:relative;
-    background:rgba(255,255,255,.07);
+    background:var(--glass);
     -webkit-backdrop-filter:blur(22px) saturate(1.6);
     backdrop-filter:blur(22px) saturate(1.6);
-    border:1px solid rgba(255,255,255,.15);
+    border:1px solid var(--line);
     border-radius:24px;
-    box-shadow:0 10px 40px rgba(0,0,0,.35),
-               inset 0 1px 0 rgba(255,255,255,.2);
+    box-shadow:0 10px 40px var(--shadow),
+               inset 0 1px 0 var(--surface-3);
   }
 
   /* ── Spotlight cards (Discover + events) ────────────────────── */
   .spot{flex:none; text-align:left; padding:16px 18px; border-radius:22px; display:flex; flex-direction:column; gap:6px;}
   .spot .sp-top{display:flex; align-items:center; gap:10px;}
   .spot .sp-ic{width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
-    font-size:19px; background:rgba(255,255,255,.1); flex:none;}
+    font-size:19px; background:var(--surface-2); flex:none;}
   .spot .sp-kind{font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-dim);}
   .spot .sp-name{font-size:clamp(16px,1.7vw,21px); font-weight:700; letter-spacing:-.01em;}
   .spot .sp-blurb{font-size:clamp(12px,1.2vw,15px); color:var(--ink-dim); line-height:1.35;}
   .spot .sp-cta{margin-top:4px; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
-    color:var(--accent); font-weight:650;}
+    color:var(--accent-ink); font-weight:650;}
 
   /* ── Discover screen ────────────────────────────────────────── */
-  #discover{background:#000000;}
+  #discover{background:var(--bg);}
   .discover-scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 24px 24px;}
   .dsec h3{margin:14px 4px 10px; font-size:13px; letter-spacing:.2em; text-transform:uppercase;
     color:var(--ink-dim); font-weight:600;}
@@ -328,7 +403,7 @@
   .spot-grid .spot{width:auto;}
 
   /* ── Weather screen ─────────────────────────────────────────── */
-  #weather{background:#000000;}
+  #weather{background:var(--bg);}
   #weather .wx{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:8px 28px 20px;}
   #weather .big{display:flex; align-items:center; gap:clamp(16px,3vw,44px); margin:clamp(6px,2vh,24px) 0;}
   #weather .temp{font-size:clamp(64px,10vw,150px); font-weight:750; letter-spacing:-.04em;
@@ -349,7 +424,7 @@
   #weather .note{padding:8px 0 max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:12px;}
 
   /* ── About screen ───────────────────────────────────────────── */
-  #about{background:#000000;}
+  #about{background:var(--bg);}
   #about .wrap{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
     padding:clamp(10px,3vh,40px) clamp(24px,5vw,80px);}
   #about .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:clamp(11px,1.3vw,15px);
@@ -358,13 +433,13 @@
   #about .about-hero{display:flex; align-items:center; gap:clamp(16px,2.4vw,34px);
     padding:clamp(16px,2.2vw,30px) clamp(18px,2.4vw,36px); margin-bottom:clamp(12px,2vh,24px);}
   #about .avatar{width:clamp(64px,7vw,110px); height:clamp(64px,7vw,110px); border-radius:50%;
-    display:grid; place-items:center; font-size:clamp(28px,3.4vw,52px); font-weight:800; color:#fff;
-    background:radial-gradient(circle at 30% 25%, #3a3d45, #16181d 70%);
-    box-shadow:0 0 0 3px var(--accent), 0 8px 30px rgba(0,0,0,.4); flex:none;
+    display:grid; place-items:center; font-size:clamp(28px,3.4vw,52px); font-weight:800; color:var(--ink);
+    background:radial-gradient(circle at 30% 25%, var(--avatar-a), var(--avatar-b) 70%);
+    box-shadow:0 0 0 3px var(--accent), 0 8px 30px var(--shadow); flex:none;
     overflow:hidden;}
   #about .avatar img{width:100%; height:100%; object-fit:cover; display:block; border-radius:50%;}
   #about .tier-badge{display:inline-block; margin-top:6px; padding:6px 14px; border-radius:999px;
-    background:var(--accent); color:#000;
+    background:var(--accent); color:var(--ink-on-accent);
     font-size:clamp(11px,1.1vw,14px); font-weight:800; letter-spacing:.06em;}
   #about .story{font-size:clamp(16px,1.9vw,25px); line-height:1.5; color:var(--ink);
     max-width:60ch; padding:clamp(14px,1.8vw,26px) clamp(18px,2.2vw,32px); margin:0 0 clamp(12px,2vh,24px);}
@@ -379,14 +454,14 @@
     padding:clamp(12px,1.6vw,22px) clamp(18px,2.2vw,32px); margin-bottom:clamp(12px,2vh,24px);}
   #about .badge{display:flex; align-items:center; gap:10px;
     padding:10px 18px; border-radius:999px;
-    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+    background:var(--surface-2); border:1px solid var(--line);
     font-size:clamp(13px,1.3vw,17px); font-weight:650;}
   #about .badge .b-ic{font-size:clamp(18px,2vw,26px);}
   #about .hint{color:var(--ink-dim); font-size:clamp(13px,1.3vw,17px); max-width:60ch;}
 
   /* ── Settings (driver-only overlay, long-press the wordmark) ─── */
   #settings{position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center;
-    background:rgba(0,0,0,.72); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);}
+    background:var(--overlay-2); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);}
   #settings.open{display:flex;}
   #settings .sheet{width:min(880px,94vw); max-height:90vh; overflow-y:auto; -webkit-overflow-scrolling:touch;
     padding:clamp(18px,2.2vw,32px); border-radius:26px;}
@@ -396,35 +471,37 @@
   #settings .sec h3{margin:0 0 8px; font-size:11px; letter-spacing:.22em; text-transform:uppercase;
     color:var(--ink-dim); font-weight:600;}
   #settings .row{display:flex; align-items:center; justify-content:space-between; gap:16px;
-    padding:12px 0; border-bottom:1px solid rgba(255,255,255,.08);}
+    padding:12px 0; border-bottom:1px solid var(--line);}
   #settings .row:last-child{border-bottom:0;}
   #settings .row .lab{font-size:clamp(14px,1.4vw,17px); font-weight:600;}
   #settings .row .hint{font-size:12px; color:var(--ink-dim); margin-top:3px;}
-  .seg{display:flex; gap:6px; background:rgba(255,255,255,.07); padding:4px; border-radius:14px;}
+  .seg{display:flex; gap:6px; background:var(--surface-2); padding:4px; border-radius:14px;}
   .seg button{padding:10px 16px; border-radius:10px; font-size:14px; font-weight:650; color:var(--ink-dim);}
-  .seg button.on{background:var(--ink); color:#000;}
+  .seg button.on{background:var(--ink); color:var(--invert);}
   .seg button[data-plat="uber"].on{background:#06c167; color:#000;}
   .seg button[data-plat="lyft"].on{background:#ff00bf; color:#000;}
-  .tog{width:52px; height:30px; border-radius:999px; background:rgba(255,255,255,.16); position:relative; flex:none;}
+  .tog{width:52px; height:30px; border-radius:999px; background:var(--surface-3); position:relative; flex:none;}
   .tog::after{content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%;
-    background:#fff; transition:left .16s ease;}
+    background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,.35); transition:left .16s ease;}
   .tog.on{background:var(--accent);}
   .tog.on::after{left:25px;}
   #settings .actions{display:flex; gap:12px; justify-content:flex-end; margin-top:20px;}
   #settings .smallbtn{padding:12px 18px; border-radius:14px; border:1px solid var(--line);
-    background:rgba(255,255,255,.07); font-size:14px; font-weight:600;}
-  #settings .smallbtn.primary{background:var(--ink); color:#000; border-color:transparent;}
+    background:var(--surface-2); font-size:14px; font-weight:600;}
+  #settings .smallbtn.primary{background:var(--ink); color:var(--invert); border-color:transparent;}
   #settings .kv{font-size:13px; color:var(--ink-dim);}
   #settings .row.col{flex-direction:column; align-items:stretch; gap:8px;}
   #settings .row.col .lab{font-size:13px;}
-  #settings .pfinput{background:#141518; color:#fff; border:1px solid var(--line); border-radius:10px;
+  #settings .pfselect{background:var(--panel-2); color:var(--ink); border:1px solid var(--line);
+    border-radius:10px; padding:8px 10px; font-size:14px; font-family:inherit;}
+  #settings .pfinput{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:10px;
     padding:10px 12px; font-size:14px; font-family:inherit; width:100%; box-sizing:border-box;}
   #settings input.pfinput{width:min(260px,48%);}
   #settings textarea.pfinput{resize:vertical; min-height:84px; line-height:1.45;}
   #settings .pfav{display:flex; align-items:center; gap:8px;}
   #settings .pfav-img{width:44px; height:44px; border-radius:50%; flex:none; display:grid; place-items:center;
-    font-weight:800; font-size:16px; color:#fff; overflow:hidden;
-    background:radial-gradient(circle at 30% 25%, #3a3d45, #16181d 70%);
+    font-weight:800; font-size:16px; color:var(--ink); overflow:hidden;
+    background:radial-gradient(circle at 30% 25%, var(--avatar-a), var(--avatar-b) 70%);
     box-shadow:0 0 0 2px var(--accent);}
   #settings .pfav-img img{width:100%; height:100%; object-fit:cover; display:block;}
   #settings .dotok{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:8px;}
@@ -676,12 +753,35 @@
     <div class="sec">
       <h3>Screen</h3>
       <div class="row">
+        <div>
+          <div class="lab">Appearance</div>
+          <div class="hint">Auto follows the device's light or dark mode.</div>
+        </div>
+        <div class="seg" id="theme-seg">
+          <button data-theme="auto">Auto</button>
+          <button data-theme="dark">Dark</button>
+          <button data-theme="light">Light</button>
+        </div>
+      </div>
+      <div class="row">
         <div class="lab">Idle timeout</div>
-        <select id="idle-sel" style="background:#141518; color:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:14px;">
+        <select id="idle-sel" class="pfselect">
           <option value="60000">1 minute</option>
           <option value="90000">90 seconds</option>
           <option value="120000">2 minutes</option>
           <option value="0">Never</option>
+        </select>
+      </div>
+      <div class="row">
+        <div>
+          <div class="lab">Auto-reset when parked</div>
+          <div class="hint">Clears the ride timer after this long without movement. Inferred from GPS — off by default.</div>
+        </div>
+        <select id="still-sel" class="pfselect">
+          <option value="0">Off</option>
+          <option value="5">5 minutes</option>
+          <option value="10">10 minutes</option>
+          <option value="20">20 minutes</option>
         </select>
       </div>
     </div>
@@ -737,7 +837,7 @@
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
-<script src="channels.js?v=3"></script>
+<script src="channels.js?v=4"></script>
 <script src="pluto.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -798,7 +898,7 @@
     if (!box) return;
     if (profile.avatar){
       box.innerHTML = '<img alt="' + esc(PROFILE.name) + '" src="' + profile.avatar + '">';
-      box.style.background = "#16181d";
+      box.style.background = "var(--avatar-b)";
     } else {
       box.textContent = (PROFILE.name || "?").trim().charAt(0).toUpperCase() || "?";
       box.style.background = "";
@@ -839,7 +939,7 @@
     }
   };
   var IDLE_MS = 90000;
-  var DEFAULT_CHANNEL = "rp-main";
+  var DEFAULT_CHANNEL = "lofi-chill";   // reset lands here — quiet instrumental bed for the next rider
   var RESET_SCREEN = "saver";
   var RESET_TAPS = 10, RESET_WINDOW = 3000;
 
@@ -848,7 +948,9 @@
   var settings = {
     platform: "",
     show: { music: true, tv: true, map: true, discover: true, weather: true, about: true },
-    idleMs: 90000
+    idleMs: 90000,
+    theme: "auto",         // "auto" follows the device; "dark" / "light" pin it
+    stillResetMin: 0       // minutes of no movement before the ride timer resets; 0 = off
   };
   try {
     var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -856,9 +958,62 @@
       if (typeof saved.platform === "string") settings.platform = saved.platform;
       if (saved.show) for (var k in settings.show) if (typeof saved.show[k] === "boolean") settings.show[k] = saved.show[k];
       if (typeof saved.idleMs === "number") settings.idleMs = saved.idleMs;
+      if (saved.theme === "auto" || saved.theme === "dark" || saved.theme === "light") settings.theme = saved.theme;
+      if (typeof saved.stillResetMin === "number") settings.stillResetMin = saved.stillResetMin;
     }
   } catch(e){}
   function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
+
+  function shadeOr(hex, fallback){
+    // theme-appropriate dark end for the accent gradients (canvas/paint reads CSS at call time)
+    var b = getComputedStyle(document.body).getPropertyValue("--bg").trim();
+    return b || fallback || "#000000";
+  }
+  // ── Theme ────────────────────────────────────────────────────────
+  // data-theme drives the token overrides in the stylesheet; the dark
+  // palette is the :root default so an unset attribute means dark.
+  var themeMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  function effectiveTheme(){
+    if (settings.theme === "light") return "light";
+    if (settings.theme === "dark") return "dark";
+    return themeMQ && themeMQ.matches ? "light" : "dark";
+  }
+  function applyTheme(){
+    var t = effectiveTheme();
+    var prev = document.body.getAttribute("data-theme");
+    document.body.setAttribute("data-theme", t);
+    // meta theme-color so the iOS status bar matches the app chrome
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", t === "light" ? "#f4f5f7" : "#000000");
+    // repaint the canvas-backed layers that don't read CSS variables
+    if (prev !== t){
+      recolorMap();
+      repaintDynamic();
+    }
+  }
+  // Rebuild the map tile layers with the theme's basemap, and recolor the
+  // trail + marker so they stay legible on a light canvas.
+  function meAccent(){
+    return getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#06c167";
+  }
+  function recolorMap(){
+    if (!map) return;
+    buildMapTiles();
+    if (trailLine) trailLine.setStyle({ color: meAccent() });
+    if (meMarker) meMarker.setStyle({ color: ringColor(), fillColor: meAccent() });
+    // place dots carry their own colours; only the ring changes with the theme
+    if (typeof rebuildPlaceMarkers === "function") rebuildPlaceMarkers();
+  }
+  // Anything drawn with a hardcoded dark colour in JS.
+  function repaintDynamic(){
+    if (typeof paintHalo === "function") paintHalo();
+    if (typeof paintSlide === "function" && state.screen === "saver") paintSlide();
+    if (typeof renderHome === "function" && state.screen === "home") renderHome();
+  }
+  if (themeMQ){
+    if (themeMQ.addEventListener) themeMQ.addEventListener("change", function(){ if (settings.theme === "auto") applyTheme(); });
+    else if (themeMQ.addListener) themeMQ.addListener(function(){ if (settings.theme === "auto") applyTheme(); });
+  }
 
   var $ = function(id){ return document.getElementById(id); };
   var SCREENS = ["saver","home","grid","player","map","weather","about","discover"];
@@ -897,14 +1052,20 @@
     renderWordmark();
   }
 
+  // Uber wordmark (Simple Icons, CC0) — inline so it takes the theme's ink colour.
+  var UBER_MARK_SVG = '<svg viewBox="0 7.9 24 8.35" xmlns="http://www.w3.org/2000/svg" ' +
+    'aria-label="Uber" role="img" style="height:clamp(16px,1.5vw,20px);display:block">' +
+    '<path fill="currentColor" d="M0 7.97v4.958c0 1.867 1.302 3.101 3 3.101.826 0 1.562-.316 2.094-.87v.736H6.27V7.97H5.082v4.888c0 1.257-.85 2.106-1.947 2.106-1.11 0-1.946-.827-1.946-2.106V7.971H0zm7.44 0v7.925h1.13v-.725c.521.532 1.257.86 2.06.86a3.006 3.006 0 0 0 3.034-3.01 3.01 3.01 0 0 0-3.033-3.024 2.86 2.86 0 0 0-2.049.861V7.971H7.439zm9.869 2.038c-1.687 0-2.965 1.37-2.965 3 0 1.72 1.334 3.01 3.066 3.01 1.053 0 1.913-.463 2.49-1.233l-.826-.611c-.43.577-.996.847-1.664.847-.973 0-1.753-.7-1.912-1.64h4.697v-.373c0-1.72-1.222-3-2.886-3zm6.295.068c-.634 0-1.098.294-1.381.758v-.713h-1.131v5.774h1.142V12.61c0-.894.544-1.47 1.291-1.47H24v-1.065h-.396zm-6.319.928c.85 0 1.564.588 1.756 1.47H15.52c.203-.882.916-1.47 1.765-1.47zm-6.732.012c1.086 0 1.98.883 1.98 2.004a1.993 1.993 0 0 1-1.98 2.001A1.989 1.989 0 0 1 8.56 13.02a1.99 1.99 0 0 1 1.992-2.004z"/></svg>';
+
   function renderWordmark(){
     var wm = $("wordmark"), aw = $("att-wm");
     var mode = settings.platform;
     function fill(el, tall){
       el.innerHTML = "";
       if (mode === "uber"){
-        var img = document.createElement("img"); img.src = "icons/uber-mark.svg"; img.alt = "Uber";
-        el.appendChild(img);
+        // inline, not <img>: an image-loaded SVG gets no inherited colour, so
+        // its currentColor resolves to black and disappears on the dark theme.
+        el.innerHTML = UBER_MARK_SVG;
       } else {
         var t = document.createElement("span"); t.className = tall ? "" : "wm-txt";
         t.style.fontWeight = "750"; t.style.letterSpacing = "-.01em";
@@ -968,8 +1129,8 @@
     $("att-line").textContent = s.line || "";
     $("att-icon").textContent = s.icon || "";
     $("att-visual").style.background = s.accent
-      ? "linear-gradient(135deg," + s.accent + ", #000)"
-      : "linear-gradient(135deg, #1c1f26, #000)";
+      ? "linear-gradient(135deg," + s.accent + "," + shadeOr() + ")"
+      : "linear-gradient(135deg, var(--att-a), var(--att-b))";
     var dots = $("att-dots"); dots.innerHTML = "";
     attract.slides.forEach(function(_, n){
       var d = document.createElement("span"); if (n === attract.i) d.className = "on"; dots.appendChild(d);
@@ -1071,7 +1232,7 @@
     $("hero-s").textContent = ch ? (ch.note || "") : "Music or a channel";
     $("hero-go").textContent = ch ? "Open ›" : "Choose ›";
     el.textContent = ch ? (ch.short || "♪") : "♪";
-    el.style.background = ch && ch.accent ? ch.accent : "rgba(255,255,255,.09)";
+    el.style.background = ch && ch.accent ? ch.accent : "var(--surface-2)";
     $("hero-glow").style.background = ch && ch.accent
       ? "linear-gradient(120deg," + ch.accent + "66, transparent 70%)"
       : "none";
@@ -1125,6 +1286,8 @@
     buildExpRows();
     $("set-channels").textContent = (window.CHANNELS || []).length + " channels";
     $("idle-sel").value = String(settings.idleMs);
+    $("still-sel").value = String(settings.stillResetMin || 0);
+    paintThemeSeg();
     // About me fields
     $("pf-name").value = PROFILE.name;
     $("pf-about").value = ABOUT_TEXT;
@@ -1160,6 +1323,11 @@
   $("set-reload").addEventListener("click", function(){ location.reload(); });
   $("set-reset").addEventListener("click", function(){ closeSettings(); resetAll(); });
   $("idle-sel").addEventListener("change", function(){ settings.idleMs = parseInt(this.value, 10) || 0; saveSettings(); armIdle(); });
+  $("still-sel").addEventListener("change", function(){
+    settings.stillResetMin = parseInt(this.value, 10) || 0;
+    saveSettings();
+    stillWarned = 0;
+  });
   Array.prototype.forEach.call(document.querySelectorAll("#plat-seg button"), function(b){
     b.addEventListener("click", function(){
       settings.platform = b.getAttribute("data-plat") || "";
@@ -1167,6 +1335,18 @@
       renderNav(); renderHome();
     });
   });
+  Array.prototype.forEach.call(document.querySelectorAll("#theme-seg button"), function(b){
+    b.addEventListener("click", function(){
+      settings.theme = b.getAttribute("data-theme") || "auto";
+      saveSettings(); applyTheme();
+      paintThemeSeg();
+    });
+  });
+  function paintThemeSeg(){
+    Array.prototype.forEach.call(document.querySelectorAll("#theme-seg button"), function(b){
+      b.classList.toggle("on", (b.getAttribute("data-theme") || "auto") === settings.theme);
+    });
+  }
 
   // ── Settings → About me ───────────────────────────────────────────
   function paintPfPreview(){
@@ -1240,8 +1420,27 @@
     attach($("att-wm"));
   })();
 
-  // wordmark tap → home
-  $("wordmark").addEventListener("click", function(){ if (!document.body.classList.contains("settings-open")) show("home"); });
+  // wordmark: one tap → home, three quick taps → session reset.
+  // The long-press (settings) lives in the IIFE above and is unaffected —
+  // 1.2s hold opens Settings, three crisp taps never reach that timer.
+  // resetSession() is the same thing the old 10-tap did, but it deliberately
+  // leaves the driver profile (rs.profile.v1) and settings (rs.settings.v1)
+  // alone, so About me survives a reset — only the *session* goes back to
+  // "ready for the next rider": trip timer, map trail, current channel.
+  var wmTaps = [], WM_TAPS = 3, WM_WINDOW = 1400;
+  function wmTap(){
+    var now = Date.now();
+    wmTaps.push(now);
+    wmTaps = wmTaps.filter(function(t){ return now - t <= WM_WINDOW; });
+    if (wmTaps.length >= WM_TAPS){
+      wmTaps = [];
+      resetSession();
+      return;
+    }
+    if (!document.body.classList.contains("settings-open")) show("home");
+  }
+  $("wordmark").addEventListener("click", function(e){ e.stopPropagation(); wmTap(); });
+  if ($("att-wm")) $("att-wm").addEventListener("click", function(e){ e.stopPropagation(); wmTap(); });
 
   // ── Idle → attract loop ──────────────────────────────────────────
   function armIdle(){
@@ -1265,16 +1464,25 @@
     if (taps.length >= RESET_TAPS){ taps = []; resetAll(); }
   }, {passive:true});
 
-  function resetAll(){
-    swallowUntil = Date.now() + 600;
+  // Session reset — everything a rider would see is wiped back to defaults,
+  // but the driver's own data (profile, settings, theme, platform) is NOT
+  // touched. Used by both the wordmark triple-tap and the legacy 10-tap.
+  function resetSession(){
+    taps = [];
+    swallowUntil = Date.now() + 700;
     stopAll(); stopTrip(); resetMapState();
+    closeSettings();
+    closePlace();
     show(RESET_SCREEN);
     var def = null;
     for (var i = 0; i < window.CHANNELS.length; i++){
       if (window.CHANNELS[i].id === DEFAULT_CHANNEL){ def = window.CHANNELS[i]; break; }
     }
     if (def) playChannel(def, { silent: true });
+    armIdle();
   }
+  // legacy entry point (kept so the 10-tap handler and the Settings button work)
+  function resetAll(){ resetSession(); }
   document.addEventListener("click", function(e){
     if (taps.length >= 3 || Date.now() < swallowUntil){ e.stopPropagation(); e.preventDefault(); }
   }, true);
@@ -1421,7 +1629,7 @@
       return;
     }
 
-    $("art-halo").style.background = "linear-gradient(135deg," + (c.accent||"#06c167") + ", #000000)";
+    $("art-halo").style.background = "linear-gradient(135deg," + (c.accent||"#06c167") + "," + shadeOr() + ")";
     $("art-glyph").textContent = c.short || "♪";
     $("pl-name").textContent = c.name;
     $("pl-track").textContent = c.note || "";
@@ -1787,7 +1995,7 @@
   }
 
   // ── Map: street map, live position, places along the way ─────────
-  var trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0 };
+  var trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0, stillSince: 0 };
   var map = null, meMarker = null, trailLine = null, placeMarkers = [];
   var placesFetched = false, lastPlaces = null;
 
@@ -1800,26 +2008,60 @@
     return 2 * R * Math.asin(Math.sqrt(h));
   }
 
+  // CARTO's basemaps started returning "API KEY REQUIRED" watermarked tiles in
+  // late 2026, so the basemap is Esri's. Dark theme uses the dark-gray canvas
+  // plus the reference (label) layer; light uses the light-gray pair.
+  var MAP_TILES = {
+    dark: {
+      base: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      labels: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+    },
+    light: {
+      base: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      labels: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+    }
+  };
+  var mapTileLayers = [];
+
+  function mapThemeName(){
+    return document.body.getAttribute("data-theme") === "light" ? "light" : "dark";
+  }
+  // a contrasting ring for map dots: white on the dark basemap, near-black on light
+  function ringColor(){
+    return mapThemeName() === "light" ? "#111214" : "#ffffff";
+  }
+
+  function buildMapTiles(){
+    if (!map) return;
+    mapTileLayers.forEach(function(l){ map.removeLayer(l); });
+    mapTileLayers = [];
+    var t = MAP_TILES[mapThemeName()];
+    var opts = { maxZoom: 19, attribution: "Tiles &copy; Esri &copy; OpenStreetMap contributors" };
+    mapTileLayers.push(L.tileLayer(t.base, opts).addTo(map));
+    mapTileLayers.push(L.tileLayer(t.labels, opts).addTo(map));
+  }
+
   function initMap(){
     if (map || !window.L) return;
     map = L.map("leaflet", { zoomControl: false, attributionControl: true, preferCanvas: true })
       .setView([35.0844, -106.6504], 15);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      maxZoom: 19, subdomains: "abcd",
-      attribution: "&copy; OpenStreetMap contributors &copy; CARTO"
-    }).addTo(map);
+    buildMapTiles();
     trailLine = L.polyline([], {color: getComputedStyle(document.body).getPropertyValue('--accent') || "#06c167", weight: 5, opacity: .95, lineJoin: "round"}).addTo(map);
   }
   function updateMyMarker(lat, lon){
     if (!map) return;
     if (!meMarker){
-      meMarker = L.circleMarker([lat, lon], { radius: 9, color: "#ffffff", weight: 3, fillColor: "#06c167", fillOpacity: 1 }).addTo(map);
+      meMarker = L.circleMarker([lat, lon], { radius: 9, color: ringColor(), weight: 3, fillColor: meAccent(), fillOpacity: 1 }).addTo(map);
     } else meMarker.setLatLng([lat, lon]);
   }
 
+  // Verified working 2026-12-27: overpass-api.de and overpass.private.coffee
+  // answer; maps.mail.ru 504s and overpass.osm.ch returns an empty set (the
+  // old pair, which is why "no places nearby" showed on a 200 response).
   var OVERPASS = [
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-    "https://overpass.osm.ch/api/interpreter"
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
   ];
   var PLACE_TAGS = {
     restaurant: {icon:"🍽", color:"#f4a261", label:"Restaurant"},
@@ -1871,6 +2113,11 @@
       return fetch(url, {cache: "no-store"}).then(function(r){
         if (!r.ok) throw new Error("bad status " + r.status);
         return r.json();
+      }).then(function(d){
+        // A host can answer 200 with zero elements (overpass.osm.ch did).
+        // Treat an empty set as a miss so the next host is tried.
+        if (!d || !d.elements || !d.elements.length) throw new Error("empty result");
+        return d;
       }).catch(function(){ return tryHost(i + 1); });
     }
     return tryHost(0).then(function(d){ return d && d.elements ? d.elements : []; });
@@ -1913,7 +2160,7 @@
       el.appendChild(b);
     });
     list.slice(0, 30).forEach(function(p){
-      var m = L.circleMarker([p.lat, p.lon], { radius: 6, color: "#000000", weight: 2, fillColor: p.color, fillOpacity: .95 }).addTo(map);
+      var m = L.circleMarker([p.lat, p.lon], { radius: 6, color: ringColor(), weight: 2, fillColor: p.color, fillOpacity: .95 }).addTo(map);
       m.bindTooltip(p.name, {direction: "top", offset: [0, -6]});
       m.on("click", function(){ openPlace(p); });
       placeMarkers.push(m);
@@ -1922,6 +2169,17 @@
   function clearPlaceMarkers(){
     placeMarkers.forEach(function(m){ if (map) map.removeLayer(m); });
     placeMarkers = [];
+  }
+  // Re-add the place dots so their ring colour follows a theme change.
+  function rebuildPlaceMarkers(){
+    if (!map || !lastPlaces) return;
+    clearPlaceMarkers();
+    filteredPlaces().slice(0, 30).forEach(function(p){
+      var m = L.circleMarker([p.lat, p.lon], { radius: 6, color: ringColor(), weight: 2, fillColor: p.color, fillOpacity: .95 }).addTo(map);
+      m.bindTooltip(p.name, { direction: "top", offset: [0, -4] });
+      m.on("click", function(){ openPlace(p); });
+      placeMarkers.push(m);
+    });
   }
   function renderPlaceChips(){
     var el = $("pchips"); el.innerHTML = "";
@@ -1988,6 +2246,13 @@
       if (d > 0.005){ trip.miles += d; trip.trail.push(p); trip.last = p; }
     } else { trip.trail.push(p); trip.last = p; }
     if (pos.coords.speed != null && !isNaN(pos.coords.speed)) trip.speed = Math.max(0, pos.coords.speed * 2.23694);
+    // "am I moving?" — the for the still timer. A fresh point counts as
+    // movement if we have no speed reading, or the reading is over walking pace.
+    var moving = pos.coords.speed == null || isNaN(pos.coords.speed)
+      ? (prev ? haversineMiles(prev, p) > 0.003 : true)
+      : trip.speed > 3;
+    if (moving) trip.stillSince = 0;
+    else if (!trip.stillSince) trip.stillSince = now;
     $("trip-speed").textContent = Math.round(trip.speed);
     $("trip-dist").textContent = trip.miles.toFixed(1);
     $("trip-note").textContent = "";
@@ -2017,15 +2282,40 @@
         $("trip-elapsed").textContent = t;
         var tw = $("tw-time"); if (tw) tw.textContent = t;
         var tm = $("tw-miles"); if (tm) tm.textContent = trip.miles.toFixed(1) + " mi";
+        checkStill();
       }
     }, 1000);
   }
+  // Standing-still auto-reset. Purely inferred: the phone being motionless
+  // on a table looks exactly like the car idling at a curb, so this is OFF by
+  // default and the driver picks a window in Settings → Screen. It only ever
+  // fires while the Ride screen is up and the timer is actually running, so a
+  // forgotten screen in a parked car is the one case it's for.
+  var stillWarned = 0;
+  function checkStill(){
+    if (!settings.stillResetMin || !trip.stillSince || !trip.t0) return;
+    if (state.screen !== "map") return;
+    var stillMs = Date.now() - trip.stillSince;
+    var limit = settings.stillResetMin * 60 * 1000;
+    if (stillMs >= limit){
+      stillWarned = 0;
+      resetSession();
+      return;
+    }
+    // a soft note in the last minute so it isn't a surprise
+    if (stillMs >= limit - 60000 && !stillWarned){
+      stillWarned = 1;
+      var note = $("trip-note");
+      if (note) note.textContent = "Still for a while — the ride timer resets in about a minute.";
+    }
+  }
+
   function stopTrip(){
     if (trip.watch){ navigator.geolocation.clearWatch(trip.watch); trip.watch = null; }
     clearInterval(trip.timer); trip.timer = 0;
   }
   function resetMapState(){
-    trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0 };
+    trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0, stillSince: 0 };
     placesFetched = false; placesFilter = "All"; lastPlaces = null;
     if (trailLine) trailLine.setLatLngs([]);
     clearPlaceMarkers();
@@ -2219,10 +2509,12 @@
 
   // ── Startup ───────────────────────────────────────────────────────
   loadProfile();
+  applyTheme();
   fillAbout();
   fillSpots();
   loadEvents();
   applyPlatform();
+  paintThemeSeg();
   show("saver");
 })();
 </script>

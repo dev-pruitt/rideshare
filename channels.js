@@ -8,6 +8,9 @@
 // stream-verified at add time. Local NM stations lead the list.
 window.CHANNELS = [
   // ── MUSIC · AD-FREE (commercial-free streams — the defaults) ─────────
+  // The app resets to this one (see DEFAULT_CHANNEL in index.html) — a quiet,
+  // lyric-free bed for a new rider while the driver pulls out.
+  { id: "lofi-chill",   name: "Litt Live Lofi",       short: "LF",  category: "music", tag: "Ad-Free", ads: false, accent: "#8ecae6", url: "https://das-sa39.cdnstream1.com/5582_128", note: "Chill instrumental lofi · no ads", meta: null },
   { id: "rp-main",      name: "Radio Paradise",       short: "RP",  category: "music", tag: "Ad-Free", ads: false, accent: "#f4a261", url: "https://stream.radioparadise.com/mp3-128",      note: "Eclectic mix · no ads", meta: null },
   { id: "rp-mellow",    name: "RP Mellow",            short: "RM",  category: "music", tag: "Ad-Free", ads: false, accent: "#e9c46a", url: "https://stream.radioparadise.com/mellow-128",   note: "Calm & acoustic · no ads", meta: null },
   { id: "rp-rock",      name: "RP Rock",              short: "RR",  category: "music", tag: "Ad-Free", ads: false, accent: "#e76f51", url: "https://stream.radioparadise.com/rock-128",     note: "Classic & modern rock · no ads", meta: null },

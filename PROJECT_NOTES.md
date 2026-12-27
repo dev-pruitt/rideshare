@@ -224,3 +224,46 @@ First request after a deploy/route change takes ~2 min while the custom domain c
   - the "now playing" pill moved from bottom-right to top-right (`top:64px`) so it does not
     sit on the CTA.
   Verified: bottom stack 600–692 in a 706px viewport, `.att-inner` ends exactly at the stack.
+
+## Light/dark theme, map fix, Uber mark, 3-tap reset, still-timer (2026-12-27)
+
+- **Theme system.** Every hardcoded dark colour in the stylesheet now routes through a token
+  (`--surface`, `--panel`, `--card-a/b`, `--att-a/b`, `--rail-bg`, `--overlay`, `--shadow`…).
+  `body[data-theme="light"]` overrides them all. `settings.theme` is `auto | dark | light`
+  (auto = follow `prefers-color-scheme`, re-evaluated on the mq change event).
+  Settings → Screen → **Appearance** segmented control; `meta[name=theme-color]` follows it.
+  - **`--accent-ink`** exists because the brand greens are fine as *fills* but fail as *text* on
+    the light background (Uber 6c167 = 2.18:1 on #f4f5f7). Light theme uses `#046c3a` (6.0:1);
+    Lyft light uses `#a8007d`. Fills still use `--accent`.
+  - **`--glass`** — the frosted sheet is near-white (0.88 alpha) in light, 0.07 in dark. Without
+    this the settings sheet was dark glass with dark text (contrast regression caught in review).
+  - Toggle thumbs are always white (they sit on the accent when on).
+  - Contrast audit script (relative luminance on computed colours, every screen, both themes):
+    **0 elements below 4.0:1** after the accent-ink fix.
+- **Map was broken by CARTO.** Their basemaps now return "API KEY REQUIRED" watermarked tiles
+  (HTTP 200, so Leaflet happily drew them). Switched to **Esri Canvas Gray**: dark → Dark_Gray_Base
+  + Dark_Gray_Reference (labels); light → Light_Gray_Base + Light_Gray_Reference. `buildMapTiles()`
+  re-adds them on theme change; `ringColor()` gives map dots a black ring on light / white on dark.
+- **Places nearby was empty** because the Overpass host list held two dead hosts
+  (`maps.mail.ru` 504s, `overpass.osm.ch` answers **200 with zero elements** — the worst kind of
+  failure, since the code treated it as success). Hosts now: `overpass-api.de` →
+  `overpass.private.coffee` → mail.ru, and an empty element set now counts as a miss so the next
+  host is tried.
+- **Place row label** ran together ("Sidetrack BrewingPub") — `.nm`/`.ds` are spans, added
+  `display:block`.
+- **Uber wordmark was wrong.** The old `icons/uber-mark.svg` was a hand-drawn approximation.
+  Replaced with the Simple Icons Uber path (CC0), and it is now **inlined as SVG** in
+  `renderWordmark()` — an `<img>`-loaded SVG gets no inherited colour, so `currentColor`
+  resolved to black and the mark disappeared on the dark theme.
+- **3-tap wordmark reset.** `resetSession()` (was the 10-tap `resetAll`) — stops audio + GPS,
+  zeroes the trip timer/miles/trail, closes sheets, returns to the idle screen and plays
+  `DEFAULT_CHANNEL`, now **`lofi-chill` — Litt Live Lofi** (`das-sa39.cdnstream1.com/5582_128`).
+  It does **not** touch `rs.profile.v1` or `rs.settings.v1`, so About me + the photo survive.
+  Badge: `wmTaps` / `WM_TAPS = 3` / `WM_WINDOW = 1400ms` on `#wordmark` and `#att-wm`.
+  The 10-tap document handler still exists and now calls the same function.
+- **Standing-still auto-reset** — `settings.stillResetMin` (0 = off, default off). `onPosition`
+  sets `trip.stillSince` when speed ≤ 3 mph (or no reading and <0.003 mi moved); `checkStill()`
+  runs from the 1s trip tick, only while the Ride screen is up, warns in the last minute via
+  `#trip-note`, then calls `resetSession()`. Off by default because a tablet on a table is
+  indistinguishable from a car at a curb. Settings → Screen → "Auto-reset when parked"
+  (5/10/20 min).
