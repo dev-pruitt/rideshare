@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-7">
+<meta name="build" content="rs-2026-12-27-8">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -563,15 +563,23 @@
   .dsec h3{margin:14px 4px 10px; font-size:13px; letter-spacing:.2em; text-transform:uppercase;
     color:var(--ink-dim); font-weight:600;}
   .spot-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px;}
-  .safety{padding:18px 20px; display:flex; flex-direction:column; gap:12px;}
-  .safety p{margin:0; font-size:clamp(13px,1.3vw,16px); line-height:1.5; color:var(--ink-dim);}
-  .safety .sf-head{display:flex; align-items:center; gap:12px;}
-  .safety .sf-badge{width:44px; height:44px; border-radius:14px; display:grid; place-items:center;
-    font-size:22px; background:var(--surface-2); flex:none;}
-  .safety .sf-k{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-dim);}
-  .safety .sf-t{font-size:clamp(15px,1.6vw,19px); font-weight:700;}
-  .safety .sf-links{display:flex; flex-wrap:wrap; gap:10px; margin-top:2px;}
-  .safety a.btn{text-decoration:none;}
+  .safety{padding:20px 22px; display:flex; flex-direction:column; gap:14px;
+    background:linear-gradient(160deg, var(--hcard-a), var(--hcard-b));}
+  .safety p{margin:0; font-size:clamp(13px,1.3vw,16px); line-height:1.5; color:var(--ink);}
+  .safety .sf-head{display:flex; align-items:center; gap:14px;}
+  .safety .sf-badge{width:46px; height:46px; border-radius:14px; display:grid; place-items:center; flex:none;
+    background:var(--accent); color:var(--ink-on-accent);}
+  .safety .sf-badge svg{width:24px; height:24px; display:block;}
+  .safety .sf-k{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent-ink);}
+  .safety .sf-t{font-size:clamp(15px,1.6vw,19px); font-weight:700; color:var(--ink);}
+  .safety .sf-qrs{display:flex; flex-wrap:wrap; gap:16px; margin-top:6px;}
+  .safety .sf-qr{display:flex; flex-direction:column; align-items:center; gap:8px; flex:none;}
+  .safety .sf-qr canvas{width:clamp(96px,9vw,132px); height:auto; display:block; background:#fff;
+    border-radius:14px; padding:8px; box-sizing:content-box;
+    image-rendering:pixelated; image-rendering:crisp-edges;
+    box-shadow:0 1px 2px rgba(0,0,0,.25);}
+  .safety .sf-qr-cap{font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-dim); text-align:center; max-width:120px; line-height:1.3;}
   .spot-grid .spot{width:auto;}
 
   /* ── Weather screen ─────────────────────────────────────────── */
@@ -2214,6 +2222,13 @@
 
   function playChannel(c, opts){
     opts = opts || {};
+    // Tear down whatever was playing before. The Twitch iframe is the one that
+    // matters: removing it from the DOM is what actually stops the stream, and
+    // it has to happen here, not only in stopAll().
+    try { twitchStop(); } catch(e){}
+    try { killHls(); } catch(e){}
+    try { ytStop(); } catch(e){}
+    clearInterval(metaTimer); metaTimer = null;
     state.channel = c;
     audio.pause(); audio.removeAttribute("src"); audio.load();
     video.pause(); video.removeAttribute("src"); video.load();
@@ -2651,8 +2666,11 @@
     var list = plutoFiltered();
     var twitch = (window.CHANNELS || []).filter(function(c){ return c.twitch; });
 
-    // ── Featured banner: first channel (Twitch if there is one) ──
-    var feat = twitch[0] || list[0];
+    // ── Featured banner: a Pluto channel, not the Twitch stream ──
+    // The Burnt Peanut is a regular option, not the headline, so it stays in
+    // the grid like everything else and the banner falls to the first Pluto
+    // channel instead.
+    var feat = list[0] || twitch[0];
     if (feat && plutoCat === "All"){
       var banner = document.createElement("button");
       banner.className = "tv-banner";
@@ -2685,8 +2703,17 @@
     }
 
     var grid = document.createElement("div"); grid.className = "tv-grid";
-    twitch.forEach(function(c){ grid.appendChild(tvTile(c, true)); });
-    list.slice(0, plutoShown).forEach(function(c){ grid.appendChild(tvTile(c, true)); });
+    // The Twitch stream is an ordinary option: it sits alphabetically among the
+    // Pluto channels rather than being pinned to the top.
+    var shown = list.slice(0, plutoShown).slice();
+    twitch.forEach(function(t){
+      var at = 0;
+      while (at < shown.length && (shown[at].name || "").toLowerCase() < (t.name || "").toLowerCase()) at++;
+      shown.splice(at, 0, t);
+    });
+    shown.forEach(function(c){
+      grid.appendChild(tvTile(c, !!c.twitch));
+    });
     block.appendChild(grid);
 
     if (list.length > plutoShown){
@@ -3224,7 +3251,10 @@
     if (!el) return;
     var area = APD_AREA_NAME;
     el.innerHTML =
-      '<div class="sf-head"><span class="sf-badge">🛡️</span><div>' +
+      '<div class="sf-head"><span class="sf-badge">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 5-3.5 7.5-7 9-3.5-1.5-7-4-7-9V6l7-3z"/>' +
+        '<path d="M9 12l2 2 4-4"/></svg></span><div>' +
         '<div class="sf-k">Albuquerque</div>' +
         '<div class="sf-t">' + (area ? 'APD ' + esc(area) + ' Area Command' : 'Stay aware, stay safe') + '</div>' +
       '</div></div>' +
@@ -3234,11 +3264,37 @@
       'ways to get across town.</p>' +
       '<p>Ride with the doors locked, share your trip with someone you trust, and when you ' +
       'get out at night check the address and the door number before you step away from the car.</p>' +
-      '<div class="sf-links">' +
-        '<a class="btn" href="https://www.cabq.gov/police" target="_blank" rel="noopener">APD site</a>' +
-        '<a class="btn" href="https://data.cabq.gov/publicsafety/policeincidents/" target="_blank" rel="noopener">City crime data</a>' +
-        '<a class="btn" href="https://www.cabq.gov/police/contact-us" target="_blank" rel="noopener">Non-emergency line</a>' +
-      '</div>';
+      '<div class="sf-qrs" id="sf-qrs"></div>';
+    // Three QR codes, scanned on your own phone — not buttons that navigate the
+    // car tablet away from the screen.
+    var qrs = [
+      ["APD", "https://www.cabq.gov/police"],
+      ["Crime data", "https://data.cabq.gov/publicsafety/policeincidents/"],
+      ["Non-emergency", "https://www.cabq.gov/police/contact-us"]
+    ];
+    var qbox = el.querySelector("#sf-qrs");
+    if (qbox && window.qrcode){
+      qrs.forEach(function(q){
+        var cell = document.createElement("div"); cell.className = "sf-qr";
+        var cv = document.createElement("canvas");
+        var dpr = Math.min(window.devicePixelRatio || 1, 3);
+        var cssSize = 132;
+        cv.width = cssSize * dpr; cv.height = cssSize * dpr;
+        cv.style.width = cssSize + "px"; cv.style.height = cssSize + "px";
+        try {
+          var qr = qrcode(0, "M"); qr.addData(q[1]); qr.make();
+          var n = qr.getModuleCount(), ctx = cv.getContext("2d"), size = cv.width, cd = size / n;
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
+          ctx.fillStyle = "#0b0b0d";
+          for (var r = 0; r < n; r++) for (var c2 = 0; c2 < n; c2++)
+            if (qr.isDark(r, c2)) ctx.fillRect(Math.floor(c2*cd), Math.floor(r*cd), Math.ceil(cd), Math.ceil(cd));
+        } catch(e){}
+        cell.appendChild(cv);
+        var cap = document.createElement("span"); cap.className = "sf-qr-cap"; cap.textContent = q[0];
+        cell.appendChild(cap);
+        qbox.appendChild(cell);
+      });
+    }
     if (typeof trip !== "undefined" && trip.last){
       fetch(WORKER_BASE + "/apd/area?lat=" + trip.last.lat + "&lon=" + trip.last.lon, {cache: "no-store"})
         .then(function(r){ return r.json(); })
