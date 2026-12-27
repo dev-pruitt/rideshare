@@ -8,18 +8,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<script>
-  // iPadOS reports a 0px safe-area inset in Home Screen (standalone) mode, so the
-  // status bar would sit on top of the app's header. Flag standalone and give the
-  // top inset a floor in CSS.
-  (function(){
-    try {
-      var standalone = window.navigator.standalone === true ||
-        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
-      if (standalone) document.documentElement.classList.add("standalone");
-    } catch(e){}
-  })();
-</script>
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -29,8 +17,12 @@
 
 <style>
   :root{
-    --safe-top: env(safe-area-inset-top, 0px);
-    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    /* iPadOS reports 0 for env(safe-area-inset-top) inside a Home Screen app,
+       and its status bar is ~33px tall, so the app's own header would sit
+       under it. Floor both insets unconditionally: a desktop browser simply
+       gets a little more top padding. */
+    --safe-top: max(env(safe-area-inset-top, 0px), 44px);
+    --safe-bottom: max(env(safe-area-inset-bottom, 0px), 20px);
     --safe-right: env(safe-area-inset-right, 0px);
     --bg:#000000;
     --bg-2:#0d0d0d;
@@ -72,11 +64,6 @@
 
     --rail-w:clamp(96px,8.4vw,118px);
     --r:22px;
-  }
-  /* Home Screen app on iPadOS: the status bar is ~24-28pt and env() reports 0. */
-  html.standalone{
-    --safe-top: max(env(safe-area-inset-top, 0px), 30px);
-    --safe-bottom: max(env(safe-area-inset-bottom, 0px), 18px);
   }
   body[data-platform="uber"]{ --accent:#06c167; --accent-ink:#06c167; }
   body[data-platform="lyft"]{ --accent:#ff00bf; --accent-ink:#ff00bf; }
