@@ -179,6 +179,14 @@
   .card .nt{font-size:clamp(12px,1.2vw,14px); color:var(--ink-dim); margin-top:.25em;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .card.playing{border-color:var(--accent); background:linear-gradient(180deg, rgba(6,193,103,.18), rgba(6,193,103,.05)); box-shadow:inset 0 0 0 2px var(--accent);}
+  .morerow{display:flex; align-items:center; gap:12px; margin:6px 0 2px;}
+  .morebtn{padding:12px 20px; border-radius:999px; border:1px solid var(--line);
+    background:rgba(255,255,255,.05); font-size:14px; font-weight:600; color:var(--ink);}
+  .morebtn:active{background:rgba(255,255,255,.12);}
+  .morehint{font-size:12px; color:var(--ink-dim);}
+  .card.rb .dot{background:transparent !important; border:1px dashed rgba(255,255,255,.3); font-size:13px;}
+  .card .nh{position:absolute; top:12px; right:14px; font-size:10px; letter-spacing:.16em;
+    color:#7ee2a8; text-transform:uppercase; opacity:.85;}
   .card.playing::after{content:"● LIVE"; position:absolute; top:12px; right:14px;
     font-size:10px; letter-spacing:.2em; color:#ff6b6b;}
 
@@ -1088,10 +1096,27 @@
     currentList = window.CHANNELS.filter(function(c){ return c.category === kind; });
     buildChips(currentList);
     renderCards(currentList);
+    if (kind === "music") renderRbAffordance();
     show("grid");
+  }
+
+  // A "load more stations" row under the curated music list.
+  function renderRbAffordance(){
+    var box = $("cards");
+    var old = $("rb-block"); if (old) old.remove();
+    var row = document.createElement("div");
+    row.id = "rb-block"; row.style.gridColumn = "1/-1";
+    row.innerHTML = '<div class="morerow"><button class="morebtn" id="rb-more">Load more stations</button>' +
+      '<span class="morehint">Radio Browser · live, non-broken US streams</span></div>';
+    box.appendChild(row);
+    $("rb-more").addEventListener("click", function(){
+      var on = document.querySelector("#chips .chip.on");
+      rbLoad(on ? on.textContent : "All");
+    });
   }
   function buildChips(list){
     chipsEl.innerHTML = "";
+    var oldBlock = $("rb-block"); if (oldBlock) oldBlock.remove();
     var cats = [];
     list.forEach(function(c){ if (c.tag && cats.indexOf(c.tag) === -1) cats.push(c.tag); });
     if (!cats.length) return;
@@ -1103,6 +1128,7 @@
         Array.prototype.forEach.call(chipsEl.children, function(x){ x.classList.remove("on"); });
         b.classList.add("on");
         renderCards(tag === "All" ? list : list.filter(function(c){ return c.tag === tag; }));
+        if (state.kind === "music") renderRbAffordance();
       });
       chipsEl.appendChild(b);
     });
@@ -1315,6 +1341,87 @@
     }
     pull();
     metaTimer = setInterval(pull, 20000);
+  }
+
+  // ── Radio Browser (radio-browser.info, free & CORS-open) ─────────
+  // Station discovery for the Music tab: query by US tag, hide broken
+  // streams, and only accept https (mixed content is blocked on the
+  // live origin). Health comes from Radio Browser's own lastcheckok flag.
+  var RB_HOSTS = ["https://de1.api.radio-browser.info", "https://at1.api.radio-browser.info", "https://nl1.api.radio-browser.info"];
+  var RB_TAG = {
+    "Latin": "latin", "New Mexico": "new mexico", "Country": "country", "Top 40": "top 40",
+    "Hip-Hop": "hip hop", "Classic": "60s", "Jazz": "jazz", "News Talk": "news", "Ad-Free": ""
+  };
+  var rbCache = {};
+
+  function rbFetch(path){
+    function tryHost(i){
+      if (i >= RB_HOSTS.length) return Promise.reject(new Error("no radio-browser host"));
+      return fetch(RB_HOSTS[i] + path, {cache: "no-store"}).then(function(r){
+        if (!r.ok) throw new Error("rb " + r.status);
+        return r.json();
+      }).catch(function(){ return tryHost(i + 1); });
+    }
+    return tryHost(0);
+  }
+
+  function rbToChannel(s){
+    var tags = (s.tags || "").split(",").map(function(t){ return t.trim(); })
+      .filter(Boolean).slice(0, 2).join(" · ");
+    return {
+      id: "rb-" + s.stationuuid,
+      name: (s.name || "Station").trim(),
+      short: (s.name || "RB").trim().slice(0, 2).toUpperCase(),
+      category: "music",
+      tag: "Radio Browser",
+      accent: "#0f9d58",
+      url: s.url_resolved || s.url,
+      note: tags || (s.bitrate ? s.bitrate + " kbps" : "US stream"),
+      video: false, meta: null, rb: true,
+      health: s.lastcheckok === 1
+    };
+  }
+
+  function rbLoad(tagLabel){
+    var tag = RB_TAG[tagLabel] || "";
+    var key = tag || "all";
+    var btn = $("rb-more");
+    if (btn){ btn.disabled = true; btn.textContent = "Loading…"; }
+    function render(list){
+      // append below the curated cards
+      var box = $("cards");
+      var old = $("rb-block"); if (old) old.remove();
+      var block = document.createElement("div"); block.id = "rb-block";
+      block.style.gridColumn = "1/-1";
+      block.innerHTML = '<div class="morerow"><span class="morehint">More stations from Radio Browser' +
+        (tag ? ' · ' + esc(tagLabel) : '') + ' · ' + list.length + ' live</span></div>';
+      var grid = document.createElement("div"); grid.className = "grid";
+      list.forEach(function(c){
+        var b = document.createElement("button");
+        b.className = "card rb";
+        b.innerHTML = '<span class="dot">RB</span>' +
+          '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
+          '<span class="nt">' + esc(c.note) + '</span></span>' +
+          '';
+        b.addEventListener("click", function(){ playChannel(c); });
+        grid.appendChild(b);
+      });
+      block.appendChild(grid);
+      box.appendChild(block);
+      if (btn){ btn.disabled = false; btn.textContent = "Load more stations"; }
+    }
+    if (rbCache[key]){ render(rbCache[key]); return; }
+    var q = "?countrycode=US&hidebroken=true&order=clickcount&reverse=true&limit=40" +
+      (tag ? "&tag=" + encodeURIComponent(tag) : "");
+    rbFetch("/json/stations/search" + q).then(function(d){
+      var list = (d || []).filter(function(s){
+        return s.url_resolved && /^https:/i.test(s.url_resolved);
+      }).map(rbToChannel);
+      rbCache[key] = list;
+      render(list);
+    }).catch(function(){
+      if (btn){ btn.disabled = false; btn.textContent = "Stations unavailable"; }
+    });
   }
 
   // ── Map: street map, live position, places along the way ─────────
