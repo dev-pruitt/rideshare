@@ -276,3 +276,18 @@ describing what Lumo changed while working on the app. Rendered in
 To log a future change: prepend an entry to `BUILD_NOTES` and bump `notes.js?v=` in index.html.
 The section is deliberately before Maintenance so it's the first thing seen at the bottom of
 the sheet.
+
+## Every About field is editable (2026-12-27)
+
+`rs.profile.v1` now stores every string on the About screen:
+`name, about, avatar, tagline, rating, satisfaction, totalTrips, tenure, badges[]`.
+Empty string / empty array = fall back to `PROFILE_DEFAULT` (the shipped copy).
+`applyProfileVars()` pushes the values onto `PROFILE`, which the renderers read, so
+`fillAbout()`, the Home greeting and the Home "About me" card all update from one place.
+Settings → About me has: Badge line (`pf-tagline`), the four stat inputs
+(`pf-rating`, `pf-satisfaction`, `pf-totalTrips`, `pf-tenure`, class `pfinput-sm`),
+and Awards as a one-per-line textarea (`pf-badges`) that splits on newline, trims, and
+drops blanks — CRLF is handled by the trim. Generic handler `pfCommitField(key)`.
+Caution: a stray `</div>` after Awards closed `.sheet` early and pushed Network /
+What I changed / Maintenance outside the panel — always check
+`frag.count('<div') == frag.count('</div>')` after editing the settings markup.
