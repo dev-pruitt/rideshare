@@ -200,3 +200,27 @@ First request after a deploy/route change takes ~2 min while the custom domain c
   filter now read both `tag` and `tags`.
   - Watch went 26 → **54 cards**; Science now = NASA TV + The Known Universe + Powers of Ten + Costa Rica 4K.
   - `channels.js?v=3` (bumped; Pages caches 10 min).
+
+## Settings: editable About me + photo; idle screen affordance (2026-12-27)
+
+- **Settings → About me** — new section in the driver-only sheet: profile photo (file picker),
+  name, about text (420 chars, live counter). Stored in **`rs.profile.v1`** in localStorage
+  (`{name, about, avatar}`); empty string = use the shipped default, so clearing a field
+  reverts it. `applyProfile()` pushes changes into `PROFILE.name` / `ABOUT_TEXT` and repaints
+  the About screen, the Home greeting line, and the Home "About me" card.
+- **Photo pipeline**: `FileReader → Image → canvas 400×400 cover-crop → JPEG 0.82 data URL`.
+  Downscaling matters: a raw phone photo is ~6 MB and localStorage is ~5 MB. `saveProfile()`
+  retries without the photo if the quota is still hit.
+  - `#about .avatar` needed `overflow:hidden` + an `img` rule — without it the photo painted
+    outside the circle (the box-shadow ring did not clip children).
+- **Idle (attract) screen now announces itself.** It read as a mysterious full-bleed card:
+  - a persistent **"Tap anywhere to start"** pill (bottom-centre) with a pulsing accent dot —
+    the label follows the slide ("Tap to see this place", "Tap to open the player", "Tap for
+    the forecast", "Tap to see this event");
+  - a **"Swipe for what's on"** hint under it, both hidden when there is only one slide;
+  - the slide dots moved into that same bottom stack;
+  - the `.att-inner` bottom padding is `clamp(150px,22vh,220px)` so the title clears the new
+    chrome (it overlapped at 64px);
+  - the "now playing" pill moved from bottom-right to top-right (`top:64px`) so it does not
+    sit on the CTA.
+  Verified: bottom stack 600–692 in a 706px viewport, `.att-inner` ends exactly at the stack.

@@ -78,7 +78,7 @@
     background:linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.05) 40%, rgba(0,0,0,.78) 100%);}
   .att-icon{position:absolute; right:6%; top:14%; font-size:clamp(90px,15vw,210px); opacity:.20;
     filter:grayscale(1); pointer-events:none;}
-  .att-inner{position:relative; z-index:2; padding:0 clamp(28px,5vw,72px) clamp(64px,9vh,110px); max-width:80%;}
+  .att-inner{position:relative; z-index:2; padding:0 clamp(28px,5vw,72px) clamp(150px,22vh,220px); max-width:80%;}
   .att-eyebrow{font-size:clamp(11px,1.1vw,14px); letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim);}
   .att-title{font-size:clamp(34px,5.6vw,78px); font-weight:750; letter-spacing:-.02em; line-height:1.03;
     margin:.18em 0 .16em;}
@@ -88,15 +88,31 @@
   .att-wm{font-weight:750; font-size:clamp(13px,1.2vw,16px); letter-spacing:-.01em; display:flex; align-items:center;}
   .att-wm img{height:clamp(16px,1.5vw,20px); display:block;}
   .att-clock{font-variant-numeric:tabular-nums; font-size:clamp(14px,1.4vw,20px); color:rgba(255,255,255,.85);}
-  .att-now{position:absolute; z-index:3; bottom:max(16px, env(safe-area-inset-bottom)); right:clamp(28px,5vw,72px);
+  .att-now{position:absolute; z-index:3; top:max(64px, env(safe-area-inset-top)); right:clamp(28px,5vw,72px);
     display:flex; align-items:center; gap:8px; font-size:clamp(11px,1vw,13px); color:rgba(255,255,255,.85);
     background:rgba(0,0,0,.42); padding:8px 14px; border-radius:999px;
     -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.14);}
   .att-now i{width:8px; height:8px; border-radius:50%; background:var(--accent); display:block;}
-  .att-dots{position:absolute; z-index:3; bottom:max(20px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
-    display:flex; gap:8px;}
+  .att-bottom{position:absolute; z-index:4; bottom:max(14px, env(safe-area-inset-bottom)); left:0; right:0;
+    display:flex; flex-direction:column; align-items:center; gap:9px; pointer-events:none;}
+  .att-dots{display:flex; gap:8px;}
   .att-dots span{width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.3); display:block;}
   .att-dots span.on{background:#fff;}
+  .att-cta{pointer-events:auto; display:flex; align-items:center; gap:11px;
+    padding:14px 28px; border-radius:999px; border:1px solid rgba(255,255,255,.26);
+    background:rgba(0,0,0,.55); color:#fff; font:inherit; font-weight:700;
+    font-size:clamp(14px,1.5vw,19px); letter-spacing:.01em; cursor:pointer;
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    box-shadow:0 10px 34px rgba(0,0,0,.5);}
+  .att-cta:active{transform:scale(.97);}
+  .att-cta-ring{width:11px; height:11px; border-radius:50%; background:var(--accent); flex:none;
+    box-shadow:0 0 0 0 var(--accent); animation:attPulse 2.1s ease-out infinite;}
+  @keyframes attPulse{
+    0%{box-shadow:0 0 0 0 rgba(255,255,255,.55);}
+    70%{box-shadow:0 0 0 13px rgba(255,255,255,0);}
+    100%{box-shadow:0 0 0 0 rgba(255,255,255,0);}}
+  .att-swipe{font-size:clamp(10px,.95vw,12px); letter-spacing:.14em; text-transform:uppercase;
+    color:rgba(255,255,255,.5);}
 
   /* ── Home ────────────────────────────────────────────────────── */
   #home{background:#000; padding:max(18px, env(safe-area-inset-top)) clamp(22px,3vw,44px) clamp(18px,3vh,32px);
@@ -344,7 +360,9 @@
   #about .avatar{width:clamp(64px,7vw,110px); height:clamp(64px,7vw,110px); border-radius:50%;
     display:grid; place-items:center; font-size:clamp(28px,3.4vw,52px); font-weight:800; color:#fff;
     background:radial-gradient(circle at 30% 25%, #3a3d45, #16181d 70%);
-    box-shadow:0 0 0 3px var(--accent), 0 8px 30px rgba(0,0,0,.4); flex:none;}
+    box-shadow:0 0 0 3px var(--accent), 0 8px 30px rgba(0,0,0,.4); flex:none;
+    overflow:hidden;}
+  #about .avatar img{width:100%; height:100%; object-fit:cover; display:block; border-radius:50%;}
   #about .tier-badge{display:inline-block; margin-top:6px; padding:6px 14px; border-radius:999px;
     background:var(--accent); color:#000;
     font-size:clamp(11px,1.1vw,14px); font-weight:800; letter-spacing:.06em;}
@@ -397,6 +415,18 @@
     background:rgba(255,255,255,.07); font-size:14px; font-weight:600;}
   #settings .smallbtn.primary{background:var(--ink); color:#000; border-color:transparent;}
   #settings .kv{font-size:13px; color:var(--ink-dim);}
+  #settings .row.col{flex-direction:column; align-items:stretch; gap:8px;}
+  #settings .row.col .lab{font-size:13px;}
+  #settings .pfinput{background:#141518; color:#fff; border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; font-size:14px; font-family:inherit; width:100%; box-sizing:border-box;}
+  #settings input.pfinput{width:min(260px,48%);}
+  #settings textarea.pfinput{resize:vertical; min-height:84px; line-height:1.45;}
+  #settings .pfav{display:flex; align-items:center; gap:8px;}
+  #settings .pfav-img{width:44px; height:44px; border-radius:50%; flex:none; display:grid; place-items:center;
+    font-weight:800; font-size:16px; color:#fff; overflow:hidden;
+    background:radial-gradient(circle at 30% 25%, #3a3d45, #16181d 70%);
+    box-shadow:0 0 0 2px var(--accent);}
+  #settings .pfav-img img{width:100%; height:100%; object-fit:cover; display:block;}
   #settings .dotok{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:8px;}
 
   @media (max-width:700px){
@@ -422,7 +452,14 @@
       <div class="att-title" id="att-title"></div>
       <div class="att-line" id="att-line"></div>
     </div>
-    <div class="att-dots" id="att-dots"></div>
+    <div class="att-bottom">
+      <div class="att-dots" id="att-dots"></div>
+      <button class="att-cta" id="att-cta">
+        <span class="att-cta-ring"></span>
+        <span class="att-cta-txt">Tap anywhere to start</span>
+      </button>
+      <div class="att-swipe" id="att-swipe">Swipe for what's on</div>
+    </div>
     <div class="att-now" id="att-now" style="display:none"><i></i><span id="att-now-txt"></span></div>
   </div>
 </section>
@@ -566,7 +603,7 @@
 <section id="about" class="screen" aria-label="About the driver">
   <div class="wrap">
     <div class="glass-card about-hero">
-      <div class="avatar">D</div>
+      <div class="avatar" id="about-avatar">D</div>
       <div class="who">
         <div class="eyebrow" style="color:var(--accent)">● Driver</div>
         <h1 id="about-name">Devin</h1>
@@ -650,6 +687,30 @@
     </div>
 
     <div class="sec">
+      <h3>About me</h3>
+      <div class="row">
+        <div>
+          <div class="lab">Profile photo</div>
+          <div class="hint">Shown on the About screen. Stays on this device.</div>
+        </div>
+        <div class="pfav">
+          <span class="pfav-img" id="pf-av-preview">D</span>
+          <label class="smallbtn" for="pf-av-file">Choose…</label>
+          <button class="smallbtn" id="pf-av-clear" title="Remove the photo">Remove</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab">Name</div>
+        <input id="pf-name" class="pfinput" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="row col">
+        <div class="lab">About me</div>
+        <textarea id="pf-about" class="pfinput" rows="4" maxlength="420"></textarea>
+        <div class="hint" id="pf-about-count"></div>
+      </div>
+    </div>
+
+    <div class="sec">
       <h3>Network</h3>
       <div class="row"><div class="lab">Channels loaded</div><div class="kv" id="set-channels">—</div></div>
       <div class="row"><div class="lab">Health check</div><div class="kv" id="set-health">Not connected (worker not deployed)</div></div>
@@ -671,6 +732,7 @@
       <button class="smallbtn primary" id="set-close">Close</button>
     </div>
   </div>
+  <input type="file" id="pf-av-file" accept="image/*" style="display:none">
 </div>
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
@@ -699,6 +761,63 @@
   var ABOUT_TEXT = "Main job is a solutions consultant for a software company. " +
     "If you have an idea, my job is to make sure it becomes a reality. " +
     "Driving fills the gaps between building things — and pays for the little victories, like braces. 🦷";
+
+  // ── Driver-editable profile (Settings → About me) ────────────────
+  // name / about / photo live on this device in localStorage. The photo is
+  // downscaled to a 400px square JPEG before it is stored, so a 6MB camera
+  // shot does not blow the ~5MB localStorage quota. If the quota is still
+  // hit, the photo is dropped and everything else is kept.
+  var PROFILE_KEY = "rs.profile.v1";
+  var PROFILE_DEFAULT = { name: PROFILE.name, about: ABOUT_TEXT };
+  var profile = { name: "", about: "", avatar: "" };   // "" = use the default
+  function loadProfile(){
+    try {
+      var p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+      if (p && typeof p === "object"){
+        if (typeof p.name === "string") profile.name = p.name;
+        if (typeof p.about === "string") profile.about = p.about;
+        if (typeof p.avatar === "string") profile.avatar = p.avatar;
+        if (profile.name) PROFILE.name = profile.name;
+        if (profile.about) ABOUT_TEXT = profile.about;
+      }
+    } catch(e){}
+  }
+  function saveProfile(){
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); return true; }
+    catch(e){
+      // quota: retry without the photo, which is the only heavy field
+      try {
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({name: profile.name, about: profile.about, avatar: ""}));
+        profile.avatar = "";
+        return false;
+      } catch(e2){ return false; }
+    }
+  }
+  function paintAvatar(){
+    var box = $("about-avatar");
+    if (!box) return;
+    if (profile.avatar){
+      box.innerHTML = '<img alt="' + esc(PROFILE.name) + '" src="' + profile.avatar + '">';
+      box.style.background = "#16181d";
+    } else {
+      box.textContent = (PROFILE.name || "?").trim().charAt(0).toUpperCase() || "?";
+      box.style.background = "";
+    }
+  }
+  function applyProfile(){
+    PROFILE.name = profile.name || PROFILE_DEFAULT.name;
+    ABOUT_TEXT = profile.about || PROFILE_DEFAULT.about;
+    paintAvatar();
+    fillAbout();
+    var sub = $("greet-sub");
+    if (sub){
+      var plat = settings.platform === "uber" ? "Uber partner" :
+                 settings.platform === "lyft" ? "Lyft driver" : "";
+      sub.textContent = PROFILE.name + " · " + PROFILE.rating + (plat ? " · " + plat : "");
+    }
+    var hc = $("home-cards");
+    if (hc && document.getElementById("home").classList.contains("active")) renderHome();
+  }
 
   // ── Local spotlights ─────────────────────────────────────────────
   var LOCATIONS = {
@@ -855,6 +974,18 @@
     attract.slides.forEach(function(_, n){
       var d = document.createElement("span"); if (n === attract.i) d.className = "on"; dots.appendChild(d);
     });
+    dots.style.display = attract.slides.length > 1 ? "flex" : "none";
+    var sw = $("att-swipe"); if (sw) sw.style.display = attract.slides.length > 1 ? "block" : "none";
+    // the button says what a tap will do on this slide
+    var cta = $("att-cta");
+    if (cta){
+      var t = "Tap anywhere to start";
+      if (s.go === "player") t = "Tap to open the player";
+      else if (s.go === "weather") t = "Tap for the forecast";
+      else if (s.go === "spot") t = "Tap to see this place";
+      else if (s.go === "event") t = "Tap to see this event";
+      cta.querySelector(".att-cta-txt").textContent = t;
+    }
     var now = $("att-now");
     if (state.channel && !state.channel.video && !audio.paused){
       now.style.display = "flex"; $("att-now-txt").textContent = state.channel.name;
@@ -887,6 +1018,17 @@
     clearTimeout(attract.resume);
     attract.resume = setTimeout(function(){ if (attract.running) attract.timer = setTimeout(nextSlide, 8000); }, 15000);
   }
+
+  // the big "tap to start" button does whatever the current slide offers
+  $("att-cta").addEventListener("click", function(e){
+    e.stopPropagation();
+    var s = attract.slides[attract.i];
+    if (s && s.go === "spot") openSpot(s.spot);
+    else if (s && s.go === "event") openEventCard(s.event);
+    else if (s && s.go === "weather") show("weather");
+    else if (s && s.go === "player" && state.channel) show("player");
+    else show("home");
+  });
 
   // swipe / tap on the attract card
   (function(){
@@ -983,6 +1125,11 @@
     buildExpRows();
     $("set-channels").textContent = (window.CHANNELS || []).length + " channels";
     $("idle-sel").value = String(settings.idleMs);
+    // About me fields
+    $("pf-name").value = PROFILE.name;
+    $("pf-about").value = ABOUT_TEXT;
+    paintPfPreview();
+    $("pf-about-count").textContent = ABOUT_TEXT.length + " / 420";
     document.body.classList.add("settings-open");
     $("settings").classList.add("open");
     clearTimeout(state.idleTimer);
@@ -1019,6 +1166,61 @@
       saveSettings(); applyPlatform();
       renderNav(); renderHome();
     });
+  });
+
+  // ── Settings → About me ───────────────────────────────────────────
+  function paintPfPreview(){
+    var box = $("pf-av-preview");
+    if (!box) return;
+    if (profile.avatar){ box.innerHTML = '<img alt="" src="' + profile.avatar + '">'; }
+    else { box.textContent = (PROFILE.name || "?").trim().charAt(0).toUpperCase() || "?"; }
+  }
+  function pfCommitName(){
+    var v = ($("pf-name").value || "").trim();
+    profile.name = v;
+    PROFILE.name = v || PROFILE_DEFAULT.name;
+    saveProfile(); applyProfile(); paintPfPreview();
+  }
+  function pfCommitAbout(){
+    var v = $("pf-about").value || "";
+    profile.about = v;
+    ABOUT_TEXT = v || PROFILE_DEFAULT.about;
+    saveProfile(); applyProfile();
+    $("pf-about-count").textContent = v.length + " / 420";
+  }
+  $("pf-name").addEventListener("input", pfCommitName);
+  $("pf-about").addEventListener("input", pfCommitAbout);
+
+  // Photo: downscale to a 400px square JPEG, then store as a data URL.
+  function pfReadFile(file){
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var S = 400, c = document.createElement("canvas");
+        c.width = S; c.height = S;
+        var g = c.getContext("2d");
+        // cover-fit (crop the long edge) so faces stay centred and circular crops look right
+        var r = Math.min(img.width, img.height);
+        var sx = (img.width - r) / 2, sy = (img.height - r) / 2;
+        g.drawImage(img, sx, sy, r, r, 0, 0, S, S);
+        profile.avatar = c.toDataURL("image/jpeg", 0.82);
+        saveProfile();
+        paintPfPreview(); applyProfile();
+      };
+      img.onerror = function(){ $("pf-av-clear").textContent = "Unreadable"; };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  $("pf-av-file").addEventListener("change", function(){
+    pfReadFile(this.files && this.files[0]);
+    this.value = "";
+  });
+  $("pf-av-clear").addEventListener("click", function(){
+    profile.avatar = "";
+    saveProfile(); paintPfPreview(); applyProfile();
   });
 
   // long-press the wordmark → settings
@@ -1837,6 +2039,7 @@
 
   // ── About the driver ─────────────────────────────────────────────
   function fillAbout(){
+    paintAvatar();
     $("about-name").textContent = PROFILE.name;
     $("about-story").textContent = ABOUT_TEXT;
     $("about-tier").textContent = PROFILE.tagline;
@@ -2015,6 +2218,7 @@
   });
 
   // ── Startup ───────────────────────────────────────────────────────
+  loadProfile();
   fillAbout();
   fillSpots();
   loadEvents();
