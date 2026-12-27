@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-8">
+<meta name="build" content="rs-2026-12-27-9">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -572,14 +572,17 @@
   .safety .sf-badge svg{width:24px; height:24px; display:block;}
   .safety .sf-k{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent-ink);}
   .safety .sf-t{font-size:clamp(15px,1.6vw,19px); font-weight:700; color:var(--ink);}
-  .safety .sf-qrs{display:flex; flex-wrap:wrap; gap:16px; margin-top:6px;}
-  .safety .sf-qr{display:flex; flex-direction:column; align-items:center; gap:8px; flex:none;}
-  .safety .sf-qr canvas{width:clamp(96px,9vw,132px); height:auto; display:block; background:#fff;
-    border-radius:14px; padding:8px; box-sizing:content-box;
-    image-rendering:pixelated; image-rendering:crisp-edges;
-    box-shadow:0 1px 2px rgba(0,0,0,.25);}
-  .safety .sf-qr-cap{font-size:11px; letter-spacing:.12em; text-transform:uppercase;
-    color:var(--ink-dim); text-align:center; max-width:120px; line-height:1.3;}
+  .safety .sf-qrs{display:flex; flex-wrap:wrap; gap:12px; margin-top:4px;}
+  .safety .sf-chip{display:flex; align-items:center; gap:12px; padding:12px 18px 12px 14px;
+    border-radius:16px; border:1px solid var(--line); background:var(--surface);
+    color:var(--ink); text-align:left; transition:transform .12s ease, background .12s ease;}
+  .safety .sf-chip:active{transform:scale(.97); background:var(--surface-2);}
+  .safety .sf-chip-ico{width:34px; height:34px; flex:none; border-radius:10px; display:grid;
+    place-items:center; background:var(--accent); color:var(--ink-on-accent);}
+  .safety .sf-chip-ico svg{width:18px; height:18px; display:block;}
+  .safety .sf-chip-t{font-size:clamp(13px,1.3vw,15px); font-weight:650;}
+  .safety .sf-chip-s{font-size:10px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--accent-ink); font-weight:650;}
   .spot-grid .spot{width:auto;}
 
   /* ── Weather screen ─────────────────────────────────────────── */
@@ -850,10 +853,10 @@
     <div class="qr">
       <div>
         <canvas id="qr-canvas" width="220" height="220"></canvas>
-        <div class="qrcap">Scan to open in your maps</div>
+        <div class="qrcap" id="qr-cap">Scan to open in your maps</div>
       </div>
     </div>
-    <div class="hint">Point your phone camera at the code — it opens Google Maps (or Apple Maps on iPhone) with directions from where you are to this place.</div>
+    <div class="hint" id="pc-hint">Point your phone camera at the code — it opens Google Maps (or Apple Maps on iPhone) with directions from where you are to this place.</div>
     <button class="btn primary close" id="pc-close">Close</button>
   </div>
 </div>
@@ -3084,6 +3087,7 @@
     paintBusy(p);
     paintPlaceInfo(p);
     drawQr(mapsUrlFor(p));
+    pcHint(HINT_MAPS); pcCap(CAP_MAPS);
     $("placecard").classList.add("open");
     swallowUntil = Date.now() + 400;
   }
@@ -3223,12 +3227,20 @@
       '<div class="sp-blurb">' + esc(sp.blurb) + '</div>' +
       '<div class="sp-cta">Scan to open in maps</div>';
   }
+  function pcHint(text){ $("pc-hint").textContent = text; }
+  function pcCap(text){ var el = $("qr-cap"); if (el) el.textContent = text; }
+  var HINT_MAPS = "Point your phone camera at the code — it opens Google Maps (or Apple Maps on iPhone) with directions from where you are to this place.";
+  var HINT_LINK = "Point your phone camera at the code — it opens the page on your phone.";
+  var CAP_MAPS = "Scan to open in your maps";
+  var CAP_LINK = "Scan to open this page";
+
   function openSpot(sp){
     $("pc-kicker").textContent = "Local highlight · " + spotCity.city;
     $("pc-name").textContent = sp.name;
     $("pc-addr").textContent = sp.blurb;
     $("pc-cats").innerHTML = '<span class="cat">' + esc(sp.kind.trim()) + "</span>";
     drawQr("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(sp.q || sp.name));
+    pcHint(HINT_MAPS); pcCap(CAP_MAPS);
     $("placecard").classList.add("open");
     swallowUntil = Date.now() + 400;
   }
@@ -3238,9 +3250,23 @@
     $("pc-addr").textContent = "Opens the full story on your phone.";
     $("pc-cats").innerHTML = '<span class="cat">' + esc(ev.when) + "</span>";
     drawQr(ev.link || "https://news.google.com/search?q=Albuquerque+events");
+    pcHint(HINT_LINK); pcCap(CAP_LINK);
     $("placecard").classList.add("open");
     swallowUntil = Date.now() + 400;
   }
+  function openSafetyQr(label, url, blurb){
+    $("pc-kicker").textContent = "Staying safe · Albuquerque";
+    $("pc-name").textContent = label;
+    $("pc-addr").textContent = blurb;
+    $("pc-cats").innerHTML = '<span class="cat">Scan with your phone</span>';
+    $("pc-busy").innerHTML = "";
+    $("pc-info").innerHTML = "";
+    drawQr(url);
+    pcHint(HINT_LINK); pcCap(CAP_LINK);
+    $("placecard").classList.add("open");
+    swallowUntil = Date.now() + 400;
+  }
+
   // ── Safety card (Discover) ──────────────────────────────────────
   // Neutral by design: it shows the APD area command you are in, links the
   // city's own live crime data, and gives practical advice. It does not score
@@ -3265,34 +3291,25 @@
       '<p>Ride with the doors locked, share your trip with someone you trust, and when you ' +
       'get out at night check the address and the door number before you step away from the car.</p>' +
       '<div class="sf-qrs" id="sf-qrs"></div>';
-    // Three QR codes, scanned on your own phone — not buttons that navigate the
-    // car tablet away from the screen.
+    // Tap one of these and the code opens in the same sheet the Discover spots
+    // use — nothing navigates the car tablet away from the screen.
     var qrs = [
-      ["APD", "https://www.cabq.gov/police"],
-      ["Crime data", "https://data.cabq.gov/publicsafety/policeincidents/"],
-      ["Non-emergency", "https://www.cabq.gov/police/contact-us"]
+      ["APD", "https://www.cabq.gov/police", "Opens the Albuquerque Police Department site."],
+      ["Crime data", "https://data.cabq.gov/publicsafety/policeincidents/", "Opens the city's own police incident data."],
+      ["Non-emergency", "https://www.cabq.gov/police/contact-us", "Opens APD's contact page and non-emergency line."]
     ];
     var qbox = el.querySelector("#sf-qrs");
-    if (qbox && window.qrcode){
+    if (qbox){
       qrs.forEach(function(q){
-        var cell = document.createElement("div"); cell.className = "sf-qr";
-        var cv = document.createElement("canvas");
-        var dpr = Math.min(window.devicePixelRatio || 1, 3);
-        var cssSize = 132;
-        cv.width = cssSize * dpr; cv.height = cssSize * dpr;
-        cv.style.width = cssSize + "px"; cv.style.height = cssSize + "px";
-        try {
-          var qr = qrcode(0, "M"); qr.addData(q[1]); qr.make();
-          var n = qr.getModuleCount(), ctx = cv.getContext("2d"), size = cv.width, cd = size / n;
-          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
-          ctx.fillStyle = "#0b0b0d";
-          for (var r = 0; r < n; r++) for (var c2 = 0; c2 < n; c2++)
-            if (qr.isDark(r, c2)) ctx.fillRect(Math.floor(c2*cd), Math.floor(r*cd), Math.ceil(cd), Math.ceil(cd));
-        } catch(e){}
-        cell.appendChild(cv);
-        var cap = document.createElement("span"); cap.className = "sf-qr-cap"; cap.textContent = q[0];
-        cell.appendChild(cap);
-        qbox.appendChild(cell);
+        var b = document.createElement("button"); b.className = "sf-chip";
+        b.innerHTML = '<span class="sf-chip-ico">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+          '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>' +
+          '<rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/></svg></span>' +
+          '<span class="sf-chip-t">' + esc(q[0]) + '</span>' +
+          '<span class="sf-chip-s">Tap for QR</span>';
+        b.addEventListener("click", function(){ openSafetyQr(q[0], q[1], q[2]); });
+        qbox.appendChild(b);
       });
     }
     if (typeof trip !== "undefined" && trip.last){
