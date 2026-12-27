@@ -3,6 +3,11 @@
 window.BUILD_NOTES = [
   {
     date: "2026-12-27",
+    title: "iPad Home Screen layout",
+    body: "The app now keeps clear of the iPad status bar: on a Home Screen app the browser reports no safe-area inset, so the header was sitting behind the clock. The top of every screen is pushed down 44px. The idle screensaver also has a now-playing card (station tile, name, Change) in the old empty top-left corner."
+  },
+  {
+    date: "2026-12-27",
     title: "Every About field is editable",
     body: "The badge line, the four stat tiles and the award chips are now in Settings → About me alongside name and photo. Edit any of them and the About screen updates instantly. Clearing a field puts the original text back."
   },
