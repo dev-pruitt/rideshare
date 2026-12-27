@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-5">
+<meta name="build" content="rs-2026-12-27-6">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -257,7 +257,18 @@
     display:flex; flex-direction:column; justify-content:flex-end;
     padding:clamp(14px,1.6vw,22px); background:linear-gradient(160deg, var(--hcard-a), var(--hcard-b));
     transition:transform .12s ease;}
-  .hcard-big{flex:1.15 1 0;}
+  .hcard-big{flex:1.15 1 0; isolation:isolate;}
+  .hcard .hc-bg{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+    z-index:-2; opacity:.66; transform:scale(1.05);
+    animation:hcDrift 22s ease-in-out infinite alternate;}
+  .hcard .hc-scrim{position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background:linear-gradient(to top, rgba(0,0,0,.72) 6%, rgba(0,0,0,.32) 46%, rgba(0,0,0,.05) 100%);}
+  @keyframes hcDrift{from{transform:scale(1.04) translate3d(0,0,0);}
+    to{transform:scale(1.14) translate3d(-1.4%,-1.8%,0);}}
+  .hcard-big.hc-fade .hc-t, .hcard-big.hc-fade .hc-s{animation:hcFade .55s ease;}
+  @keyframes hcFade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+  .hcard-sm{transition:transform .18s ease;}
+  .hcard-sm:hover{transform:translateY(-2px);}
   .hcard:active{transform:scale(.985);}
   .hcard .hc-glow{position:absolute; inset:0; opacity:.5; pointer-events:none;}
   .hcard .hc-k{position:relative; z-index:2; font-size:clamp(10px,1vw,12px); letter-spacing:.22em;
@@ -437,7 +448,28 @@
   }
 
   /* ── Spotlight cards (Discover + events) ────────────────────── */
-  .spot{flex:none; text-align:left; padding:16px 18px; border-radius:22px; display:flex; flex-direction:column; gap:6px;}
+  .spot{position:relative; overflow:hidden; flex:none; text-align:left;
+    padding:16px 18px; border-radius:22px; display:flex; flex-direction:column; gap:6px;
+    isolation:isolate; min-height:clamp(150px,17vh,190px); justify-content:flex-end;
+    transition:transform .18s ease, box-shadow .18s ease;}
+  .spot:active{transform:scale(.985);}
+  .spot .sp-bg{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+    z-index:-2; opacity:.62; filter:saturate(1.05);
+    transform:scale(1.06); animation:spotDrift 18s ease-in-out infinite alternate;}
+  .spot .sp-scrim{position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background:linear-gradient(to top, var(--bg) 4%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.12) 100%);}
+  .spot .sp-grad{position:absolute; inset:0; z-index:-2; pointer-events:none;}
+  .spot.has-photo .sp-name{color:#fff;}
+  .spot.has-photo .sp-blurb{color:rgba(255,255,255,.86);}
+  .spot.has-photo .sp-kind{color:rgba(255,255,255,.72);}
+  .spot.has-photo .sp-cta{color:#7dffb2;}
+  body[data-theme="light"] .spot.has-photo .sp-scrim{
+    background:linear-gradient(to top, var(--bg) 2%, rgba(0,0,0,.62) 48%, rgba(0,0,0,.22) 100%);}
+  @keyframes spotDrift{from{transform:scale(1.04) translate3d(0,0,0);}
+    to{transform:scale(1.14) translate3d(-1.2%,-1.6%,0);}}
+  .spot-grid .spot{animation:spotIn .42s cubic-bezier(.2,.7,.3,1) both;}
+  @keyframes spotIn{from{opacity:0; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}}
   .spot .sp-top{display:flex; align-items:center; gap:10px;}
   .spot .sp-ic{width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
     font-size:19px; background:var(--surface-2); flex:none;}
@@ -1138,28 +1170,28 @@
       city: "Albuquerque",
       hero: "Duke City essentials — the stops locals actually recommend.",
       spots: [
-        { name: "Old Town Plaza",           kind: "Historic",    icon: "🏛️", blurb: "1706 plaza, adobe galleries & street performers", q: "Old Town Plaza Albuquerque" },
-        { name: "Sandia Peak Tramway",      kind: "Viewpoint",   icon: "🚡", blurb: "2.7-mile aerial tram up the Sandía crest",        q: "Sandia Peak Tramway" },
+        { name: "Old Town Plaza",           kind: "Historic",    icon: "🏛️", blurb: "1706 plaza, adobe galleries & street performers", q: "Old Town Plaza Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Equestrian_statue_of_Don_Francisco_Cuervo_Y_Valdes_at_Old_Town_Albuquerque.jpg/960px-Equestrian_statue_of_Don_Francisco_Cuervo_Y_Valdes_at_Old_Town_Albuquerque.jpg" },
+        { name: "Sandia Peak Tramway",      kind: "Viewpoint",   icon: "🚡", blurb: "2.7-mile aerial tram up the Sandía crest",        q: "Sandia Peak Tramway", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Sandia_Peak_Tramway_Car_by_Anna_Cummings_Photography_cropped.jpg/960px-Sandia_Peak_Tramway_Car_by_Anna_Cummings_Photography_cropped.jpg" },
         { name: "Breaking Bad House",       kind: "Pop culture", icon: "🍗", blurb: "Walter White's house — look, don't pizza-throw",   q: "Breaking Bad house Albuquerque" },
         { name: "Los Pollos Hermanos",      kind: "Pop culture", icon: "🍟", blurb: "Twisters again — yes, THAT chicken place",        q: "Los Pollos Hermanos Albuquerque" },
         { name: "Route 66 Diner",           kind: "Food",        icon: "🍔", blurb: "Central Ave classic, shakes and neon",            q: "Route 66 Diner Central Ave Albuquerque" },
         { name: "The Grove Café & Bakery",  kind: "Food",        icon: "🥐", blurb: "Locals' brunch favorite downtown",                q: "The Grove Cafe Bakery Albuquerque" },
-        { name: "Indian Pueblo Cultural Center", kind: "Culture", icon: "🪘", blurb: "19 pueblos, murals, frybread & dances",          q: "Indian Pueblo Cultural Center" },
+        { name: "Indian Pueblo Cultural Center", kind: "Culture", icon: "🪘", blurb: "19 pueblos, murals, frybread & dances",          q: "Indian Pueblo Cultural Center", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Indian_Pueblo_Cultural_Center_-_panoramio_%281%29.jpg/960px-Indian_Pueblo_Cultural_Center_-_panoramio_%281%29.jpg" },
         { name: "Explora Science Center",   kind: "Family",      icon: "🔬", blurb: "Hands-on science — great with kids",              q: "Explora Science Center Albuquerque" },
-        { name: "ABQ BioPark Botanic Garden", kind: "Outdoors",  icon: "🌿", blurb: "Desert gardens, aquarium & river walks",          q: "ABQ BioPark Botanic Garden" },
+        { name: "ABQ BioPark Botanic Garden", kind: "Outdoors",  icon: "🌿", blurb: "Desert gardens, aquarium & river walks",          q: "ABQ BioPark Botanic Garden", img: "https://upload.wikimedia.org/wikipedia/commons/e/ec/Rio_Grande_Botanical_Garden_Pond.jpg" },
         { name: "El Vado Motel",            kind: "Historic",    icon: "🛏️", blurb: "Restored Route 66 landmark on the river",         q: "El Vado Motel Albuquerque" },
-        { name: "Albuquerque Museum",        kind: "Culture",     icon: "🖼️", blurb: "Art, history and the city's story in Old Town",     q: "Albuquerque Museum" },
-        { name: "ABQ BioPark Aquarium",      kind: "Family",      icon: "🐠", blurb: "Sharks, jellyfish and a huge central tank",           q: "ABQ BioPark Aquarium" },
-        { name: "ABQ BioPark Zoo",           kind: "Family",      icon: "🦁", blurb: "Elephants, giraffes and a tropical house",            q: "ABQ BioPark Zoo" },
-        { name: "Sandia Crest House",        kind: "Viewpoint",   icon: "⛰️", blurb: "10,678 ft overlook — best sunset in the county",      q: "Sandia Crest House" },
-        { name: "Petroglyph National Monument", kind: "Outdoors", icon: "🪨", blurb: "17 miles of lava rock and ancient rock art",          q: "Petroglyph National Monument" },
-        { name: "Kirtland AFB & Museum",     kind: "Historic",    icon: "✈️", blurb: "Aviation and Space Museum — free, huge",              q: "National Museum of Nuclear Science and History Albuquerque" },
-        { name: "Civic Plaza & Library",     kind: "Downtown",    icon: "📚", blurb: "Central library, plaza murals and the Alvarado",       q: "Albuquerque Civic Plaza" },
-        { name: "Nob Hill & Central Ave",    kind: "Shopping",    icon: "🛍️", blurb: "Route 66 shops, coffee and neon signs",               q: "Nob Hill Albuquerque Central Avenue" },
-        { name: "Balloon Fiesta Park",       kind: "Outdoors",    icon: "🎈", blurb: "The balloon field — huge at dawn, quiet in the day",   q: "Balloon Fiesta Park Albuquerque" },
+        { name: "Albuquerque Museum",        kind: "Culture",     icon: "🖼️", blurb: "Art, history and the city's story in Old Town",     q: "Albuquerque Museum", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Albuquerque_Museum.jpg/960px-Albuquerque_Museum.jpg" },
+        { name: "ABQ BioPark Aquarium",      kind: "Family",      icon: "🐠", blurb: "Sharks, jellyfish and a huge central tank",           q: "ABQ BioPark Aquarium", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Albuquerque_Aquarium.jpg/960px-Albuquerque_Aquarium.jpg" },
+        { name: "ABQ BioPark Zoo",           kind: "Family",      icon: "🦁", blurb: "Elephants, giraffes and a tropical house",            q: "ABQ BioPark Zoo", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Rio_Grande_Zoo_main_entrance.jpg/960px-Rio_Grande_Zoo_main_entrance.jpg" },
+        { name: "Sandia Crest House",        kind: "Viewpoint",   icon: "⛰️", blurb: "10,678 ft overlook — best sunset in the county",      q: "Sandia Crest House", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Sandia_Crest%2C_Albuquerque_PP_AB.JPG/960px-Sandia_Crest%2C_Albuquerque_PP_AB.JPG" },
+        { name: "Petroglyph National Monument", kind: "Outdoors", icon: "🪨", blurb: "17 miles of lava rock and ancient rock art",          q: "Petroglyph National Monument", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Petroglyph_National_Monument_Aerial_%2852260985771%29.jpg/960px-Petroglyph_National_Monument_Aerial_%2852260985771%29.jpg" },
+        { name: "Kirtland AFB & Museum",     kind: "Historic",    icon: "✈️", blurb: "Aviation and Space Museum — free, huge",              q: "National Museum of Nuclear Science and History Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/NukeMusem.jpg/960px-NukeMusem.jpg" },
+        { name: "Civic Plaza & Library",     kind: "Downtown",    icon: "📚", blurb: "Central library, plaza murals and the Alvarado",       q: "Albuquerque Civic Plaza", img: "https://upload.wikimedia.org/wikipedia/commons/e/ea/Abqdowntown_%28cropped%29.jpg" },
+        { name: "Nob Hill & Central Ave",    kind: "Shopping",    icon: "🛍️", blurb: "Route 66 shops, coffee and neon signs",               q: "Nob Hill Albuquerque Central Avenue", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Nob_Hill_street_fair_Albuquerque.JPG/960px-Nob_Hill_street_fair_Albuquerque.JPG" },
+        { name: "Balloon Fiesta Park",       kind: "Outdoors",    icon: "🎈", blurb: "The balloon field — huge at dawn, quiet in the day",   q: "Balloon Fiesta Park Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Hot_Air_Balloons_%2C_Albuquerque%2C_Ektachrome_by_Scott_Williams.jpg/960px-Hot_Air_Balloons_%2C_Albuquerque%2C_Ektachrome_by_Scott_Williams.jpg" },
         { name: "Casa Rondena Winery",       kind: "Drinks",      icon: "🍷", blurb: "North Valley winery with a gorgeous patio",           q: "Casa Rondena Winery" },
         { name: "Marble Brewery",            kind: "Drinks",      icon: "🍺", blurb: "Downtown taproom and patio on 1st St",                q: "Marble Brewery Albuquerque" },
-        { name: "Frontier Restaurant",       kind: "Food",        icon: "🥪", blurb: "Green chile and cinnamon rolls since 1951",            q: "Frontier Restaurant Albuquerque" },
+        { name: "Frontier Restaurant",       kind: "Food",        icon: "🥪", blurb: "Green chile and cinnamon rolls since 1951",            q: "Frontier Restaurant Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Frontier_Restaurant_in_ABQ.jpg/960px-Frontier_Restaurant_in_ABQ.jpg" },
         { name: "Sadie's Restaurant",        kind: "Food",        icon: "🌶️", blurb: "New Mexican comfort food — the salsa is famous",      q: "Sadie's Restaurant Albuquerque" },
         { name: "Duke City Bicycles",        kind: "Shopping",    icon: "🚲", blurb: "Bike shop on the way to the Bosque trail",             q: "Duke City Bicycles Albuquerque" },
         { name: "University of New Mexico",  kind: "Culture",     icon: "🎓", blurb: "Campus, duck pond and the UNM Art Museum",             q: "University of New Mexico" }
@@ -1547,13 +1579,38 @@
     if (left.children.length) box.appendChild(left);
     if (big){
       var bb = document.createElement("button"); bb.className = "hcard hcard-big";
-      bb.innerHTML = '<span class="hc-glow"></span>' +
+      var photos = spotCity.spots.filter(function(x){ return x.img; });
+      var bgSrc = (photos[0] || spotCity.spots[0]).img;
+      bb.innerHTML = (bgSrc ? '<img class="hc-bg" src="' + esc(bgSrc) + '" alt="">' : '') +
+        (bgSrc ? '<span class="hc-scrim"></span>' : '') +
+        '<span class="hc-glow"></span>' +
         '<span class="hc-k">' + esc(big.k) + '</span>' +
         '<span class="hc-t">' + esc(big.t) + '</span>' +
         '<span class="hc-s">' + esc(big.s || "") + '</span>';
       bb.addEventListener("click", function(){ show(big.go); });
       box.appendChild(bb);
+      startDiscoverShuffle(bb, big);
     }
+  }
+
+  // Rotate the big Discover tile through the photo spots while Home is up.
+  var dshuffle = { timer: 0, i: 0 };
+  function startDiscoverShuffle(card, big){
+    clearInterval(dshuffle.timer);
+    var photos = spotCity.spots.filter(function(x){ return x.img; });
+    if (photos.length < 2) return;
+    dshuffle.i = 0;
+    dshuffle.timer = setInterval(function(){
+      if (!document.getElementById("home").classList.contains("active")) return;
+      dshuffle.i = (dshuffle.i + 1) % photos.length;
+      var sp = photos[dshuffle.i];
+      var img = card.querySelector(".hc-bg");
+      if (img) img.src = sp.img;
+      var t = card.querySelector(".hc-t"), sl = card.querySelector(".hc-s");
+      if (t) t.textContent = sp.name;
+      if (sl) sl.textContent = sp.blurb;
+      card.classList.remove("hc-fade"); void card.offsetWidth; card.classList.add("hc-fade");
+    }, 5200);
   }
 
   // ── Clock / greeting ─────────────────────────────────────────────
@@ -2807,7 +2864,13 @@
   var lastEvents = null;
 
   function spotCardHtml(sp){
-    return '<div class="sp-top"><span class="sp-ic">' + sp.icon + '</span>' +
+    var photo = sp.img
+      ? '<img class="sp-bg" src="' + esc(sp.img) + '" alt="" loading="lazy" decoding="async">' +
+        '<span class="sp-scrim"></span>'
+      : '<span class="sp-grad" style="background:linear-gradient(150deg,' +
+        (sp.accent || "#2a6f6f") + '55, transparent 62%)"></span>';
+    return photo +
+      '<div class="sp-top"><span class="sp-ic">' + sp.icon + '</span>' +
       '<span class="sp-kind">' + esc(sp.kind.trim()) + '</span></div>' +
       '<div class="sp-name">' + esc(sp.name) + '</div>' +
       '<div class="sp-blurb">' + esc(sp.blurb) + '</div>' +
@@ -2834,7 +2897,7 @@
   function fillSpots(){
     var grid = $("spot-grid"); grid.innerHTML = "";
     spotCity.spots.forEach(function(sp){
-      var b = document.createElement("button"); b.className = "spot glass-card";
+      var b = document.createElement("button"); b.className = "spot glass-card" + (sp.img ? " has-photo" : "");
       b.innerHTML = spotCardHtml(sp);
       b.addEventListener("click", function(){ openSpot(sp); });
       grid.appendChild(b);
