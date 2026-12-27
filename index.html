@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-12">
+<meta name="build" content="rs-2026-12-27-13">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -275,8 +275,12 @@
   .tv-tile .tvt-art{position:relative; display:block; width:100%; aspect-ratio:16/9; border-radius:16px;
     overflow:hidden; border:1px solid var(--line);
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);}
+  .tv-tile .tvt-art.has-img{background:#111214;}
+  .tv-tile .tvt-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;}
   .tv-tile .tvt-badge{position:absolute; left:12px; bottom:10px; font-size:clamp(18px,1.9vw,26px);
     font-weight:800; letter-spacing:-.02em; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.5);}
+  /* when the channel art carries its own title, the two-letter badge is noise */
+  .tv-tile .tvt-art.has-img .tvt-badge{display:none;}
   .tv-tile .tvt-live{position:absolute; top:10px; right:10px; display:flex; align-items:center; gap:6px;
     padding:4px 9px; border-radius:999px; background:rgba(0,0,0,.55); font-size:10px; font-weight:700;
     letter-spacing:.14em; color:#fff;}
@@ -2274,6 +2278,9 @@
       tag: "Pluto",
       accent: "#6f4cff",
       url: WORKER_BASE + "/pluto/proxy?id=" + encodeURIComponent(c.id),
+      // Pluto's own 16:9 channel art — the show's title is baked into it.
+      img: "https://images.pluto.tv/channels/" + encodeURIComponent(c.id) +
+           "/featuredImage.jpg?fill=blur&fit=fill&fm=jpg&h=450&q=70&w=800",
       note: c.category || "Other",
       video: true, meta: null, pluto: true
     };
@@ -2324,14 +2331,43 @@
     function tvTile(c, live){
       var b = document.createElement("button");
       b.className = "tv-tile";
-      b.innerHTML =
-        '<span class="tvt-art" style="background:linear-gradient(150deg,' +
-          (c.accent || "#6f4cff") + 'cc,' + (c.accent || "#6f4cff") + '18)">' +
-          '<span class="tvt-badge">' + esc(c.short || "TV") + '</span>' +
-          (live ? '<span class="tvt-live"><i></i>LIVE</span>' : '') +
-        '</span>' +
-        '<span class="tvt-nm">' + esc(c.name) + '</span>' +
-        '<span class="tvt-nt">' + esc(c.note || "") + '</span>';
+      var art = document.createElement("span");
+      art.className = "tvt-art";
+      if (c.img){
+        var im = document.createElement("img");
+        im.className = "tvt-img";
+        im.alt = "";
+        im.loading = "lazy";
+        im.src = c.img;
+        im.addEventListener("error", function(){
+          // missing art: fall back to the coloured gradient + two-letter badge
+          im.remove();
+          art.classList.remove("has-img");
+          art.style.background = "linear-gradient(150deg," + (c.accent || "#6f4cff") + "cc," +
+            (c.accent || "#6f4cff") + "18)";
+        });
+        art.classList.add("has-img");
+        art.appendChild(im);
+      } else {
+        art.style.background = "linear-gradient(150deg," + (c.accent || "#6f4cff") + "cc," +
+          (c.accent || "#6f4cff") + "18)";
+      }
+      var badge = document.createElement("span");
+      badge.className = "tvt-badge";
+      badge.textContent = c.short || "TV";
+      art.appendChild(badge);
+      if (live){
+        var lv = document.createElement("span");
+        lv.className = "tvt-live";
+        lv.innerHTML = "<i></i>LIVE";
+        art.appendChild(lv);
+      }
+      b.appendChild(art);
+      var nm = document.createElement("span");
+      nm.className = "tvt-nm"; nm.textContent = c.name;
+      var nt = document.createElement("span");
+      nt.className = "tvt-nt"; nt.textContent = c.note || "";
+      b.appendChild(nm); b.appendChild(nt);
       b.addEventListener("click", function(){ playChannel(c); });
       return b;
     }
