@@ -187,3 +187,16 @@ First request after a deploy/route change takes ~2 min while the custom domain c
   grid). Duplicate check across pages was clean. Tag filter still from `RB_TAG`.
 - **If you ever move the Worker** to a different CF account/region, re-test whether the
   catalogue comes back UK or US — the static file is the workaround, not the fix.
+
+## Pluto refresh command + YouTube expansion (2026-12-27)
+
+- **`tools/refresh-pluto.sh`** — one command to regenerate `pluto.js` from
+  `api.pluto.tv/v2/channels?limit=1000` (must run from a US IP; the Worker's egress is UK).
+  Prints the count + top categories, writes `pluto.js`, and **bumps `pluto.js?v=N`** in
+  `index.html` so GitHub Pages' 10-min cache can't serve the old list. `--check` reports only.
+- **YouTube: 10 → 38 videos**, every id oEmbed-verified (`/oembed?url=…` 200). Re-tagged:
+  `tag: "YouTube"` (the YouTube chip) + a new **`tags: [...]`** array (Music Videos, Animation,
+  Science, Fun & Viral) so they also appear in the genre chips. `buildChips` and the chip
+  filter now read both `tag` and `tags`.
+  - Watch went 26 → **54 cards**; Science now = NASA TV + The Known Universe + Powers of Ten + Costa Rica 4K.
+  - `channels.js?v=3` (bumped; Pages caches 10 min).
