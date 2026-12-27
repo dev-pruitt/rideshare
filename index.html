@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
 <title>Back Seat — Passenger Screen</title>
@@ -17,12 +17,11 @@
 
 <style>
   :root{
-    /* iPadOS reports 0 for env(safe-area-inset-top) inside a Home Screen app,
-       and its status bar is ~33px tall, so the app's own header would sit
-       under it. Floor both insets unconditionally: a desktop browser simply
-       gets a little more top padding. */
-    --safe-top: max(env(safe-area-inset-top, 0px), 44px);
-    --safe-bottom: max(env(safe-area-inset-bottom, 0px), 20px);
+    /* The status bar is opaque (apple-mobile-web-app-status-bar-style=black),
+       so the web view starts below it and env() is all we need. The small
+       floors keep the notch/rounded corners clear on iPhone. */
+    --safe-top: max(env(safe-area-inset-top, 0px), 8px);
+    --safe-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
     --safe-right: env(safe-area-inset-right, 0px);
     --bg:#000000;
     --bg-2:#0d0d0d;
