@@ -133,7 +133,13 @@ async function plutoBoot(force) {
   if (!r.ok) throw new Error("boot " + r.status);
   const d = await r.json();
   if (!d.sessionToken) throw new Error("no sessionToken");
-  plutoSession = { token: d.sessionToken, params: d.stitcherParams || "", deviceId, at: now };
+  plutoSession = {
+    token: d.sessionToken,
+    params: d.stitcherParams || "",
+    deviceId,
+    at: now,
+    channelsBase: (d.servers && d.servers.channels) || "https://service-channels.clusters.pluto.tv",
+  };
   return plutoSession;
 }
 
@@ -148,11 +154,17 @@ function plutoStitchUrl(sess, channelId) {
 async function handlePluto() {
   try {
     const sess = await plutoBoot(false);
-    const r = await fetch("https://api.pluto.tv/v2/channels?limit=200", {
-      headers: { "user-agent": "Mozilla/5.0", accept: "application/json" },
-    });
-    if (!r.ok) return json({ error: "pluto " + r.status }, 502);
-    const d = await r.json();
+    // NOTE: the app no longer calls this — the Worker's egress is UK-geolocated
+    // (CF colo DEN but Pluto geolocates the request to GB), so this returns the
+    // 194-channel UK line-up instead of the 477-channel US one. The app loads
+    // the US list from the static pluto.js file and streams by channel id.
+    // Kept as a fallback / for inspecting what the Worker's session sees.
+    const d = await fetch(sess.channelsBase + "/v2/channels", {
+      headers: { "user-agent": "Mozilla/5.0", accept: "application/json", authorization: "Bearer " + sess.token },
+    }).then((r) => r.ok ? r.json() : null).catch(() => null)
+      || await fetch("https://api.pluto.tv/v2/channels?limit=1000", {
+        headers: { "user-agent": "Mozilla/5.0", accept: "application/json" },
+      }).then((r) => r.ok ? r.json() : []);
     const list = (Array.isArray(d) ? d : (d.channels || [])).map((c) => {
       const urls = (c.stitched && c.stitched.urls) || [];
       const hls = urls.find((u) => u.type === "hls") || urls[0];
@@ -166,7 +178,10 @@ async function handlePluto() {
         stream: stitched, channelId: id,
       };
     }).filter(Boolean);
-    return json({ count: list.length, channels: list.slice(0, 100) });
+    // group counts so the app can build chips without walking the list
+    const cats = {};
+    for (const c of list) cats[c.category || "Other"] = (cats[c.category || "Other"] || 0) + 1;
+    return json({ count: list.length, categories: cats, channels: list });
   } catch (e) {
     return json({ error: String(e && e.message || e) }, 502);
   }
@@ -255,7 +270,6 @@ export default {
         case "/health":      return await handleHealth(url);
         case "/nowplaying":  return await handleNowPlaying(url);
         case "/pluto/channels": return await handlePluto();
-        case "/pluto/proxy":    return await handlePlutoProxy(url);
         case "/":
           return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy"] });
         default:

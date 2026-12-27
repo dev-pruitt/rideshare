@@ -180,6 +180,8 @@
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .card.playing{border-color:var(--accent); background:linear-gradient(180deg, rgba(6,193,103,.18), rgba(6,193,103,.05)); box-shadow:inset 0 0 0 2px var(--accent);}
   .morerow{display:flex; align-items:center; gap:12px; margin:6px 0 2px;}
+  .pchips{display:flex; flex-wrap:wrap; gap:8px; padding:4px 0 10px;}
+  .pchips .chip{padding:8px 14px; font-size:13px;}
   .morebtn{padding:12px 20px; border-radius:999px; border:1px solid var(--line);
     background:rgba(255,255,255,.05); font-size:14px; font-weight:600; color:var(--ink);}
   .morebtn:active{background:rgba(255,255,255,.12);}
@@ -674,6 +676,7 @@
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
 <script src="channels.js?v=2"></script>
+<script src="pluto.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -1126,7 +1129,7 @@
     box.appendChild(row);
     $("rb-more").addEventListener("click", function(){
       var on = document.querySelector("#chips .chip.on");
-      rbLoad(on ? on.textContent : "All");
+      rbLoad(on ? on.textContent : "All", true);
     });
   }
   function buildChips(list){
@@ -1424,45 +1427,65 @@
     };
   }
 
-  function rbLoad(tagLabel){
-    var tag = RB_TAG[tagLabel] || "";
-    var key = tag || "all";
-    var btn = $("rb-more");
-    if (btn){ btn.disabled = true; btn.textContent = "Loading…"; }
-    function render(list){
-      // append below the curated cards
-      var box = $("cards");
-      var old = $("rb-block"); if (old) old.remove();
-      var block = document.createElement("div"); block.id = "rb-block";
-      block.style.gridColumn = "1/-1";
-      block.innerHTML = '<div class="morerow"><span class="morehint">More stations from Radio Browser' +
-        (tag ? ' · ' + esc(tagLabel) : '') + ' · ' + list.length + ' live</span></div>';
-      var grid = document.createElement("div"); grid.className = "grid";
-      list.forEach(function(c){
-        var b = document.createElement("button");
-        b.className = "card rb";
-        b.innerHTML = '<span class="dot">RB</span>' +
-          '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
-          '<span class="nt">' + esc(c.note) + '</span></span>' +
-          '';
-        b.addEventListener("click", function(){ playChannel(c); });
-        grid.appendChild(b);
-      });
-      block.appendChild(grid);
-      box.appendChild(block);
-      if (btn){ btn.disabled = false; btn.textContent = "Load more stations"; }
+  var rbState = { key: null, loaded: 0, list: [], busy: false };
+  var RB_PAGE = 50;
+
+  function rbKey(tagLabel){ return (RB_TAG[tagLabel] || "") || "all"; }
+
+  function rbRender(){
+    var box = $("cards");
+    var old = $("rb-block"); if (old) old.remove();
+    var block = document.createElement("div"); block.id = "rb-block";
+    block.style.gridColumn = "1/-1";
+    var tagLabel = rbState.label;
+    block.innerHTML = '<div class="morerow"><span class="morehint">More stations from Radio Browser' +
+      (tagLabel && tagLabel !== "All" ? ' · ' + esc(tagLabel) : '') + ' · ' + rbState.list.length + ' loaded</span></div>';
+    var grid = document.createElement("div"); grid.className = "grid";
+    rbState.list.forEach(function(c){
+      var b = document.createElement("button");
+      b.className = "card rb";
+      b.innerHTML = '<span class="dot">RB</span>' +
+        '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
+        '<span class="nt">' + esc(c.note) + '</span></span>';
+      b.addEventListener("click", function(){ playChannel(c); });
+      grid.appendChild(b);
+    });
+    block.appendChild(grid);
+    var more = document.createElement("div"); more.className = "morerow";
+    var mb = document.createElement("button"); mb.className = "morebtn";
+    mb.textContent = rbState.busy ? "Loading…" : "Show more stations";
+    mb.disabled = rbState.busy;
+    mb.addEventListener("click", function(){ rbLoad(rbState.label, false); });
+    more.appendChild(mb);
+    block.appendChild(more);
+    box.appendChild(block);
+  }
+
+  function rbLoad(tagLabel, reset){
+    var key = rbKey(tagLabel);
+    if (reset || rbState.key !== key){
+      rbState = { key: key, label: tagLabel, loaded: 0, list: [], busy: false };
     }
-    if (rbCache[key]){ render(rbCache[key]); return; }
-    var q = "?countrycode=US&hidebroken=true&order=clickcount&reverse=true&limit=40" +
-      (tag ? "&tag=" + encodeURIComponent(tag) : "");
+    if (rbState.busy) return;
+    rbState.busy = true;
+    if ($("rb-block")) rbRender();
+
+    var tag = RB_TAG[tagLabel] || "";
+    var q = "?countrycode=US&hidebroken=true&order=clickcount&reverse=true&limit=" + RB_PAGE +
+      "&offset=" + rbState.loaded + (tag ? "&tag=" + encodeURIComponent(tag) : "");
     rbFetch("/json/stations/search" + q).then(function(d){
-      var list = (d || []).filter(function(s){
+      var page = (d || []).filter(function(s){
         return s.url_resolved && /^https:/i.test(s.url_resolved);
       }).map(rbToChannel);
-      rbCache[key] = list;
-      render(list);
+      rbState.list = rbState.list.concat(page);
+      rbState.loaded += RB_PAGE;
+      rbState.busy = false;
+      if (!rbState.list.length){ rbState.list = page; }
+      rbRender();
     }).catch(function(){
-      if (btn){ btn.disabled = false; btn.textContent = "Stations unavailable"; }
+      rbState.busy = false;
+      var b = $("rb-more");
+      if (b){ b.disabled = false; b.textContent = "Stations unavailable"; }
     });
   }
 
@@ -1480,41 +1503,80 @@
       tag: "Pluto",
       accent: "#6f4cff",
       url: WORKER_BASE + "/pluto/proxy?id=" + encodeURIComponent(c.id),
-      note: c.category || "Pluto TV",
+      note: c.category || "Other",
       video: true, meta: null, pluto: true
     };
   }
 
-  function plutoLoad(){
+  var plutoCat = "All", plutoShown = 24;
+  var PLUTO_PAGE = 24;
+
+  function plutoFiltered(){
+    if (!plutoCache) return [];
+    return plutoCat === "All" ? plutoCache
+      : plutoCache.filter(function(c){ return c.note === plutoCat; });
+  }
+
+  function plutoRender(){
     var box = $("cards");
     var old = $("pluto-block"); if (old) old.remove();
-    var btn = $("pluto-more");
-    if (btn){ btn.disabled = true; btn.textContent = "Loading…"; }
-    function render(list){
-      var block = document.createElement("div"); block.id = "pluto-block";
-      block.style.gridColumn = "1/-1";
-      block.innerHTML = '<div class="morerow"><span class="morehint">Pluto TV · ' + list.length + ' live channels</span></div>';
-      var grid = document.createElement("div"); grid.className = "grid";
-      list.forEach(function(c){
-        var b = document.createElement("button");
-        b.className = "card";
-        b.innerHTML = '<span class="dot" style="background:' + (c.accent || "#6f4cff") + '">' + esc(c.short) + '</span>' +
-          '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
-          '<span class="nt">' + esc(c.note || "") + '</span></span>';
-        b.addEventListener("click", function(){ playChannel(c); });
-        grid.appendChild(b);
+    var block = document.createElement("div"); block.id = "pluto-block";
+    block.style.gridColumn = "1/-1";
+
+    // chip row: All + every category, by size
+    var cats = {};
+    plutoCache.forEach(function(c){ var k = c.note || "Other"; cats[k] = (cats[k]||0)+1; });
+    var names = Object.keys(cats).sort(function(a,b){ return cats[b]-cats[a]; });
+    var chips = document.createElement("div"); chips.className = "pchips";
+    ["All"].concat(names).forEach(function(t){
+      var b = document.createElement("button");
+      b.className = "chip" + (t === plutoCat ? " on" : "");
+      b.textContent = t === "All" ? "All (" + plutoCache.length + ")" : t;
+      b.addEventListener("click", function(){
+        plutoCat = t; plutoShown = PLUTO_PAGE; plutoRender();
       });
-      block.appendChild(grid);
-      box.appendChild(block);
-      if (btn){ btn.disabled = false; btn.textContent = "Pluto TV channels"; }
-    }
-    if (plutoCache){ render(plutoCache); return; }
-    workerCall("/pluto/channels").then(function(d){
-      plutoCache = (d.channels || []).map(plutoToChannel);
-      render(plutoCache);
-    }).catch(function(){
-      if (btn){ btn.disabled = false; btn.textContent = "Pluto unavailable"; }
+      chips.appendChild(b);
     });
+    var head = document.createElement("div"); head.className = "morerow";
+    head.appendChild(chips);
+    block.appendChild(head);
+
+    var list = plutoFiltered();
+    var grid = document.createElement("div"); grid.className = "grid";
+    list.slice(0, plutoShown).forEach(function(c){
+      var b = document.createElement("button");
+      b.className = "card";
+      b.innerHTML = '<span class="dot" style="background:' + (c.accent || "#6f4cff") + '">' + esc(c.short) + '</span>' +
+        '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
+        '<span class="nt">' + esc(c.note || "") + '</span></span>';
+      b.addEventListener("click", function(){ playChannel(c); });
+      grid.appendChild(b);
+    });
+    block.appendChild(grid);
+
+    if (list.length > plutoShown){
+      var more = document.createElement("div"); more.className = "morerow";
+      var mb = document.createElement("button"); mb.className = "morebtn";
+      mb.textContent = "Show more · " + (list.length - plutoShown) + " left";
+      mb.addEventListener("click", function(){ plutoShown += PLUTO_PAGE; plutoRender(); });
+      more.appendChild(mb);
+      block.appendChild(more);
+    }
+    box.appendChild(block);
+  }
+
+  function plutoLoad(){
+    if (plutoCache){ plutoRender(); return; }
+    // The US line-up is a static file (pluto.js) because the Worker's egress is
+    // UK-geolocated and its catalogue endpoint returns the 194-channel UK list.
+    // Streams still go through the Worker proxy by channel id.
+    plutoCache = (window.PLUTO_CHANNELS || []).map(plutoToChannel);
+    if (!plutoCache.length){
+      var b = $("pluto-more");
+      if (b){ b.textContent = "Pluto unavailable"; }
+      return;
+    }
+    plutoRender();
   }
 
   // ── Map: street map, live position, places along the way ─────────

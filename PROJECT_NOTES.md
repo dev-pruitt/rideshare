@@ -168,3 +168,22 @@ First request after a deploy/route change takes ~2 min while the custom domain c
   or it shrinks to ~300px in the flex column; the `display:block` in that rule made BOTH the
   `<video>` and `#ytwrap` visible at once (video bled under the rail) — JS now owns which one
   shows, and `#art-halo` is hidden in video-mode so the halo does not paint over the picture.
+
+## Bigger libraries: Pluto 477 + Radio Browser paging (2026-12-27)
+
+- **Pluto catalogue is now US-wide, 477 channels** (was 194). The Worker's egress
+  geolocates to the **UK** even though CF reports colo DEN: `boot.pluto.tv` returns
+  `deviceLat 51.29 / deviceLon -2.83 / marketingRegion GB`, and both
+  `api.pluto.tv/v2/channels` and the authenticated `service-channels…/v2/channels`
+  follow the *request's* geo (country/region params are ignored). The Worker's JWT
+  session still plays US channel ids (verified: CNN Headlines live), so the list is
+  in **`pluto.js`** (`window.PLUTO_CHANNELS = [{id,name,category}…]`, 477 rows, 40 KB)
+  and only the stream goes through `/pluto/proxy?id=<id>`. `/pluto/channels` is kept
+  but no longer called.
+- **Pluto block UI**: category chips (`.pchips`, built from the categories, biggest
+  first), 24 cards per page, "Show more · N left". `plutoCat` / `plutoShown` state.
+- **Radio Browser paging**: `RB_PAGE = 50`, `rbState {key,label,loaded,list,busy}`;
+  "Show more stations" appends the next page (was: one 40-row query that replaced the
+  grid). Duplicate check across pages was clean. Tag filter still from `RB_TAG`.
+- **If you ever move the Worker** to a different CF account/region, re-test whether the
+  catalogue comes back UK or US — the static file is the workaround, not the fix.
