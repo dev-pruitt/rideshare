@@ -202,13 +202,15 @@
 
   /* video layout: give the picture more room, keep the meta column compact */
   body.video-mode #player .art{flex:1 1 auto; display:flex; align-items:center; justify-content:center;
-    padding:clamp(10px,1.6vw,24px);}
+    padding:clamp(10px,1.6vw,24px); background:#000;}
+  body.video-mode #player #art-halo{display:none;}
   body.video-mode #player .meta{flex:0 0 clamp(250px,27vw,380px); padding:clamp(14px,2vw,36px);}
   body.video-mode #player .ch-name{font-size:clamp(22px,2.6vw,40px);}
   body.video-mode #player .video,
   body.video-mode #player .ytwrap{
-    position:relative; inset:auto; width:100%; max-height:100%; aspect-ratio:16/9;
-    display:block; background:#000; border-radius:14px; overflow:hidden;}
+    position:relative; inset:auto; flex:0 0 auto; width:100%; height:auto;
+    max-height:100%; aspect-ratio:16/9;
+    background:#000; border-radius:14px; overflow:hidden;}
   #player .meta{flex:1; display:flex; flex-direction:column; justify-content:center; padding:clamp(18px,3vw,54px); gap:14px; min-width:0;}
   #player .now-label{font-size:12px; letter-spacing:.28em; text-transform:uppercase; color:var(--ink-dim);}
   #player .ch-name{font-size:clamp(26px,3.6vw,52px); font-weight:750; letter-spacing:-.02em; line-height:1.05;}
@@ -1097,7 +1099,20 @@
     buildChips(currentList);
     renderCards(currentList);
     if (kind === "music") renderRbAffordance();
+    if (kind === "tv") renderPlutoAffordance();
     show("grid");
+  }
+
+  // A "Pluto TV channels" row under the curated watch list.
+  function renderPlutoAffordance(){
+    var box = $("cards");
+    var old = $("pluto-block"); if (old) old.remove();
+    var row = document.createElement("div");
+    row.id = "pluto-block"; row.style.gridColumn = "1/-1";
+    row.innerHTML = '<div class="morerow"><button class="morebtn" id="pluto-more">Pluto TV channels</button>' +
+      '<span class="morehint">Free live channels · via the Worker proxy</span></div>';
+    box.appendChild(row);
+    $("pluto-more").addEventListener("click", plutoLoad);
   }
 
   // A "load more stations" row under the curated music list.
@@ -1129,6 +1144,7 @@
         b.classList.add("on");
         renderCards(tag === "All" ? list : list.filter(function(c){ return c.tag === tag; }));
         if (state.kind === "music") renderRbAffordance();
+        if (state.kind === "tv") renderPlutoAffordance();
       });
       chipsEl.appendChild(b);
     });
@@ -1205,6 +1221,7 @@
 
     if (c.video){
       $("art-glyph").style.display = "none";
+      $("ytwrap").style.display = "none";
       video.style.display = "block";
       if (/\.m3u8(\?|$)/i.test(c.url) && window.Hls && window.Hls.isSupported()){
         hls = new window.Hls({lowLatencyMode:false});
@@ -1225,6 +1242,7 @@
       }
     } else {
       video.style.display = "none";
+      $("ytwrap").style.display = "none";
       $("art-glyph").style.display = "block";
       audio.src = c.url;
       audio.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
@@ -1445,6 +1463,57 @@
       render(list);
     }).catch(function(){
       if (btn){ btn.disabled = false; btn.textContent = "Stations unavailable"; }
+    });
+  }
+
+  // ── Pluto TV (catalogue + stream proxy via the Worker) ────────────
+  // The Worker fetches Pluto's catalogue and proxies/rewrites its HLS so
+  // the browser can play it (their CORS is pluto.tv-only).
+  var plutoCache = null;
+
+  function plutoToChannel(c){
+    return {
+      id: "pluto-" + c.id,
+      name: c.name,
+      short: (c.name || "PL").replace(/^Pluto\s*TV\s*/i, "").slice(0, 2).toUpperCase() || "PL",
+      category: "tv",
+      tag: "Pluto",
+      accent: "#6f4cff",
+      url: WORKER_BASE + "/pluto/proxy?id=" + encodeURIComponent(c.id),
+      note: c.category || "Pluto TV",
+      video: true, meta: null, pluto: true
+    };
+  }
+
+  function plutoLoad(){
+    var box = $("cards");
+    var old = $("pluto-block"); if (old) old.remove();
+    var btn = $("pluto-more");
+    if (btn){ btn.disabled = true; btn.textContent = "Loading…"; }
+    function render(list){
+      var block = document.createElement("div"); block.id = "pluto-block";
+      block.style.gridColumn = "1/-1";
+      block.innerHTML = '<div class="morerow"><span class="morehint">Pluto TV · ' + list.length + ' live channels</span></div>';
+      var grid = document.createElement("div"); grid.className = "grid";
+      list.forEach(function(c){
+        var b = document.createElement("button");
+        b.className = "card";
+        b.innerHTML = '<span class="dot" style="background:' + (c.accent || "#6f4cff") + '">' + esc(c.short) + '</span>' +
+          '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
+          '<span class="nt">' + esc(c.note || "") + '</span></span>';
+        b.addEventListener("click", function(){ playChannel(c); });
+        grid.appendChild(b);
+      });
+      block.appendChild(grid);
+      box.appendChild(block);
+      if (btn){ btn.disabled = false; btn.textContent = "Pluto TV channels"; }
+    }
+    if (plutoCache){ render(plutoCache); return; }
+    workerCall("/pluto/channels").then(function(d){
+      plutoCache = (d.channels || []).map(plutoToChannel);
+      render(plutoCache);
+    }).catch(function(){
+      if (btn){ btn.disabled = false; btn.textContent = "Pluto unavailable"; }
     });
   }
 

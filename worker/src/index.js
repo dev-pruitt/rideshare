@@ -1,12 +1,19 @@
 /**
- * rideshare-api — one Cloudflare Worker, three jobs.
+ * rideshare-api — one Cloudflare Worker, four jobs.
  *
  *   1. GET  /health?urls=...        Stream health: probe a list of channel URLs
  *   2. GET  /nowplaying?url=...     ICY "artist - title" from an audio stream
  *   3. GET  /pluto/channels         Pluto TV channel catalogue (CORS-blocked otherwise)
+ *   4. GET  /pluto/proxy?id=...     Signed JWT stitcher URL + HLS rewrite (CORS)
+ *
+ * Pluto auth: boot.pluto.tv/v4/start → sessionToken (JWT, ~8h) + stitcherParams.
+ * Streams live at /v2/stitch/hls/channel/<id>/master.m3u8?...&jwt=<token>.
+ * A bare /stitch/ URL (no jwt) returns a "no longer available" slate, and
+ * /v2/stitch without the jwt is a 401. The session is cached in the isolate
+ * and re-booted on a 401 or after 6h.
  *
  * Deployed on the t64.org zone as a route, alongside the GitHub Pages site.
- * The Pages site stays static; this only serves JSON.
+ * The Pages site stays static; this only serves JSON, playlists and segments.
  */
 
 const CORS = {
@@ -100,32 +107,140 @@ async function handleNowPlaying(url) {
   return json(r);
 }
 
-/* ── 3 · Pluto TV catalogue ─────────────────────────────────────────── */
-// api.pluto.tv answers only to pluto.tv (CORS), so the browser can't call it.
+/* ── 3 · Pluto TV (catalogue + auth) ───────────────────────────────── */
+// As of early 2026 Pluto's stitcher needs a JWT: boot.pluto.tv/v4/start
+// hands out a sessionToken (valid ~8h) + stitcherParams, and streams
+// live at /v2/stitch/hls/channel/<id>/master.m3u8?...&jwt=<token>.
+// Without it every channel is a "no longer available" slate (or 401).
+// Sessions are cached in a module global (per Worker isolate) and
+// re-booted when older than 6h.
+const PLUTO_STITCHER = "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv";
+let plutoSession = null;   // { token, params, deviceId, at }
+
+async function plutoBoot(force) {
+  const now = Date.now();
+  if (!force && plutoSession && now - plutoSession.at < 6 * 3600 * 1000) return plutoSession;
+  const deviceId = crypto.randomUUID();
+  const q = new URLSearchParams({
+    appName: "web", appVersion: "8.0.0-111b2b9dc00bd0bea9030b30662159ed9e7c8bc6",
+    deviceVersion: "122.0.0", deviceModel: "web", deviceMake: "chrome", deviceType: "web",
+    clientID: deviceId, clientModelNumber: "1.0.0", serverSideAds: "false",
+    drmCapabilities: "widevine:L3",
+  });
+  const r = await fetch("https://boot.pluto.tv/v4/start?" + q.toString(), {
+    headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15" },
+  });
+  if (!r.ok) throw new Error("boot " + r.status);
+  const d = await r.json();
+  if (!d.sessionToken) throw new Error("no sessionToken");
+  plutoSession = { token: d.sessionToken, params: d.stitcherParams || "", deviceId, at: now };
+  return plutoSession;
+}
+
+function plutoStitchUrl(sess, channelId) {
+  const p = new URLSearchParams(sess.params);
+  p.set("jwt", sess.token);
+  p.set("masterJWTPassthrough", "true");
+  p.set("includeExtendedEvents", "true");
+  return `${PLUTO_STITCHER}/v2/stitch/hls/channel/${channelId}/master.m3u8?${p.toString()}`;
+}
+
 async function handlePluto() {
   try {
-    const r = await fetch(
-      "https://api.pluto.tv/v2/channels?limit=200",
-      { headers: { "user-agent": "Mozilla/5.0", accept: "application/json" } }
-    );
+    const sess = await plutoBoot(false);
+    const r = await fetch("https://api.pluto.tv/v2/channels?limit=200", {
+      headers: { "user-agent": "Mozilla/5.0", accept: "application/json" },
+    });
     if (!r.ok) return json({ error: "pluto " + r.status }, 502);
     const d = await r.json();
     const list = (Array.isArray(d) ? d : (d.channels || [])).map((c) => {
       const urls = (c.stitched && c.stitched.urls) || [];
       const hls = urls.find((u) => u.type === "hls") || urls[0];
+      if (!hls || !hls.url) return null;
+      const id = c._id || c.id;
+      const stitched = hls.url;
       return {
-        id: c._id || c.id,
-        name: c.name,
-        category: c.category,
-        summary: c.summary,
+        id, name: c.name, category: c.category, summary: c.summary,
         logo: (c.logo && c.logo.path) || (c.colorLogoPNG && c.colorLogoPNG.path) || null,
-        stream: hls && hls.url ? hls.url : null,
+        // the browser gets a proxy URL; the upstream URL is built server-side
+        stream: stitched, channelId: id,
       };
-    }).filter((c) => c.stream);
+    }).filter(Boolean);
     return json({ count: list.length, channels: list.slice(0, 100) });
   } catch (e) {
     return json({ error: String(e && e.message || e) }, 502);
   }
+}
+
+/* ── 4 · Pluto stream proxy ─────────────────────────────────────────── */
+// The browser can't fetch pluto.tv (CORS is pluto.tv-only, and streams need
+// a JWT). The app asks for /pluto/proxy?id=<channelId>, this builds the
+// signed /v2/stitch URL and rewrites every playlist URI back through us.
+const PROXY_ORIGIN = "https://api.rideshare.t64.org";
+
+function proxyWrap(abs) {
+  return PROXY_ORIGIN + "/pluto/proxy?url=" + encodeURIComponent(abs);
+}
+
+// Rewrite every URI in an m3u8 (plain lines and URI="..." attributes)
+function rewritePlaylist(text, base) {
+  return text.split("\n").map((line) => {
+    const t = line.trim();
+    if (!t) return line;
+    if (t.startsWith("#")) {
+      return line.replace(/URI="([^"]+)"/g, (m, p1) => {
+        try { return 'URI="' + proxyWrap(new URL(p1, base).toString()) + '"'; }
+        catch (e) { return m; }
+      });
+    }
+    try { return proxyWrap(new URL(t, base).toString()); }
+    catch (e) { return line; }
+  }).join("\n");
+}
+
+async function handlePlutoProxy(url) {
+  const id = url.searchParams.get("id");
+  const target = url.searchParams.get("url");
+  let norm;
+  if (id) {
+    try {
+      const sess = await plutoBoot(false);
+      norm = plutoStitchUrl(sess, id);
+    } catch (e) { return json({ error: String(e && e.message || e) }, 502); }
+  } else if (target) {
+    norm = target;
+  } else {
+    return json({ error: "id or url required" }, 400);
+  }
+  let r;
+  try {
+    r = await fetch(norm, {
+      headers: { "user-agent": "Mozilla/5.0", origin: "http://pluto.tv", referer: "http://pluto.tv/" },
+      redirect: "follow",
+    });
+  } catch (e) {
+    return json({ error: String(e && e.message || e) }, 502);
+  }
+  const ct = (r.headers.get("content-type") || "").toLowerCase();
+  const isPlaylist = ct.includes("mpegurl") || /\.m3u8(\?|$)/i.test(norm.split("?")[0]);
+  if (r.status === 401 && id) {
+    // JWT aged out mid-stream: re-boot once and retry
+    try {
+      const sess = await plutoBoot(true);
+      norm = plutoStitchUrl(sess, id);
+      r = await fetch(norm, { headers: { "user-agent": "Mozilla/5.0", origin: "http://pluto.tv" } });
+    } catch (e) { /* fall through with the 401 */ }
+  }
+  if (!r.ok) return new Response("pluto " + r.status, { status: r.status, headers: CORS });
+  if (isPlaylist) {
+    const text = await r.text();
+    return new Response(rewritePlaylist(text, norm), {
+      status: 200,
+      headers: { "content-type": "application/vnd.apple.mpegurl; charset=utf-8", ...CORS },
+    });
+  }
+  const buf = await r.arrayBuffer();
+  return new Response(buf, { status: 200, headers: { "content-type": ct || "video/mp2t", ...CORS } });
 }
 
 /* ── Router ─────────────────────────────────────────────────────────── */
@@ -140,8 +255,9 @@ export default {
         case "/health":      return await handleHealth(url);
         case "/nowplaying":  return await handleNowPlaying(url);
         case "/pluto/channels": return await handlePluto();
+        case "/pluto/proxy":    return await handlePlutoProxy(url);
         case "/":
-          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels"] });
+          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy"] });
         default:
           return json({ error: "not found" }, 404);
       }

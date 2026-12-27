@@ -140,3 +140,31 @@ First request after a deploy/route change takes ~2 min while the custom domain c
 12. **YouTube iframe needs an explicit box.** `position:absolute; inset:0` inside a flex panel
     gave it a 452px column and it letterboxed. `aspect-ratio:16/9` with a centered flex parent
     is what actually renders full-bleed.
+
+## Pluto TV in the Watch tab (2026-12-27)
+
+- **Watch tab → "Pluto TV channels"** row under the curated list. Loads 100 channels from
+  `WORKER_BASE + "/pluto/channels"` (cached in `plutoCache` for the session), rendered as a
+  nested grid inside `#pluto-block`. Tapping a card calls `playChannel()` with `video:true`.
+- **Pluto auth (the big one).** As of early 2026 the old `/stitch/hls/...` URLs return a
+  "Pluto TV is no longer available on this device" takedown slate (AES-128 encrypted slate
+  segments — it still "plays", so it looks like a bug, not an error). The working path is:
+  1. `GET https://boot.pluto.tv/v4/start?appName=web&...&deviceId=<uuid>` → JSON with
+     `sessionToken` (HS256 JWT, ~8h via `refreshInSec: 28800`) and `stitcherParams`.
+  2. Stream: `https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/v2/stitch/hls/channel/<id>/master.m3u8?<stitcherParams>&jwt=<token>&masterJWTPassthrough=true&includeExtendedEvents=true`.
+  Without the `jwt` the `/v2/stitch/` path is a **401** `{"message":"JWT verification fails"}`.
+  Boot needs only `appName=web` — `appName=com.pluto.tv` is 403 ("does not match authorized
+  applications") and a missing `clientModelNumber` is 400.
+- **Worker `/pluto/proxy?id=<channelId>`** — boots/reuses the session (module global, refreshed
+  after 6h or on a 401), builds the signed stitch URL, fetches it, and rewrites every URI in a
+  playlist (plain lines and `URI="..."` in `#EXT-X-KEY` / `#EXT-X-MEDIA`) back through
+  `/pluto/proxy?url=<encoded>`. Segments are passed through as-is. The `?url=` mode still works
+  for any raw URL (used for segments/subtitles/keys).
+- **CORS**: stitcher answers `access-control-allow-origin: http://pluto.tv` only, so the browser
+  can never fetch it directly. Every request goes through the Worker.
+- **App**: `plutoToChannel()` builds the channel object (`id: "pluto-"+c.id`, `url:
+  WORKER_BASE + "/pluto/proxy?id=" + encodeURIComponent(c.id)`).
+- **Video layout fixes** (found while testing): `body.video-mode .video` needs `flex:0 0 auto`
+  or it shrinks to ~300px in the flex column; the `display:block` in that rule made BOTH the
+  `<video>` and `#ytwrap` visible at once (video bled under the rail) — JS now owns which one
+  shows, and `#art-halo` is hidden in video-mode so the halo does not paint over the picture.
