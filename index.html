@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-10">
+<meta name="build" content="rs-2026-12-27-11">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -33,6 +33,7 @@
     --ink-dim:#a0a0a0;
     --line:rgba(255,255,255,.14);
     --accent:#06c167;                 /* active platform accent; neutral default */
+    --ok:#7ee2a8;                     /* open / success: 13.3:1 on #000 */
     --accent-ink:#06c167;              /* same hue when used as TEXT (light needs darker) */
 
     /* surfaces — every hardcoded dark value now routes through one of these */
@@ -72,6 +73,7 @@
      light mode is the default source of truth; the driver can pin it. */
   body[data-theme="light"]{
     --bg:#f4f5f7;
+    --ok:#0a7d4b;               /* open / success: 4.8:1 on #f4f5f7 */
     --ink:#111214;
     --ink-dim:#5c626e;
     --line:rgba(17,18,20,.14);
@@ -422,10 +424,21 @@
   #placecard .pc-busy .bl{display:flex; justify-content:space-between; align-items:baseline;
     font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-dim); margin-bottom:8px;}
   #placecard .pc-busy .bl b{font-size:13px; letter-spacing:0; text-transform:none; color:var(--ink); font-weight:700;}
-  #placecard .bars{display:flex; align-items:flex-end; gap:5px; height:54px;}
-  #placecard .bars i{flex:1; display:block; border-radius:3px 3px 0 0; background:var(--surface-3);
-    min-height:6px; transition:height .4s ease;}
-  #placecard .bars i.now{background:var(--accent);}
+  #placecard .pc-busy .bl b.oh-open{color:var(--ok);}
+  #placecard .pc-busy .bl b.oh-closed{color:var(--ink-dim);}
+  /* an open/closed strip for today: solid where open, hollow where shut */
+  #placecard .bars.oh{display:flex; align-items:stretch; gap:3px; height:18px;}
+  #placecard .bars.oh i{flex:1; display:block; border-radius:3px; background:var(--surface-3);}
+  #placecard .bars.oh i.open{background:var(--ok);}
+  #placecard .bars.oh i.now{outline:2px solid var(--ink); outline-offset:1px;}
+  #placecard .oh-week{margin-top:12px; display:flex; flex-direction:column; gap:5px;}
+  #placecard .oh-day{display:flex; gap:10px; align-items:baseline; font-size:12px; color:var(--ink-dim);}
+  #placecard .oh-day span{flex:none; width:22px; font-weight:650; letter-spacing:.06em; color:var(--ink-dim);}
+  #placecard .oh-day b{font-weight:500; color:var(--ink);}
+  #placecard .oh-day.today span{color:var(--accent-ink); font-weight:750;}
+  #placecard .oh-day.today b{font-weight:650;}
+  #placecard .oh-note{margin-top:8px; font-size:10px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-dim);}
   #placecard .pc-info{margin-top:14px; display:flex; flex-direction:column; gap:8px;}
   #placecard .pci{display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--ink-dim);
     line-height:1.4;}
@@ -497,6 +510,14 @@
   .safety .sf-badge svg{width:24px; height:24px; display:block;}
   .safety .sf-k{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent-ink);}
   .safety .sf-t{font-size:clamp(15px,1.6vw,19px); font-weight:700; color:var(--ink);}
+  .safety .sf-figs{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px;}
+  .safety .sf-fig{padding:12px 14px; border-radius:14px; background:var(--surface);
+    border:1px solid var(--line); display:flex; flex-direction:column; gap:3px;}
+  .safety .sf-fig b{font-size:clamp(20px,2.2vw,28px); font-weight:750; letter-spacing:-.02em;
+    color:var(--ink); line-height:1;}
+  .safety .sf-fig span{font-size:11px; line-height:1.35; color:var(--ink-dim);}
+  .safety .sf-src{margin:0; font-size:11px; color:var(--ink-dim);}
+  .safety .sf-src a{color:var(--accent-ink); text-decoration:underline;}
   .safety .sf-qrs{display:flex; flex-wrap:wrap; gap:12px; margin-top:4px;}
   .safety .sf-chip{display:flex; align-items:center; gap:12px; padding:12px 18px 12px 14px;
     border-radius:16px; border:1px solid var(--line); background:var(--surface);
@@ -1006,7 +1027,7 @@
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
-<script src="channels.js?v=6"></script>
+<script src="channels.js?v=7"></script>
 <script src="pluto.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -2658,49 +2679,145 @@
     for (var r = 0; r < n; r++) for (var c = 0; c < n; c++)
       if (qr.isDark(r, c)) ctx.fillRect(Math.floor(c*cell), Math.floor(r*cell), Math.ceil(cell), Math.ceil(cell));
   }
-  // ── Typical busy pattern by kind ────────────────────────────────
-  // There is no free "popular times" feed, so this is a labelled ESTIMATE from
-  // the kind of place (a café peaks in the morning, a bar at night). The card
-  // says "typical" so nobody reads it as live data.
-  var BUSY_CURVE = {
-    "Café":       [4,3,2,2,3,6,9,10,8,6,5,5,6,7,7,6,4,3,2,2,2,2,2,3],
-    "Restaurant": [1,1,1,1,1,2,3,5,6,8,9,10,7,5,4,5,8,10,10,8,6,4,2,1],
-    "Fast food":  [2,2,2,2,2,2,3,5,6,7,8,10,9,7,5,5,6,8,9,8,5,3,2,2],
-    "Bar":        [2,1,1,1,1,1,1,1,1,2,3,4,5,5,5,6,7,8,10,10,9,8,6,4],
-    "Pub":        [2,1,1,1,1,1,1,1,2,3,4,5,6,6,6,7,8,9,10,10,9,7,5,3],
-    "Cinema":     [1,1,1,1,1,1,1,1,1,2,2,3,4,5,5,6,7,8,9,10,10,8,5,2],
-    "Museum":     [1,1,1,1,1,1,1,2,3,5,7,8,8,7,7,7,5,4,3,2,1,1,1,1],
-    "Attraction": [1,1,1,1,1,1,1,2,3,5,6,7,8,8,8,7,6,5,4,3,2,1,1,1],
-    "Ice cream":  [1,1,1,1,1,1,1,1,1,1,1,2,4,6,7,7,7,6,5,4,3,2,1,1],
-    "Nightclub":  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,3,5,7,9,10,8],
-    "Bowling":    [1,1,1,1,1,1,1,1,2,3,4,5,5,5,5,5,6,7,9,10,10,8,5,2],
-    "Pharmacy":   [1,1,1,1,1,1,1,2,3,5,6,7,6,5,5,5,6,7,6,4,3,2,1,1],
-    "Bank":       [1,1,1,1,1,1,1,2,4,6,7,7,5,4,4,4,4,3,2,1,1,1,1,1],
-    "Fuel":       [2,2,2,2,2,2,3,5,6,6,6,6,6,6,6,6,6,7,7,6,5,4,3,2],
-    "Hotel":      [2,2,2,2,2,2,2,3,3,3,3,4,4,4,4,4,5,5,5,4,4,3,3,2],
-    "Groceries":  [1,1,1,1,1,1,1,2,3,5,6,7,7,6,6,6,7,8,8,7,5,3,2,1],
-    "Park":       [1,1,1,1,1,1,1,2,3,4,5,5,5,5,5,5,6,7,8,7,5,3,2,1],
-    "Viewpoint":  [1,1,1,1,1,1,2,3,4,4,4,4,4,4,4,4,5,6,7,6,5,3,2,1],
-    "Place":      [2,2,2,2,2,2,2,3,4,5,6,7,7,7,7,7,7,7,6,5,4,3,2,2]
-  };
-  function busyNow(kind){
-    var curve = BUSY_CURVE[kind] || BUSY_CURVE["Place"];
-    var h = new Date().getHours();
-    return { curve: curve, now: curve[h], hour: h };
+  // ── Opening hours (real data, from OpenStreetMap's opening_hours tag) ──
+  // There is no free "popular times" feed, so this does not guess how busy a
+  // place is — it shows what OSM actually says about when it is open, parsed
+  // into a week grid. If the tag is missing or unusual we fall back to the
+  // raw string and say so, rather than inventing a pattern.
+  var OH_DAYS = ["Mo","Tu","We","Th","Fr","Sa","Su"];
+  function ohDayIndex(tok){
+    for (var i = 0; i < OH_DAYS.length; i++) if (OH_DAYS[i].toLowerCase() === tok.toLowerCase()) return i;
+    return -1;
+  }
+  // "Mo-Fr", "Fr,Sa", "Su-Th", "Mo" -> array of 7 booleans
+  function ohDays(spec){
+    var out = [false,false,false,false,false,false,false];
+    spec.split(",").forEach(function(part){
+      part = part.trim();
+      if (!part) return;
+      var m = part.match(/^([A-Za-z]{2})\s*-\s*([A-Za-z]{2})$/);
+      if (m){
+        var a = ohDayIndex(m[1]), b = ohDayIndex(m[2]);
+        if (a < 0 || b < 0) return;
+        var d = a;
+        for (var n = 0; n < 8; n++){ out[d] = true; if (d === b) break; d = (d + 1) % 7; }
+        return;
+      }
+      var one = ohDayIndex(part);
+      if (one >= 0) out[one] = true;
+    });
+    return out;
+  }
+  function ohTime(t){
+    var m = t.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  }
+  // returns { open: [[bool x24] x7] } or null when the string is not parseable
+  function parseOpeningHours(str){
+    if (!str) return null;
+    var src = String(str).trim();
+    if (!src) return null;
+    if (/^24\s*\/\s*7$/i.test(src)){
+      var all = []; for (var d = 0; d < 7; d++){ var row = []; for (var h = 0; h < 24; h++) row.push(true); all.push(row); }
+      return { open: all, raw: src, allDay: true };
+    }
+    var grid = []; for (var d2 = 0; d2 < 7; d2++){ var r2 = []; for (var h2 = 0; h2 < 24; h2++) r2.push(false); grid.push(r2); }
+    var any = false;
+    src.split(";").forEach(function(rule){
+      rule = rule.trim();
+      if (!rule) return;
+      // split off the day spec (everything before the first time range)
+      var tm = rule.match(/(\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2})/);
+      if (!tm) return;
+      var daySpec = rule.slice(0, tm.index).trim();
+      var timesPart = rule.slice(tm.index);
+      var days = daySpec ? ohDays(daySpec) : [true,true,true,true,true,true,true];
+      if (!days.some(function(x){ return x; })) return;
+      timesPart.split(",").forEach(function(range){
+        var m = range.trim().match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/);
+        if (!m) return;
+        var a = ohTime(m[1]), b = ohTime(m[2]);
+        if (a === null || b === null) return;
+        for (var d3 = 0; d3 < 7; d3++){
+          if (!days[d3]) continue;
+          if (b > a){
+            for (var t = a; t < b; t++){ var hh = Math.floor(t / 60); if (hh >= 0 && hh < 24) grid[d3][hh] = true; }
+          } else if (b === a){
+            // 00:00-00:00 means 24h
+            for (var t2 = 0; t2 < 24; t2++) grid[d3][t2] = true;
+          } else {
+            // wraps past midnight (e.g. 18:00-02:00)
+            for (var t3 = a; t3 < 1440; t3++){ var h3 = Math.floor(t3 / 60); if (h3 < 24) grid[d3][h3] = true; }
+            for (var t4 = 0; t4 < b; t4++){ var h4 = Math.floor(t4 / 60); if (h4 >= 0 && h4 < 24) grid[d3][h4] = true; }
+          }
+          any = true;
+        }
+      });
+    });
+    if (!any) return null;
+    return { open: grid, raw: src, allDay: false };
+  }
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function ohFmt(mins){
+    var h = Math.floor(mins / 60) % 24, m = mins % 60;
+    var ap = h >= 12 ? "PM" : "AM", hh = h % 12 || 12;
+    return hh + (m ? ":" + pad2(m) : "") + " " + ap;
+  }
+  // which day-index does a JS weekday map to? 0=Sun -> 6, 1=Mon -> 0 ...
+  function ohTodayIdx(){ var d = new Date().getDay(); return (d + 6) % 7; }
+  function ohRangesForRow(row){
+    var out = [], start = -1;
+    for (var h = 0; h < 24; h++){
+      if (row[h] && start < 0) start = h;
+      if (!row[h] && start >= 0){ out.push([start, h]); start = -1; }
+    }
+    if (start >= 0) out.push([start, 24]);
+    return out;
   }
   function paintBusy(p){
     var box = $("pc-busy");
     if (!box) return;
-    var b = busyNow(p.label);
-    var max = Math.max.apply(null, b.curve);
-    var label = b.now >= 8 ? "Busy right now" : b.now >= 5 ? "Fairly busy" : b.now >= 3 ? "A little busy" : "Quiet right now";
+    var raw = p.tags && p.tags.opening_hours;
+    if (!raw){ box.innerHTML = ""; return; }
+    var oh = parseOpeningHours(raw);
+    if (!oh){
+      box.innerHTML = '<div class="bl"><span>Hours</span><b>' + esc(raw) + '</b></div>';
+      return;
+    }
+    var today = ohTodayIdx();
+    var hh = new Date().getHours();
+    var isOpen = !!oh.open[today][hh];
+    var ranges = ohRangesForRow(oh.open[today]);
+    var nextChange = "";
+    if (isOpen){
+      // find the end of the current open block
+      var endH = hh;
+      while (endH < 24 && oh.open[today][endH]) endH++;
+      nextChange = endH >= 24 ? "open all day" : "closes " + ohFmt(endH * 60);
+    } else {
+      var startH = hh;
+      while (startH < 24 && !oh.open[today][startH]) startH++;
+      if (startH < 24) nextChange = "opens " + ohFmt(startH * 60);
+      else nextChange = "closed for today";
+    }
     var bars = "";
     for (var i = 0; i < 24; i++){
-      var pct = Math.round((b.curve[i] / max) * 100);
-      bars += '<i class="' + (i === b.hour ? "now" : "") + '" style="height:' + Math.max(8, pct) + '%"></i>';
+      bars += '<i class="' + (oh.open[today][i] ? "open" : "") + (i === hh ? " now" : "") + '"></i>';
     }
-    box.innerHTML = '<div class="bl"><span>Typical busy hours</span><b>' + label + '</b></div>' +
-      '<div class="bars">' + bars + '</div>';
+    var week = "";
+    for (var d = 0; d < 7; d++){
+      var rs = ohRangesForRow(oh.open[d]);
+      var txt = rs.length ? rs.map(function(r){ return ohFmt(r[0]*60) + "–" + ohFmt(r[1]*60); }).join(", ")
+                          : "closed";
+      week += '<div class="oh-day' + (d === today ? " today" : "") + '"><span>' + OH_DAYS[d] + '</span><b>' + txt + '</b></div>';
+    }
+    box.innerHTML =
+      '<div class="bl"><span>Hours</span><b class="' + (isOpen ? "oh-open" : "oh-closed") + '">' +
+        (isOpen ? "Open now" : "Closed") + ' · ' + nextChange + '</b></div>' +
+      '<div class="bars oh">' + bars + '</div>' +
+      '<div class="oh-week">' + week + '</div>' +
+      '<div class="oh-note">From OpenStreetMap' + (oh.allDay ? " · open 24 hours" : "") + '</div>';
   }
   function paintPlaceInfo(p){
     var box = $("pc-info");
@@ -2711,9 +2828,6 @@
       var d = haversineMiles(trip.last, {lat: p.lat, lon: p.lon});
       rows.push(["Distance", d < 0.1 ? "Right here" : d.toFixed(1) + " mi away"]);
     }
-    // opening hours straight from OpenStreetMap when the shop has them
-    var oh = p.tags && p.tags.opening_hours;
-    if (oh) rows.push(["Hours", esc(oh)]);
     // the airport gets the Sunport plus the FAA's live delay board
     if (/airport|sunport/i.test(p.name) || (p.tags && p.tags.aeroway)){
       rows.push(["Airport", "Albuquerque International Sunport (ABQ)"]);
@@ -2933,12 +3047,21 @@
         '<div class="sf-k">Albuquerque</div>' +
         '<div class="sf-t">' + (area ? 'APD ' + esc(area) + ' Area Command' : 'Stay aware, stay safe') + '</div>' +
       '</div></div>' +
-      '<p>Albuquerque is no different from any big city: most of it is quiet, and the risk is ' +
-      'concentrated in a few pockets — mainly after dark and around some transit stops. ' +
-      'Uber and Lyft rides are tracked and recorded, which is why they are one of the safer ' +
-      'ways to get across town.</p>' +
-      '<p>Ride with the doors locked, share your trip with someone you trust, and when you ' +
-      'get out at night check the address and the door number before you step away from the car.</p>' +
+      '<div class="sf-figs">' +
+        '<div class="sf-fig"><b>1,013</b><span>violent crimes per 100,000 residents (2025)</span></div>' +
+        '<div class="sf-fig"><b>3,956</b><span>property crimes per 100,000 (2025)</span></div>' +
+        '<div class="sf-fig"><b>72</b><span>murders in 2025, down about 30% on 2024</span></div>' +
+      '</div>' +
+      '<p>Those are the FBI figures for the city as a whole (Albuquerque Police Department, ' +
+      'population 559,192). They are well above the national averages — about 3.1&times; the US ' +
+      'violent rate — but violent crime has fallen three years running: 27% since 2022. Most ' +
+      'of the city is quiet; the risk concentrates in a few pockets, mainly after dark.</p>' +
+      '<p>Uber and Lyft rides are tracked and recorded, which is part of why they are among the ' +
+      'safer ways across town. Ride with the doors locked, share your trip with someone you ' +
+      'trust, and when you get out at night check the address and the door number before you ' +
+      'step away from the car.</p>' +
+      '<p class="sf-src">Source: <a href="https://www.usa.gov/crime" target="_blank" rel="noopener">' +
+        'FBI Crime Data Explorer</a> · APD figures reported for 2025</p>' +
       '<div class="sf-qrs" id="sf-qrs"></div>';
     // Tap one of these and the code opens in the same sheet the Discover spots
     // use — nothing navigates the car tablet away from the screen.

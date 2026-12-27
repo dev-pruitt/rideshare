@@ -273,3 +273,51 @@ drops blanks — CRLF is handled by the trim. Generic handler `pfCommitField(key
 Caution: a stray `</div>` after Awards closed `.sheet` early and pushed Network /
 What I changed / Maintenance outside the panel — always check
 `frag.count('<div') == frag.count('</div>')` after editing the settings markup.
+
+## Three loose ends closed (2026-12-27, build -11)
+
+**Music stations — every one now streams.** All 54 curated music entries were probed with
+curl (a range request; 200/206 with an audio content-type = alive). 13 were dead or HLS-only,
+and were replaced with verified-live URLs:
+
+| id | was | now |
+|---|---|---|
+| lazeta | us2.maindigitalstream KPZA (dead) | streamingcwsradio30:7027 — and it is the **Hermosillo** La Zeta, so the row is now name "La Zeta 93.9", tag "Latin", note "Regional Mexican · Hermosillo" |
+| mega971 | revma zc69/hls.m3u8 | revma zc69 (plain AAC — the audio path has no hls.js) |
+| elpatron | ample.revma playlist.m3u8 | revma zc6872 |
+| wnyc | stream.wnyc.org/wnyc-am | fm939.wnyc.org/wnycfm-tunein.aac |
+| kut | streams.kut.org/903 | streams.kut.org/4426_56 |
+| wpr | wpr-music-mp3-128 | wpr-music-mp3-96 |
+| kcrw | kcrw.streamguys1 192k mp3 | streams.kcrw.com/kcrw_mp3 |
+| wbgo | wbgo.streamguys.net/wbgo128 | ais-sa8.cdnstream1.com/3629_128.mp3 |
+| country2 | KTFW_FM_SC | lkcm-live-a.edge.audiocdn.com/10357.aac |
+| top40b | WHTZFM_SC | revma zc1469 |
+| oldies2 | WCBSFM_SC | amperwave audacy-wcbsfmaac-imc |
+| latin2 | WSKQFMAAC_SC | liveaudio.lamusica.com/NY_WSKQ_icy |
+| nm2 | KOBFM_SC | KOBQFMAAC.aac (the `_SC` redirect names were returning 404) |
+| nm3 | "101.7 The Edge" → KQTMAM_SC | 101.7 is KQTM = The Team (duplicate); the real Edge is **104.1** → revma zc1397, renamed + note corrected |
+
+`channels.js?v=7`. Note: **no audio station may stay on an `.m3u8`** — the audio element
+cannot play HLS without hls.js, which only the video path loads. Two video entries
+(`vevolatino` music and `vevolatino-tv`) share one m3u8 on purpose — Vevo Latino appears in
+both tabs.
+
+**Busy hours — the invented bar is gone.** There is no free popular-times feed (Google
+Places API does not expose it), so the `BUSY_CURVE` estimates were removed and the space now
+shows **real OpenStreetMap `opening_hours`**, parsed:
+`parseOpeningHours()` (handles `Mo-Fr`, `Fr,Sa`, `Su-Th`, `24/7`, multiple ranges per day,
+and ranges that wrap past midnight like `18:00-02:00`) → a 7×24 boolean grid → today's
+open/closed strip (`.bars.oh`, filled = open, outline = the current hour), an "Open now ·
+closes 8 PM" line, and a 7-day list. Unparseable strings fall back to the raw text. The
+plain "Hours" row in `paintPlaceInfo()` was removed because this now shows it.
+New tokens: `--ok` (dark `#7ee2a8`, light `#0a7d4b`) — **must exist in both theme blocks**;
+missing it silently makes the strip invisible.
+
+**Crime data — real FBI figures on the card.** Three `.sf-fig` blocks: **1,013** violent
+crimes per 100k (2025), **3,956** property per 100k, **72** murders in 2025 (down ~30% on
+2024). Body copy: FBI/APD figures for the city (pop 559,192), about 3.1× the US violent
+rate, violent crime down three years running (−27% since 2022), plus the source line
+(FBI Crime Data Explorer). The three tap-for-QR chips are unchanged. Sources used:
+citycrimerate.com/new-mexico/albuquerque, crimeratebycity.com/new-mexico/albuquerque,
+spotcrime.io/crime-grade/new-mexico/albuquerque. Note 2024 murders: FBI series has 103,
+APD's own count is 96 — the card says "about 30%" to stay clear of that.
