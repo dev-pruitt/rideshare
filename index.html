@@ -490,6 +490,12 @@
     background:var(--surface-2); font-size:14px; font-weight:600;}
   #settings .smallbtn.primary{background:var(--ink); color:var(--invert); border-color:transparent;}
   #settings .kv{font-size:13px; color:var(--ink-dim);}
+  #settings .notes{display:flex; flex-direction:column; gap:10px;}
+  #settings .note{border-left:2px solid var(--accent); padding:2px 0 2px 12px;}
+  #settings .note .nd{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-dim);}
+  #settings .note .nt{font-size:14px; font-weight:650; margin-top:2px;}
+  #settings .note .nb{font-size:13px; color:var(--ink-dim); margin-top:2px; line-height:1.4;}
+  #settings .notes .empty{font-size:13px; color:var(--ink-dim);}
   #settings .row.col{flex-direction:column; align-items:stretch; gap:8px;}
   #settings .row.col .lab{font-size:13px;}
   #settings .pfselect{background:var(--panel-2); color:var(--ink); border:1px solid var(--line);
@@ -817,6 +823,11 @@
     </div>
 
     <div class="sec">
+      <h3>What I changed</h3>
+      <div class="notes" id="set-notes">Loading…</div>
+    </div>
+
+    <div class="sec">
       <h3>Maintenance</h3>
       <div class="row">
         <div class="lab">Reset the session</div>
@@ -838,6 +849,7 @@
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
 <script src="channels.js?v=4"></script>
+<script src="notes.js?v=1"></script>
 <script src="pluto.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1288,6 +1300,7 @@
     $("idle-sel").value = String(settings.idleMs);
     $("still-sel").value = String(settings.stillResetMin || 0);
     paintThemeSeg();
+    paintNotes();
     // About me fields
     $("pf-name").value = PROFILE.name;
     $("pf-about").value = ABOUT_TEXT;
@@ -1342,6 +1355,23 @@
       paintThemeSeg();
     });
   });
+  // ── Build notes (what Lumo changed) ─────────────────────────────
+  function paintNotes(){
+    var el = $("set-notes");
+    if (!el) return;
+    var list = window.BUILD_NOTES || [];
+    if (!list.length){ el.innerHTML = '<div class="empty">No changes logged yet.</div>'; return; }
+    el.innerHTML = "";
+    list.forEach(function(n){
+      var d = document.createElement("div");
+      d.className = "note";
+      d.innerHTML = '<div class="nd">' + esc(n.date || "") + '</div>' +
+                    '<div class="nt">' + esc(n.title || "") + '</div>' +
+                    '<div class="nb">' + esc(n.body || "") + '</div>';
+      el.appendChild(d);
+    });
+  }
+
   function paintThemeSeg(){
     Array.prototype.forEach.call(document.querySelectorAll("#theme-seg button"), function(b){
       b.classList.toggle("on", (b.getAttribute("data-theme") || "auto") === settings.theme);

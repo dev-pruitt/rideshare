@@ -267,3 +267,12 @@ First request after a deploy/route change takes ~2 min while the custom domain c
   `#trip-note`, then calls `resetSession()`. Off by default because a tablet on a table is
   indistinguishable from a car at a curb. Settings → Screen → "Auto-reset when parked"
   (5/10/20 min).
+
+## Build log in Settings (2026-12-27)
+
+`notes.js` holds `window.BUILD_NOTES` — a newest-first list of `{date, title, body}` entries
+describing what Lumo changed while working on the app. Rendered in
+**Settings → "What I changed"** (`#set-notes`, painted by `paintNotes()` when Settings opens).
+To log a future change: prepend an entry to `BUILD_NOTES` and bump `notes.js?v=` in index.html.
+The section is deliberately before Maintenance so it's the first thing seen at the bottom of
+the sheet.

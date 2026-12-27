@@ -1,0 +1,34 @@
+// notes.js — what Lumo changed while working on this app.
+// Keep the newest entry first. Rendered in Settings -> "What I changed".
+window.BUILD_NOTES = [
+  {
+    date: "2026-12-27",
+    title: "Light + dark theme",
+    body: "The whole screen now follows the device's light or dark mode, with an Appearance toggle in Settings (Auto / Dark / Light). Every colour was moved to a token so both themes stay readable."
+  },
+  {
+    date: "2026-12-27",
+    title: "Map works again",
+    body: "The old map tiles stopped loading (the provider started requiring an API key). Switched to Esri's dark/light basemaps. 'Places nearby' was also empty because two of the lookup servers were dead; the working ones are in use now."
+  },
+  {
+    date: "2026-12-27",
+    title: "Uber logo corrected",
+    body: "The wordmark was an approximation. It is now the real Uber mark, drawn inline so it follows the theme colour."
+  },
+  {
+    date: "2026-12-27",
+    title: "3-tap reset → lofi",
+    body: "Tap the logo three times to reset the screen for the next rider: trip timer zeroed, map cleared, music back to lofi. Your About me profile is kept."
+  },
+  {
+    date: "2026-12-27",
+    title: "Auto-reset when parked",
+    body: "Optional (Settings → Screen). Clears the ride timer after 5, 10 or 20 minutes without movement. Off by default — a tablet sitting still looks the same as a parked car."
+  },
+  {
+    date: "2026-12-27",
+    title: "Pluto TV + bigger libraries",
+    body: "Watch now includes Pluto's US channels (477), Radio Browser pages past the first 50, and 38 YouTube picks with genre tags."
+  }
+];
