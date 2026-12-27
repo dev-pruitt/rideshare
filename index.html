@@ -976,6 +976,20 @@
   } catch(e){}
   function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
 
+  // Pick readable text on an arbitrary accent fill (white on dark accents,
+  // near-black on pale ones). Relative luminance, WCAG.
+  function inkOn(hex){
+    if (!hex || hex.charAt(0) !== "#") return "#ffffff";
+    var h = hex.length === 4
+      ? hex.charAt(1)+hex.charAt(1)+hex.charAt(2)+hex.charAt(2)+hex.charAt(3)+hex.charAt(3)
+      : hex.slice(1, 7);
+    if (h.length !== 6) return "#ffffff";
+    var r = parseInt(h.slice(0,2),16)/255, g = parseInt(h.slice(2,4),16)/255, b = parseInt(h.slice(4,6),16)/255;
+    function f(v){ return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }
+    var L = 0.2126*f(r) + 0.7152*f(g) + 0.0722*f(b);
+    return L > 0.45 ? "#111214" : "#ffffff";
+  }
+
   function shadeOr(hex, fallback){
     // theme-appropriate dark end for the accent gradients (canvas/paint reads CSS at call time)
     var b = getComputedStyle(document.body).getPropertyValue("--bg").trim();
@@ -1245,6 +1259,7 @@
     $("hero-go").textContent = ch ? "Open ›" : "Choose ›";
     el.textContent = ch ? (ch.short || "♪") : "♪";
     el.style.background = ch && ch.accent ? ch.accent : "var(--surface-2)";
+    el.style.color = ch && ch.accent ? inkOn(ch.accent) : "var(--ink-dim)";
     $("hero-glow").style.background = ch && ch.accent
       ? "linear-gradient(120deg," + ch.accent + "66, transparent 70%)"
       : "none";
@@ -1605,7 +1620,7 @@
                    (c.yt ? true : (c.video && !video.paused) || (!c.video && !audio.paused));
       b.className = "card" + (state.channel && state.channel.id === c.id ? " playing" : "");
       b.innerHTML =
-        '<span class="dot" style="background:' + (c.accent || "#06c167") + '">' + esc(c.short || "♪") + '</span>' +
+        '<span class="dot" style="background:' + (c.accent || "#06c167") + ';color:' + inkOn(c.accent || "#06c167") + '">' + esc(c.short || "♪") + '</span>' +
         '<span class="txt"><span class="nm">' + esc(c.name) + '</span><span class="nt">' +
         esc(isLive ? "● now playing" : (c.note || "")) + '</span></span>';
       b.addEventListener("click", function(){ playChannel(c); });
@@ -1889,7 +1904,7 @@
     rbState.list.forEach(function(c){
       var b = document.createElement("button");
       b.className = "card rb";
-      b.innerHTML = '<span class="dot">RB</span>' +
+      b.innerHTML = '<span class="dot" style="color:var(--ink-dim)">RB</span>' +
         '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
         '<span class="nt">' + esc(c.note) + '</span></span>';
       b.addEventListener("click", function(){ playChannel(c); });
@@ -1991,7 +2006,7 @@
     list.slice(0, plutoShown).forEach(function(c){
       var b = document.createElement("button");
       b.className = "card";
-      b.innerHTML = '<span class="dot" style="background:' + (c.accent || "#6f4cff") + '">' + esc(c.short) + '</span>' +
+      b.innerHTML = '<span class="dot" style="background:' + (c.accent || "#6f4cff") + ';color:' + inkOn(c.accent || "#6f4cff") + '">' + esc(c.short) + '</span>' +
         '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
         '<span class="nt">' + esc(c.note || "") + '</span></span>';
       b.addEventListener("click", function(){ playChannel(c); });
