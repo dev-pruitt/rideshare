@@ -189,6 +189,18 @@
   #player .art .halo{position:absolute; inset:0; opacity:.9;}
   #player .art .glyph{position:relative; z-index:2; font-size:clamp(56px,10vw,140px); font-weight:800; letter-spacing:-.03em; color:rgba(255,255,255,.92);}
   #player .video{width:100%; height:100%; background:#000; display:none; object-fit:contain;}
+  #player .ytwrap{position:absolute; inset:0; display:none; background:#000;}
+  #player .ytwrap iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
+
+  /* video layout: give the picture more room, keep the meta column compact */
+  body.video-mode #player .art{flex:1 1 auto; display:flex; align-items:center; justify-content:center;
+    padding:clamp(10px,1.6vw,24px);}
+  body.video-mode #player .meta{flex:0 0 clamp(250px,27vw,380px); padding:clamp(14px,2vw,36px);}
+  body.video-mode #player .ch-name{font-size:clamp(22px,2.6vw,40px);}
+  body.video-mode #player .video,
+  body.video-mode #player .ytwrap{
+    position:relative; inset:auto; width:100%; max-height:100%; aspect-ratio:16/9;
+    display:block; background:#000; border-radius:14px; overflow:hidden;}
   #player .meta{flex:1; display:flex; flex-direction:column; justify-content:center; padding:clamp(18px,3vw,54px); gap:14px; min-width:0;}
   #player .now-label{font-size:12px; letter-spacing:.28em; text-transform:uppercase; color:var(--ink-dim);}
   #player .ch-name{font-size:clamp(26px,3.6vw,52px); font-weight:750; letter-spacing:-.02em; line-height:1.05;}
@@ -447,6 +459,7 @@
       <div class="halo" id="art-halo"></div>
       <div class="glyph" id="art-glyph">♪</div>
       <video class="video" id="video" playsinline referrerpolicy="no-referrer"></video>
+      <div class="ytwrap" id="ytwrap"><div id="ytplayer"></div></div>
     </div>
     <div class="meta">
       <div class="now-label" id="pl-label">Now playing</div>
@@ -650,7 +663,7 @@
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
-<script src="channels.js"></script>
+<script src="channels.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -729,6 +742,7 @@
     state.screen = name;
     SCREENS.forEach(function(s){ $(s).classList.toggle("active", s === name); });
     document.body.classList.toggle("hasrail", name !== "saver");
+    document.body.classList.toggle("video-mode", name === "player" && !!(state.channel && (state.channel.video || state.channel.yt)));
     if (name === "home"){ tickClock(); renderHome(); if (!weatherData) fetchWeather(); }
     if (name === "map" || name === "home") startTrip(); else stopTrip();
     if (name === "weather") startWeather(); else stopWeather();
@@ -1098,7 +1112,7 @@
     list.forEach(function(c){
       var b = document.createElement("button");
       var isLive = state.channel && state.channel.id === c.id &&
-                   ((c.video && !video.paused) || (!c.video && !audio.paused));
+                   (c.yt ? true : (c.video && !video.paused) || (!c.video && !audio.paused));
       b.className = "card" + (state.channel && state.channel.id === c.id ? " playing" : "");
       b.innerHTML =
         '<span class="dot" style="background:' + (c.accent || "#06c167") + '">' + esc(c.short || "♪") + '</span>' +
@@ -1138,6 +1152,23 @@
     state.channel = c;
     audio.pause(); audio.removeAttribute("src"); audio.load();
     video.pause(); video.removeAttribute("src"); video.load();
+
+    // YouTube channels take over the art panel with their own iframe player.
+    if (c.yt){
+      ytStop();
+      $("art-glyph").style.display = "none";
+      video.style.display = "none";
+      $("ytwrap").style.display = "block";
+      $("pl-label").textContent = "Now watching";
+      $("pl-name").textContent = c.name;
+      $("pl-track").textContent = c.note || "";
+      $("pl-state").textContent = "Connecting…";
+      ytPlay(c.yt);
+      if (opts.silent) return;
+      show("player");
+      return;
+    }
+
     $("art-halo").style.background = "linear-gradient(135deg," + (c.accent||"#06c167") + ", #000000)";
     $("art-glyph").textContent = c.short || "♪";
     $("pl-name").textContent = c.name;
@@ -1182,6 +1213,14 @@
 
   function togglePause(){
     if (!state.channel) return;
+    if (state.channel.yt){
+      if (ytPlayer && ytPlayer.getPlayerState){
+        var st = ytPlayer.getPlayerState();
+        if (st === 1){ ytPlayer.pauseVideo(); $("pl-pause").textContent = "Play"; $("pl-state").textContent = "Paused"; }
+        else { ytPlayer.playVideo(); $("pl-pause").textContent = "Pause"; $("pl-state").textContent = "Playing"; }
+      }
+      return;
+    }
     var el = state.channel.video ? video : audio;
     if (el.paused){ el.play().catch(function(){}); $("pl-pause").textContent = "Pause"; }
     else { el.pause(); $("pl-pause").textContent = "Play"; $("pl-state").textContent = "Paused"; }
@@ -1189,12 +1228,68 @@
   audio.addEventListener("pause", function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Play"; });
   audio.addEventListener("play",  function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Pause"; });
 
+  function ytStop(){
+    try {
+      if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
+      if (ytPlayer && ytPlayer.destroy) ytPlayer.destroy();
+    } catch(e){}
+    ytPlayer = null; ytPlayerReady = false;
+    var w = $("ytwrap"); if (w) w.style.display = "none";
+    var h = $("ytplayer"); if (h) h.innerHTML = "";
+  }
+
   function stopAll(){
     clearInterval(metaTimer); metaTimer = null;
     killHls();
+    ytStop();
     try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch(e){}
     try { video.pause(); video.removeAttribute("src"); video.load(); } catch(e){}
     state.channel = null;
+  }
+
+  // ── YouTube (iframe player API, no key, no account) ──────────────
+  var ytPlayer = null, ytPlayerReady = false, ytWanted = null;
+
+  window.onYouTubeIframeAPIReady = function(){
+    ytPlayerReady = true;
+    if (ytWanted) ytPlay(ytWanted);
+  };
+
+  function ytEnsureApi(cb){
+    if (window.YT && window.YT.Player){ cb(); return; }
+    if (!document.getElementById("yt-api")){
+      var s = document.createElement("script");
+      s.id = "yt-api";
+      s.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(s);
+    }
+    var t = setInterval(function(){
+      if (window.YT && window.YT.Player){ clearInterval(t); cb(); }
+    }, 200);
+  }
+
+  function ytPlay(videoId){
+    ytWanted = videoId;
+    ytEnsureApi(function(){
+      if (ytPlayer && ytPlayer.loadVideoById){
+        ytPlayer.loadVideoById(videoId);
+        $("pl-state").textContent = "Playing";
+        return;
+      }
+      ytPlayer = new YT.Player("ytplayer", {
+        videoId: videoId,
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onReady: function(ev){ $("pl-state").textContent = "Playing"; ev.target.playVideo(); },
+          onStateChange: function(ev){
+            if (ev.data === 1) $("pl-state").textContent = "Playing";
+            if (ev.data === 2) $("pl-state").textContent = "Paused";
+            if (ev.data === 3) $("pl-state").textContent = "Buffering…";
+          },
+          onError: function(){ $("pl-state").textContent = "Video unavailable"; }
+        }
+      });
+    });
   }
 
   // ── Now-playing metadata ─────────────────────────────────────────

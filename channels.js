@@ -76,5 +76,17 @@ window.CHANNELS = [
   { id: "tearsofsteel", name: "Tears of Steel", short: "TS", category: "tv", tag: "Animation", accent: "#5e60ce", url: "https://test-streams.mux.dev/tos_ismc/main.m3u8", note: "Open sci-fi short film", video: true, meta: null },
   { id: "sintel",   name: "Sintel",          short: "SN",  category: "tv", tag: "Animation",accent: "#c77dff", url: "https://media.w3.org/2010/05/sintel/trailer.mp4", note: "Open animated short", video: true, meta: null },
   { id: "bunny",    name: "Big Buck Bunny",  short: "BB",  category: "tv", tag: "Animation",accent: "#ffbe0b", url: "https://media.w3.org/2010/05/bunny/trailer.mp4", note: "Open animated short", video: true, meta: null },
-  { id: "elephants",name: "Elephants Dream", short: "ED",  category: "tv", tag: "Animation",accent: "#06d6a0", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", note: "Open animated short", video: true, meta: null }
+  { id: "elephants",name: "Elephants Dream", short: "ED",  category: "tv", tag: "Animation",accent: "#06d6a0", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", note: "Open animated short", video: true, meta: null },
+
+  // ── WATCH · YOUTUBE (iframe player API — no key, no account; ads are theirs) ──
+  { id: "yt-bunny",   name: "Big Buck Bunny 4K",   short: "YT", category: "tv", tag: "YouTube", accent: "#ff0033", url: "", yt: "aqz-KE-bpKQ", note: "Blender open movie · 10 min", video: true, meta: null },
+  { id: "yt-sintel",  name: "Sintel",              short: "YT", category: "tv", tag: "YouTube", accent: "#c77dff", url: "", yt: "eRsGyueVLvQ", note: "Blender open movie · 15 min", video: true, meta: null },
+  { id: "yt-zoo",     name: "Me at the Zoo",       short: "YT", category: "tv", tag: "YouTube", accent: "#4cc9f0", url: "", yt: "jNQXAC9IVRw", note: "The first YouTube video · 19 sec", video: true, meta: null },
+  { id: "yt-costa",   name: "Costa Rica in 4K",    short: "YT", category: "tv", tag: "YouTube", accent: "#2a9d8f", url: "", yt: "LXb3EKWsInQ", note: "Scenery · 5 min", video: true, meta: null },
+  { id: "yt-numb",    name: "Linkin Park — Numb",  short: "YT", category: "tv", tag: "YouTube", accent: "#4361ee", url: "", yt: "kXYiU_JCYtU", note: "Official music video", video: true, meta: null },
+  { id: "yt-bohem",   name: "Queen — Bohemian Rhapsody", short: "YT", category: "tv", tag: "YouTube", accent: "#f4a261", url: "", yt: "fJ9rUzIMcZQ", note: "Official video remaster", video: true, meta: null },
+  { id: "yt-faded",   name: "Alan Walker — Faded", short: "YT", category: "tv", tag: "YouTube", accent: "#7209b7", url: "", yt: "60ItHLz5WEA", note: "Official music video", video: true, meta: null },
+  { id: "yt-count",   name: "OneRepublic — Counting Stars", short: "YT", category: "tv", tag: "YouTube", accent: "#ff9f1c", url: "", yt: "hT_nvWreIhg", note: "Official music video", video: true, meta: null },
+  { id: "yt-hello",   name: "Adele — Hello",       short: "YT", category: "tv", tag: "YouTube", accent: "#b5179e", url: "", yt: "YQHsXMglC9A", note: "Official music video", video: true, meta: null },
+  { id: "yt-shape",   name: "Ed Sheeran — Shape of You", short: "YT", category: "tv", tag: "YouTube", accent: "#2a9d8f", url: "", yt: "JGwWNGJdvx8", note: "Official music video", video: true, meta: null }
 ];
