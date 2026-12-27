@@ -3,6 +3,11 @@
 window.BUILD_NOTES = [
   {
     date: "2026-12-27",
+    title: "Screens sit below the iPad status bar",
+    body: "Every screen now starts a fixed 46px down instead of asking the browser for a safe-area inset (iPadOS reports that as zero in a Home Screen app, which is why the old attempts did nothing). The clock can no longer sit on top of the app."
+  },
+  {
+    date: "2026-12-27",
     title: "iPad Home Screen layout",
     body: "The app now keeps clear of the iPad status bar: on a Home Screen app the browser reports no safe-area inset, so the header was sitting behind the clock. The top of every screen is pushed down 44px. The idle screensaver also has a now-playing card (station tile, name, Change) in the old empty top-left corner."
   },
