@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-1">
+<meta name="build" content="rs-2026-12-27-2">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,9 +21,12 @@
     /* The status bar is opaque (apple-mobile-web-app-status-bar-style=black),
        so the web view starts below it and env() is all we need. The small
        floors keep the notch/rounded corners clear on iPhone. */
-    --safe-top: max(env(safe-area-inset-top, 0px), 8px);
-    --safe-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
-    --safe-right: env(safe-area-inset-right, 0px);
+    /* iPadOS reports 0 for env(safe-area-inset-top) in a Home Screen app, and
+       the status bar is ~33px, so everything is simply pushed down by a fixed
+       amount. No env() — it cannot report wrong if we never ask it. */
+    --safe-top: 46px;
+    --safe-bottom: 22px;
+    --safe-right: 0px;
     --bg:#000000;
     --bg-2:#0d0d0d;
     --ink:#ffffff;
@@ -118,14 +121,15 @@
   body{overflow:hidden;}
   button{font:inherit; color:inherit; background:none; border:0; cursor:pointer;}
 
-  .screen{position:fixed; inset:0; display:none; flex-direction:column;}
+  .screen{position:fixed; top:var(--safe-top); right:0; bottom:0; left:0;
+    display:none; flex-direction:column;}
   .screen.active{display:flex;}
   body.hasrail .screen{left:var(--rail-w);}
 
   /* ── Left rail (driver's edge) ─────────────────────────────── */
-  #rail{position:fixed; left:0; top:0; bottom:0; width:var(--rail-w); z-index:55;
+  #rail{position:fixed; left:0; top:var(--safe-top); bottom:0; width:var(--rail-w); z-index:55;
     display:none; flex-direction:column; align-items:center; gap:4px;
-    padding:max(14px, var(--safe-top)) 8px max(14px, var(--safe-bottom));
+    padding:14px 8px max(14px, var(--safe-bottom));
     background:var(--rail-bg);
     -webkit-backdrop-filter:blur(26px) saturate(1.6); backdrop-filter:blur(26px) saturate(1.6);
     border-right:1px solid var(--rail-line);
@@ -165,14 +169,14 @@
   .att-title{font-size:clamp(34px,5.6vw,78px); font-weight:750; letter-spacing:-.02em; line-height:1.03;
     margin:.18em 0 .16em;}
   .att-line{font-size:clamp(16px,1.9vw,26px); color:var(--ink); line-height:1.35; max-width:44ch;}
-  .att-top{position:absolute; z-index:3; top:max(18px, var(--safe-top)); left:clamp(28px,5vw,72px);
+  .att-top{position:absolute; z-index:3; top:18px; left:clamp(28px,5vw,72px);
     right:clamp(28px,5vw,72px); display:flex; align-items:center; justify-content:space-between;}
   .att-wm{font-weight:750; font-size:clamp(13px,1.2vw,16px); letter-spacing:-.01em; display:flex; align-items:center;}
   .att-wm img, .att-wm svg{height:clamp(16px,1.5vw,20px); display:block;}
   .att-clock{font-variant-numeric:tabular-nums; font-size:clamp(14px,1.4vw,20px); color:var(--ink);}
   /* Now-playing card on the idle screen: fills the top-left and gives a one-tap
      "change what's on" without leaving the screensaver. */
-  .att-np{position:absolute; z-index:5; top:calc(var(--safe-top) + 52px); left:clamp(28px,5vw,72px);
+  .att-np{position:absolute; z-index:5; top:52px; left:clamp(28px,5vw,72px);
     display:none; align-items:center; gap:14px; padding:12px 14px 12px 12px; border-radius:20px;
     background:var(--glass); border:1px solid var(--line); max-width:min(440px,60vw);
     -webkit-backdrop-filter:blur(20px) saturate(1.4); backdrop-filter:blur(20px) saturate(1.4);
@@ -209,7 +213,7 @@
     color:var(--ink-dim);}
 
   /* ── Home ────────────────────────────────────────────────────── */
-  #home{background:var(--bg); padding:max(18px, var(--safe-top)) clamp(22px,3vw,44px) clamp(18px,3vh,32px);
+  #home{background:var(--bg); padding:18px clamp(22px,3vw,44px) clamp(18px,3vh,32px);
     display:none; flex-direction:column;}
   #home.active{display:flex;}
   .home-head{display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex:none;}
@@ -265,7 +269,7 @@
   .hcard.hidden{display:none;}
 
   /* ── Channel grid ────────────────────────────────────────────── */
-  .headrow{display:flex; align-items:center; gap:16px; padding:max(16px, var(--safe-top)) 24px 10px;}
+  .headrow{display:flex; align-items:center; gap:16px; padding:16px 24px 10px;}
   .back{width:56px; height:56px; border-radius:18px; background:var(--surface-2);
     display:grid; place-items:center; font-size:26px; border:1px solid var(--line);}
   .headrow h2{margin:0; font-size:clamp(24px,3vw,40px); letter-spacing:-.02em;}
@@ -339,7 +343,7 @@
   #pl-theater{display:none;}
   body.video-mode #pl-theater{display:inline-flex; align-items:center; gap:8px;}
   body.theater #rail{display:none;}
-  body.theater .screen{left:0;}
+  body.theater .screen{left:0; top:0;}
   body.theater #player .stage{position:fixed; inset:0; background:#000;}
   body.theater #player .art{position:absolute; inset:0; padding:0; background:#000; display:block;}
   body.theater #player .video,
