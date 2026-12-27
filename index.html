@@ -5,10 +5,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-9">
+<meta name="build" content="rs-2026-12-27-10">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -27,9 +28,7 @@
     --top-space: 22px;
     --safe-top: var(--top-space);
     --safe-bottom: 18px;
-    --safe-right: 0px;
     --bg:#000000;
-    --bg-2:#0d0d0d;
     --ink:#ffffff;
     --ink-dim:#a0a0a0;
     --line:rgba(255,255,255,.14);
@@ -43,15 +42,10 @@
     --surface-3:rgba(255,255,255,.12); /* pressed */
     --panel:#111214;                   /* sheets, cards */
     --panel-2:#141518;                 /* inputs inside sheets */
-    --card-a:#17191f;                  /* gradient tops */
-    --card-b:#0a0a0b;
     --hero-a:#17191f;
     --hero-b:#0a0a0b;
     --hcard-a:#16181d;
     --hcard-b:#0a0a0b;
-    --att-a:#1a1d24;
-    --att-b:#000000;
-    --att-scrim:linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.05) 40%, rgba(0,0,0,.78) 100%);
     --map-bg:#e9ecef;
     --rail-bg:rgba(14,14,16,.78);
     --rail-line:rgba(255,255,255,.12);
@@ -64,10 +58,8 @@
     --invert:#000000;                  /* text on the ink chip/button */
     --live:#ff5a5a;
     --live-dim:#ff6b6b;
-    --ok:#7ee2a8;
 
     --rail-w:clamp(96px,8.4vw,118px);
-    --r:22px;
   }
   body[data-platform="uber"]{ --accent:#06c167; --accent-ink:#06c167; }
   body[data-platform="lyft"]{ --accent:#ff00bf; --accent-ink:#ff00bf; }
@@ -80,7 +72,6 @@
      light mode is the default source of truth; the driver can pin it. */
   body[data-theme="light"]{
     --bg:#f4f5f7;
-    --bg-2:#ffffff;
     --ink:#111214;
     --ink-dim:#5c626e;
     --line:rgba(17,18,20,.14);
@@ -90,15 +81,10 @@
     --surface-3:rgba(17,18,20,.12);
     --panel:#ffffff;
     --panel-2:#f2f3f6;
-    --card-a:#ffffff;
-    --card-b:#e9ecf1;
     --hero-a:#ffffff;
     --hero-b:#e9ecf1;
     --hcard-a:#ffffff;
     --hcard-b:#e9ecf1;
-    --att-a:#dfe3ea;
-    --att-b:#f4f5f7;
-    --att-scrim:linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.55) 40%, rgba(255,255,255,.92) 100%);
     --map-bg:#e9ecef;
     --rail-bg:rgba(255,255,255,.82);
     --rail-line:rgba(17,18,20,.12);
@@ -112,7 +98,6 @@
     --accent-ink:#046c3a;      /* 6.0:1 on #f4f5f7 */
     --live:#e02424;
     --live-dim:#e02424;
-    --ok:#0a7d4b;
   }
 
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
@@ -158,64 +143,6 @@
   .railbtn.on.playing .ni{ color:var(--ink-on-accent); }
   .railbtn.playing .lbl::after{content:" ●"; font-size:.55em; vertical-align:middle;}
   .railbtn.hidden{display:none;}
-
-  /* ── Attract loop (idle) ────────────────────────────────────── */
-  #saver{background:var(--bg);}
-  .attract{position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end;
-    overflow:hidden; cursor:pointer;}
-  .att-visual{position:absolute; inset:0; background:linear-gradient(135deg, var(--att-a), var(--att-b));}
-  .att-visual::after{content:""; position:absolute; inset:0;
-    background:var(--att-scrim);}
-  .att-icon{position:absolute; right:6%; top:14%; font-size:clamp(90px,15vw,210px); opacity:.20;
-    filter:grayscale(1); pointer-events:none;}
-  .att-inner{position:relative; z-index:2; padding:0 clamp(28px,5vw,72px) clamp(150px,22vh,220px); max-width:80%;}
-  .att-eyebrow{font-size:clamp(11px,1.1vw,14px); letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim);}
-  .att-title{font-size:clamp(34px,5.6vw,78px); font-weight:750; letter-spacing:-.02em; line-height:1.03;
-    margin:.18em 0 .16em;}
-  .att-line{font-size:clamp(16px,1.9vw,26px); color:var(--ink); line-height:1.35; max-width:44ch;}
-  .att-top{position:absolute; z-index:3; top:18px; left:clamp(28px,5vw,72px);
-    right:clamp(28px,5vw,72px); display:flex; align-items:center; justify-content:space-between;}
-  .att-wm{font-weight:750; font-size:clamp(13px,1.2vw,16px); letter-spacing:-.01em; display:flex; align-items:center;}
-  .att-wm img, .att-wm svg{height:clamp(16px,1.5vw,20px); display:block;}
-  .att-clock{font-variant-numeric:tabular-nums; font-size:clamp(24px,2.6vw,40px);
-    font-weight:650; letter-spacing:-.02em; color:var(--ink);}
-  /* Now-playing card on the idle screen: fills the top-left and gives a one-tap
-     "change what's on" without leaving the screensaver. */
-  .att-np{position:absolute; z-index:5; top:52px; left:clamp(28px,5vw,72px);
-    display:none; align-items:center; gap:14px; padding:12px 14px 12px 12px; border-radius:20px;
-    background:var(--glass); border:1px solid var(--line); max-width:min(440px,60vw);
-    -webkit-backdrop-filter:blur(20px) saturate(1.4); backdrop-filter:blur(20px) saturate(1.4);
-    box-shadow:0 14px 40px rgba(0,0,0,.35);}
-  .att-np.on{display:flex;}
-  .att-np-tile{width:52px; height:52px; border-radius:15px; flex:none; display:grid; place-items:center;
-    font-weight:800; font-size:19px; letter-spacing:.02em; color:#fff;}
-  .att-np-txt{min-width:0;}
-  .att-np-k{font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim);}
-  .att-np-n{font-size:clamp(15px,1.5vw,20px); font-weight:700; color:var(--ink); line-height:1.2;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:26vw;}
-  .att-np-change{flex:none; padding:11px 16px; border-radius:13px; background:var(--surface-2);
-    border:1px solid var(--line); font-size:14px; font-weight:650; color:var(--ink);}
-  .att-np-change:active{transform:scale(.97);}
-  .att-bottom{position:absolute; z-index:4; bottom:max(14px, var(--safe-bottom)); left:0; right:0;
-    display:flex; flex-direction:column; align-items:center; gap:9px; pointer-events:none;}
-  .att-dots{display:flex; gap:8px;}
-  .att-dots span{width:8px; height:8px; border-radius:50%; background:var(--surface-3); display:block;}
-  .att-dots span.on{background:var(--ink);}
-  .att-cta{pointer-events:auto; display:flex; align-items:center; gap:11px;
-    padding:14px 28px; border-radius:999px; border:1px solid var(--line);
-    background:var(--panel); color:var(--ink); font:inherit; font-weight:700;
-    font-size:clamp(14px,1.5vw,19px); letter-spacing:.01em; cursor:pointer;
-    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
-    box-shadow:0 10px 34px rgba(0,0,0,.5);}
-  .att-cta:active{transform:scale(.97);}
-  .att-cta-ring{width:11px; height:11px; border-radius:50%; background:var(--accent); flex:none;
-    box-shadow:0 0 0 0 var(--accent); animation:attPulse 2.1s ease-out infinite;}
-  @keyframes attPulse{
-    0%{box-shadow:0 0 0 0 var(--surface-3);}
-    70%{box-shadow:0 0 0 13px rgba(255,255,255,0);}
-    100%{box-shadow:0 0 0 0 rgba(255,255,255,0);}}
-  .att-swipe{font-size:clamp(10px,.95vw,12px); letter-spacing:.14em; text-transform:uppercase;
-    color:var(--ink-dim);}
 
   /* ── Home ────────────────────────────────────────────────────── */
   #home{background:var(--home-bg, var(--bg)); padding:18px clamp(22px,3vw,44px) clamp(18px,3vh,32px);
@@ -375,8 +302,6 @@
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .tv-tile .tvt-nt{font-size:clamp(11px,1.05vw,13px); color:var(--ink-dim);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .card .nh{position:absolute; top:12px; right:14px; font-size:10px; letter-spacing:.16em;
-    color:var(--ok); text-transform:uppercase; opacity:.85;}
   .card.playing::after{content:"● LIVE"; position:absolute; top:12px; right:14px;
     font-size:10px; letter-spacing:.2em; color:var(--live-dim);}
 
@@ -387,8 +312,8 @@
   #player .art .halo{position:absolute; inset:0; opacity:.9;}
   #player .art .glyph{position:relative; z-index:2; font-size:clamp(56px,10vw,140px); font-weight:800; letter-spacing:-.03em; color:var(--ink);}
   #player .video{width:100%; height:100%; background:#000; display:none; object-fit:contain;}
-  #player .ytwrap{position:absolute; inset:0; display:none; background:#000;}
-  #player .ytwrap iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
+  #player .embedwrap{position:absolute; inset:0; display:none; background:#000;}
+  #player .embedwrap iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
 
   /* video layout: give the picture more room, keep the meta column compact */
   body.video-mode #player .art{flex:1 1 auto; display:flex; align-items:center; justify-content:center;
@@ -397,7 +322,7 @@
   body.video-mode #player .meta{flex:0 0 clamp(250px,27vw,380px); padding:clamp(14px,2vw,36px);}
   body.video-mode #player .ch-name{font-size:clamp(22px,2.6vw,40px);}
   body.video-mode #player .video,
-  body.video-mode #player .ytwrap{
+  body.video-mode #player .embedwrap{
     position:relative; inset:auto; flex:0 0 auto; width:100%; height:auto;
     max-height:100%; aspect-ratio:16/9;
     background:#000; border-radius:14px; overflow:hidden;}
@@ -421,7 +346,7 @@
   body.theater #player .stage{position:fixed; inset:0; background:#000;}
   body.theater #player .art{position:absolute; inset:0; padding:0; background:#000; display:block;}
   body.theater #player .video,
-  body.theater #player .ytwrap{position:absolute; inset:0; width:100%; height:100%; max-height:none;
+  body.theater #player .embedwrap{position:absolute; inset:0; width:100%; height:100%; max-height:none;
     aspect-ratio:auto; border-radius:0;}
   body.theater #player .video{object-fit:contain;}
   body.theater #player .meta{position:absolute; left:0; right:0; bottom:0; flex:none;
@@ -700,7 +625,6 @@
     background:radial-gradient(circle at 30% 25%, var(--avatar-a), var(--avatar-b) 70%);
     box-shadow:0 0 0 2px var(--accent);}
   #settings .pfav-img img{width:100%; height:100%; object-fit:cover; display:block;}
-  #settings .dotok{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:8px;}
 
   @media (max-width:700px){
     #player .stage{flex-direction:column;}
@@ -710,39 +634,6 @@
 </style>
 </head>
 <body>
-
-<!-- 1 · IDLE — attract loop -->
-<section id="saver" class="screen active" aria-label="Idle">
-  <div class="attract" id="attract">
-    <div class="att-visual" id="att-visual"></div>
-    <div class="att-icon" id="att-icon"></div>
-    <div class="att-top">
-      <span class="att-wm" id="att-wm"></span>
-      <span class="att-clock" id="att-clock">—</span>
-    </div>
-    <div class="att-inner">
-      <div class="att-eyebrow" id="att-eyebrow"></div>
-      <div class="att-title" id="att-title"></div>
-      <div class="att-line" id="att-line"></div>
-    </div>
-    <div class="att-bottom">
-      <div class="att-dots" id="att-dots"></div>
-      <button class="att-cta" id="att-cta">
-        <span class="att-cta-ring"></span>
-        <span class="att-cta-txt">Tap anywhere to start</span>
-      </button>
-      <div class="att-swipe" id="att-swipe">Swipe for what's on</div>
-    </div>
-    <div class="att-np" id="att-np">
-      <div class="att-np-tile" id="att-np-tile">♪</div>
-      <div class="att-np-txt">
-        <div class="att-np-k" id="att-np-k">Now playing</div>
-        <div class="att-np-n" id="att-np-n">—</div>
-      </div>
-      <button class="att-np-change" id="att-np-change">Change</button>
-    </div>
-  </div>
-</section>
 
 <!-- 2 · HOME -->
 <section id="home" class="screen" aria-label="Home">
@@ -789,7 +680,7 @@
       <div class="halo" id="art-halo"></div>
       <div class="glyph" id="art-glyph">♪</div>
       <video class="video" id="video" playsinline referrerpolicy="no-referrer"></video>
-      <div class="ytwrap" id="ytwrap"><div id="ytplayer"></div></div>
+      <div class="embedwrap" id="embedwrap"><div id="embedhost"></div></div>
     </div>
     <div class="meta">
       <div class="now-label" id="pl-label">Now playing</div>
@@ -1130,8 +1021,6 @@
     tagline: "Gold award driver · Uber Pro",
     rating: "4.96★",
     satisfaction: "96%",
-    rides: "525",
-    deliveries: "431",
     totalTrips: "956",
     tenure: "1 yr 7 mo",
     badges: ["300 5-Star Trips", "1 Year with Uber"]
@@ -1408,7 +1297,6 @@
   // Anything drawn with a hardcoded dark colour in JS.
   function repaintDynamic(){
     if (typeof paintHalo === "function") paintHalo();
-    if (typeof paintSlide === "function" && state.screen === "saver") paintSlide();
     if (typeof renderHome === "function" && state.screen === "home") renderHome();
   }
   if (themeMQ){
@@ -1417,7 +1305,7 @@
   }
 
   var $ = function(id){ return document.getElementById(id); };
-  var SCREENS = ["saver","home","grid","player","map","weather","about","discover"];
+  var SCREENS = ["home","grid","player","map","weather","about","discover"];
   var state = { screen: "home", kind: "music", channel: null, idleTimer: 0 };
 
   function navTarget(dest){
@@ -1434,12 +1322,11 @@
     state.screen = name;
     SCREENS.forEach(function(s){ $(s).classList.toggle("active", s === name); });
     document.body.classList.toggle("hasrail", true);
-    document.body.classList.toggle("video-mode", name === "player" && !!(state.channel && (state.channel.video || state.channel.yt || state.channel.twitch)));
+    document.body.classList.toggle("video-mode", name === "player" && !!(state.channel && (state.channel.video || state.channel.twitch)));
     if (name === "player" && state.channel) state.kind = state.channel.category === "tv" ? "tv" : "music";
     if (name === "home"){ tickClock(); renderHome(); if (!weatherData) fetchWeather(); }
     if (name === "map" || name === "home") startTrip(); else stopTrip();
     if (name === "weather") startWeather(); else stopWeather();
-    if (name === "saver") startAttract(); else stopAttract();
     renderNav();
     armIdle();
   }
@@ -1464,7 +1351,7 @@
     '<path fill="currentColor" d="M0 7.97v4.958c0 1.867 1.302 3.101 3 3.101.826 0 1.562-.316 2.094-.87v.736H6.27V7.97H5.082v4.888c0 1.257-.85 2.106-1.947 2.106-1.11 0-1.946-.827-1.946-2.106V7.971H0zm7.44 0v7.925h1.13v-.725c.521.532 1.257.86 2.06.86a3.006 3.006 0 0 0 3.034-3.01 3.01 3.01 0 0 0-3.033-3.024 2.86 2.86 0 0 0-2.049.861V7.971H7.439zm9.869 2.038c-1.687 0-2.965 1.37-2.965 3 0 1.72 1.334 3.01 3.066 3.01 1.053 0 1.913-.463 2.49-1.233l-.826-.611c-.43.577-.996.847-1.664.847-.973 0-1.753-.7-1.912-1.64h4.697v-.373c0-1.72-1.222-3-2.886-3zm6.295.068c-.634 0-1.098.294-1.381.758v-.713h-1.131v5.774h1.142V12.61c0-.894.544-1.47 1.291-1.47H24v-1.065h-.396zm-6.319.928c.85 0 1.564.588 1.756 1.47H15.52c.203-.882.916-1.47 1.765-1.47zm-6.732.012c1.086 0 1.98.883 1.98 2.004a1.993 1.993 0 0 1-1.98 2.001A1.989 1.989 0 0 1 8.56 13.02a1.99 1.99 0 0 1 1.992-2.004z"/></svg>';
 
   function renderWordmark(){
-    var wm = $("wordmark"), aw = $("att-wm");
+    var wm = $("wordmark");
     var mode = settings.platform;
     function fill(el, tall){
       el.innerHTML = "";
@@ -1479,7 +1366,7 @@
         el.appendChild(t);
       }
     }
-    fill(wm, false); if (aw) fill(aw, true);
+    fill(wm, false);
   }
 
   function applyPlatform(){
@@ -1493,157 +1380,6 @@
     });
     renderWordmark();
   }
-
-  // ── Attract loop (idle) ────────────────────────────────────────────
-  var attract = { slides: [], i: 0, timer: 0, resume: 0, running: false };
-
-  function buildSlides(){
-    var out = [];
-    if (state.channel){
-      out.push({
-        eyebrow: state.channel.video ? "Now watching" : "Now playing",
-        title: state.channel.name,
-        line: state.channel.note || "",
-        icon: "♪",
-        accent: state.channel.accent,
-        go: "player"
-      });
-    }
-    spotCity.spots.forEach(function(sp){
-      out.push({ eyebrow: sp.kind, title: sp.name, line: sp.blurb, icon: sp.icon,
-                 go: "spot", spot: sp });
-    });
-    if (weatherData && weatherData.data && weatherData.data.current){
-      var c = weatherData.data.current, ic = wxIcon(c.weather_code);
-      out.push({ eyebrow: "Weather", title: Math.round(c.temperature_2m) + "° " + ic[1],
-                 line: "Right now in " + spotCity.city, icon: "☀️", go: "weather" });
-    }
-    if (lastEvents && lastEvents.length){
-      lastEvents.slice(0, 5).forEach(function(ev){
-        out.push({ eyebrow: ev.when, title: ev.title, line: "Tap to read on your phone",
-                   icon: "📅", go: "event", event: ev });
-      });
-    }
-    return out;
-  }
-
-  function paintSlide(){
-    var s = attract.slides[attract.i];
-    if (!s) return;
-    $("att-eyebrow").textContent = s.eyebrow || "";
-    $("att-title").textContent = s.title || "";
-    $("att-line").textContent = s.line || "";
-    $("att-icon").textContent = s.icon || "";
-    $("att-visual").style.background = s.accent
-      ? "linear-gradient(135deg," + s.accent + "," + shadeOr() + ")"
-      : "linear-gradient(135deg, var(--att-a), var(--att-b))";
-    var dots = $("att-dots"); dots.innerHTML = "";
-    attract.slides.forEach(function(_, n){
-      var d = document.createElement("span"); if (n === attract.i) d.className = "on"; dots.appendChild(d);
-    });
-    dots.style.display = attract.slides.length > 1 ? "flex" : "none";
-    var sw = $("att-swipe"); if (sw) sw.style.display = attract.slides.length > 1 ? "block" : "none";
-    // the button says what a tap will do on this slide
-    var cta = $("att-cta");
-    if (cta){
-      var t = "Tap anywhere to start";
-      if (s.go === "player") t = "Tap to open the player";
-      else if (s.go === "weather") t = "Tap for the forecast";
-      else if (s.go === "spot") t = "Tap to see this place";
-      else if (s.go === "event") t = "Tap to see this event";
-      cta.querySelector(".att-cta-txt").textContent = t;
-    }
-    paintNowCard();
-    tickClock(true);
-  }
-
-  // Idle now-playing card: always shows when there's a channel — a rider should
-  // be able to see what's on (and change it) without leaving the screensaver.
-  function paintNowCard(){
-    var card = $("att-np"); if (!card) return;
-    var c = state.channel;
-    if (!c){ card.classList.remove("on"); return; }
-    card.classList.add("on");
-    $("att-np-k").textContent = c.video || c.yt ? "Now watching" : "Now playing";
-    $("att-np-n").textContent = c.name || "";
-    var tile = $("att-np-tile");
-    tile.textContent = c.short || "♪";
-    tile.style.background = c.accent || "var(--surface-2)";
-    tile.style.color = c.accent ? inkOn(c.accent) : "var(--ink-dim)";
-    var btn = $("att-np-change");
-    btn.textContent = (c.video || c.yt) ? "Change" : "Change";
-    // playing state: dim the tile when audio is paused
-    var playing = c.video ? !video.paused : (c.yt ? true : !audio.paused);
-    card.style.opacity = playing ? "1" : ".72";
-  }
-
-  function startAttract(){
-    attract.slides = buildSlides();
-    if (!attract.slides.length){ attract.slides = [{ eyebrow: "", title: "Tap to start", line: "", icon: "" }]; }
-    attract.i = Math.min(attract.i, attract.slides.length - 1);
-    attract.running = true;
-    paintSlide();
-    clearTimeout(attract.timer);
-    attract.timer = setTimeout(nextSlide, 8000);
-  }
-  function stopAttract(){ attract.running = false; clearTimeout(attract.timer); }
-
-  function nextSlide(){
-    if (!attract.running) return;
-    attract.i = (attract.i + 1) % attract.slides.length;
-    paintSlide();
-    clearTimeout(attract.timer);
-    attract.timer = setTimeout(nextSlide, 8000);
-  }
-  function stepSlide(d){
-    attract.i = (attract.i + d + attract.slides.length) % attract.slides.length;
-    paintSlide();
-    clearTimeout(attract.timer);
-    clearTimeout(attract.resume);
-    attract.resume = setTimeout(function(){ if (attract.running) attract.timer = setTimeout(nextSlide, 8000); }, 15000);
-  }
-
-  // "Change" on the idle now-playing card → the matching picker, then player.
-  $("att-np-change").addEventListener("click", function(e){
-    e.stopPropagation();
-    var c = state.channel;
-    var kind = c ? (c.video || c.yt ? "tv" : "music") : "music";
-    openGrid(kind);
-  });
-
-  // the big "tap to start" button does whatever the current slide offers
-  $("att-cta").addEventListener("click", function(e){
-    e.stopPropagation();
-    var s = attract.slides[attract.i];
-    if (s && s.go === "spot") openSpot(s.spot);
-    else if (s && s.go === "event") openEventCard(s.event);
-    else if (s && s.go === "weather") show("weather");
-    else if (s && s.go === "player" && state.channel) show("player");
-    else show("home");
-  });
-
-  // swipe / tap on the attract card
-  (function(){
-    var el = $("attract"), sx = 0, sy = 0, moved = false, down = false;
-    el.addEventListener("pointerdown", function(e){ down = true; moved = false; sx = e.clientX; sy = e.clientY; });
-    el.addEventListener("pointermove", function(e){
-      if (!down) return;
-      if (Math.abs(e.clientX - sx) > 40) moved = true;
-    });
-    el.addEventListener("pointerup", function(e){
-      if (!down) return; down = false;
-      if (moved){ stepSlide(e.clientX < sx ? 1 : -1); return; }
-      if (Date.now() < swallowUntil) return;
-      var s = attract.slides[attract.i];
-      var onText = !!(e.target && e.target.closest && e.target.closest(".att-inner"));
-      if (onText && s && s.go === "spot") openSpot(s.spot);
-      else if (onText && s && s.go === "event") openEventCard(s.event);
-      else if (onText && s && s.go === "weather") show("weather");
-      else if (onText && s && s.go === "player" && state.channel) show("player");
-      else show("home");
-    });
-    el.addEventListener("pointercancel", function(){ down = false; });
-  })();
 
   // ── Home cards ─────────────────────────────────────────────────────
   // ── Home background ──────────────────────────────────────────────
@@ -1837,12 +1573,8 @@
   }
 
   // ── Clock / greeting ─────────────────────────────────────────────
-  function tickClock(att){
+  function tickClock(){
     var d = new Date();
-    var h = d.getHours(), m = d.getMinutes();
-    var ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
-    var t = h + ":" + String(m).padStart(2, "0") + " " + ap;
-    if (att){ var ac = $("att-clock"); if (ac) ac.textContent = t; return; }
     var g = $("greet");
     if (g){
       var hh = d.getHours();
@@ -2024,7 +1756,6 @@
       el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
     }
     attach($("wordmark"));
-    attach($("att-wm"));
   })();
 
   // wordmark: one tap → home, three quick taps → session reset.
@@ -2047,9 +1778,8 @@
     if (!document.body.classList.contains("settings-open")) show("home");
   }
   $("wordmark").addEventListener("click", function(e){ e.stopPropagation(); wmTap(); });
-  if ($("att-wm")) $("att-wm").addEventListener("click", function(e){ e.stopPropagation(); wmTap(); });
 
-  // ── Idle → attract loop ──────────────────────────────────────────
+  // ── Idle → back to Home ─────────────────────────────────────────
   function armIdle(){
     clearTimeout(state.idleTimer);
     if (state.screen === "home") return;      // home IS the rest screen now
@@ -2070,7 +1800,7 @@
   var swallowUntil = 0;
   document.addEventListener("pointerdown", function(e){
     // the wordmark has its own 3-tap gesture; don't race it with the 10-tap
-    if (e.target && e.target.closest && e.target.closest("#wordmark, #att-wm")) return;
+    if (e.target && e.target.closest && e.target.closest("#wordmark")) return;
     var now = Date.now();
     taps.push(now);
     taps = taps.filter(function(t){ return now - t <= RESET_WINDOW; });
@@ -2188,7 +1918,7 @@
     list.forEach(function(c){
       var b = document.createElement("button");
       var isLive = state.channel && state.channel.id === c.id &&
-                   (c.yt ? true : (c.video && !video.paused) || (!c.video && !audio.paused));
+                   (c.video && !video.paused) || (!c.video && !audio.paused);
       b.className = "card" + (state.channel && state.channel.id === c.id ? " playing" : "");
       b.innerHTML =
         '<span class="dot" style="background:' + (c.accent || "#06c167") + ';color:' + inkOn(c.accent || "#06c167") + '">' + esc(c.short || "♪") + '</span>' +
@@ -2217,10 +1947,10 @@
     if (i >= 0) playChannel(list[(i + 1) % list.length]);
   });
 
-  video.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; if (state.screen === "saver") paintSlide(); });
+  video.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
   video.addEventListener("waiting",  function(){ $("pl-state").textContent = "Buffering…"; });
   video.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
-  audio.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; if (state.screen === "saver") paintSlide(); });
+  audio.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
   audio.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
 
   function playChannel(c, opts){
@@ -2230,17 +1960,16 @@
     // it has to happen here, not only in stopAll().
     try { twitchStop(); } catch(e){}
     try { killHls(); } catch(e){}
-    try { ytStop(); } catch(e){}
     clearInterval(metaTimer); metaTimer = null;
     state.channel = c;
     audio.pause(); audio.removeAttribute("src"); audio.load();
     video.pause(); video.removeAttribute("src"); video.load();
 
-    // Twitch: an iframe player, same slot the YouTube embed used.
+    // Twitch: an iframe player in the embed slot.
     if (c.twitch){
       $("art-glyph").style.display = "none";
       video.style.display = "none";
-      $("ytwrap").style.display = "block";
+      $("embedwrap").style.display = "block";
       $("pl-label").textContent = "Now watching";
       $("pl-name").textContent = c.name;
       $("pl-track").textContent = c.note || "";
@@ -2250,22 +1979,6 @@
       show("player");
       return;
     }
-    // YouTube channels take over the art panel with their own iframe player.
-    if (c.yt){
-      ytStop();
-      $("art-glyph").style.display = "none";
-      video.style.display = "none";
-      $("ytwrap").style.display = "block";
-      $("pl-label").textContent = "Now watching";
-      $("pl-name").textContent = c.name;
-      $("pl-track").textContent = c.note || "";
-      $("pl-state").textContent = "Connecting…";
-      ytPlay(c.yt);
-      if (opts.silent) return;
-      show("player");
-      return;
-    }
-
     $("art-halo").style.background = "linear-gradient(135deg," + (c.accent||"#06c167") + "," + shadeOr() + ")";
     $("art-glyph").textContent = c.short || "♪";
     $("pl-name").textContent = c.name;
@@ -2276,7 +1989,7 @@
 
     if (c.video){
       $("art-glyph").style.display = "none";
-      $("ytwrap").style.display = "none";
+      $("embedwrap").style.display = "none";
       video.style.display = "block";
       if (/\.m3u8(\?|$)/i.test(c.url) && window.Hls && window.Hls.isSupported()){
         hls = new window.Hls({lowLatencyMode:false});
@@ -2297,7 +2010,7 @@
       }
     } else {
       video.style.display = "none";
-      $("ytwrap").style.display = "none";
+      $("embedwrap").style.display = "none";
       $("art-glyph").style.display = "block";
       audio.src = c.url;
       audio.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
@@ -2332,7 +2045,7 @@
     if (b) b.textContent = isTheater() ? "Exit theater" : "Theater";
   }
   function enterTheater(){
-    if (!state.channel || !(state.channel.video || state.channel.yt)) return;
+    if (!state.channel || !(state.channel.video || state.channel.twitch)) return;
     document.body.classList.add("theater");
     clearTimeout(state.idleTimer);
     theaterLabel();
@@ -2358,14 +2071,6 @@
 
   function togglePause(){
     if (!state.channel) return;
-    if (state.channel.yt){
-      if (ytPlayer && ytPlayer.getPlayerState){
-        var st = ytPlayer.getPlayerState();
-        if (st === 1){ ytPlayer.pauseVideo(); $("pl-pause").textContent = "Play"; $("pl-state").textContent = "Paused"; }
-        else { ytPlayer.playVideo(); $("pl-pause").textContent = "Pause"; $("pl-state").textContent = "Playing"; }
-      }
-      return;
-    }
     var el = state.channel.video ? video : audio;
     if (el.paused){ el.play().catch(function(){}); $("pl-pause").textContent = "Pause"; }
     else { el.pause(); $("pl-pause").textContent = "Play"; $("pl-state").textContent = "Paused"; }
@@ -2373,21 +2078,10 @@
   audio.addEventListener("pause", function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Play"; });
   audio.addEventListener("play",  function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Pause"; });
 
-  function ytStop(){
-    try {
-      if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
-      if (ytPlayer && ytPlayer.destroy) ytPlayer.destroy();
-    } catch(e){}
-    ytPlayer = null; ytPlayerReady = false;
-    var w = $("ytwrap"); if (w) w.style.display = "none";
-    var h = $("ytplayer"); if (h) h.innerHTML = "";
-  }
-
   function stopAll(){
     try { twitchStop(); } catch(e){}
     clearInterval(metaTimer); metaTimer = null;
     killHls();
-    ytStop();
     try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch(e){}
     try { video.pause(); video.removeAttribute("src"); video.load(); } catch(e){}
     state.channel = null;
@@ -2396,7 +2090,7 @@
   // ── Twitch: an iframe player (no key; parent domain must match) ──
   var twitchFrame = null;
   function twitchMount(login){
-    var host = $("ytplayer");
+    var host = $("embedhost");
     if (!host) return;
     host.innerHTML = "";
     var parent = location.hostname || "localhost";
@@ -2411,52 +2105,7 @@
   }
   function twitchStop(){
     if (twitchFrame){ try { twitchFrame.remove(); } catch(e){} twitchFrame = null; }
-    var h = $("ytplayer"); if (h) h.innerHTML = "";
-  }
-
-  // ── YouTube (iframe player API, no key, no account) ──────────────
-  var ytPlayer = null, ytPlayerReady = false, ytWanted = null;
-
-  window.onYouTubeIframeAPIReady = function(){
-    ytPlayerReady = true;
-    if (ytWanted) ytPlay(ytWanted);
-  };
-
-  function ytEnsureApi(cb){
-    if (window.YT && window.YT.Player){ cb(); return; }
-    if (!document.getElementById("yt-api")){
-      var s = document.createElement("script");
-      s.id = "yt-api";
-      s.src = "https://www.youtube.com/iframe_api";
-      document.head.appendChild(s);
-    }
-    var t = setInterval(function(){
-      if (window.YT && window.YT.Player){ clearInterval(t); cb(); }
-    }, 200);
-  }
-
-  function ytPlay(videoId){
-    ytWanted = videoId;
-    ytEnsureApi(function(){
-      if (ytPlayer && ytPlayer.loadVideoById){
-        ytPlayer.loadVideoById(videoId);
-        $("pl-state").textContent = "Playing";
-        return;
-      }
-      ytPlayer = new YT.Player("ytplayer", {
-        videoId: videoId,
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
-        events: {
-          onReady: function(ev){ $("pl-state").textContent = "Playing"; ev.target.playVideo(); },
-          onStateChange: function(ev){
-            if (ev.data === 1) $("pl-state").textContent = "Playing";
-            if (ev.data === 2) $("pl-state").textContent = "Paused";
-            if (ev.data === 3) $("pl-state").textContent = "Buffering…";
-          },
-          onError: function(){ $("pl-state").textContent = "Video unavailable"; }
-        }
-      });
-    });
+    var h = $("embedhost"); if (h) h.innerHTML = "";
   }
 
   // ── Worker (optional): stream health, ICY now-playing, Pluto ─────
@@ -3357,7 +3006,6 @@
           grid.appendChild(b);
         });
         $("discover-note").textContent = "Spots are hand-picked local favorites · events update hourly from local news.";
-        if (state.screen === "saver") attract.slides = buildSlides();
       })
       .catch(function(){
         grid.innerHTML = '<div class="spot glass-card"><div class="sp-blurb">Local events unavailable right now.</div></div>';
