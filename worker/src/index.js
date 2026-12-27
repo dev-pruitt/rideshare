@@ -258,6 +258,38 @@ async function handlePlutoProxy(url) {
   return new Response(buf, { status: 200, headers: { "content-type": ct || "video/mp2t", ...CORS } });
 }
 
+/* ── 5 · APD area command lookup ───────────────────────────────────── */
+// The city's ArcGIS service has no CORS headers, so the browser cannot ask it
+// directly. This returns the APD AreaCommand ("Valley", "Foothills", …) for a
+// point, plus the city's own violent-crime context page. Nothing is scored or
+// ranked here — just the boundary the point falls in.
+const APD_AREA = "https://abqgis01.cabq.gov/arcgis/rest/services/ABQData/APD/MapServer/1/query";
+
+async function handleApdArea(url) {
+  const lat = parseFloat(url.searchParams.get("lat"));
+  const lon = parseFloat(url.searchParams.get("lon"));
+  if (!isFinite(lat) || !isFinite(lon)) return json({ error: "lat and lon required" }, 400);
+  const q = new URLSearchParams({
+    geometry: lon + "," + lat, geometryType: "esriGeometryPoint", inSR: "4326",
+    spatialRel: "esriSpatialRelIntersects", outFields: "AreaCommand",
+    returnGeometry: "false", f: "json",
+  });
+  try {
+    const r = await fetch(APD_AREA + "?" + q.toString(), { headers: { "user-agent": "Mozilla/5.0" } });
+    const d = await r.json();
+    const f = (d.features || [])[0];
+    const area = f && f.attributes ? f.attributes.AreaCommand : null;
+    return json({
+      area: area,
+      // the city's own crime-data hub (authoritative, and always current)
+      source: "https://www.cabq.gov/police/",
+      data: "https://data.cabq.gov/publicsafety/policeincidents/",
+    });
+  } catch (e) {
+    return json({ error: String(e && e.message || e) }, 502);
+  }
+}
+
 /* ── Router ─────────────────────────────────────────────────────────── */
 export default {
   async fetch(request) {
@@ -271,8 +303,9 @@ export default {
         case "/nowplaying":  return await handleNowPlaying(url);
         case "/pluto/channels": return await handlePluto();
         case "/pluto/proxy":  return await handlePlutoProxy(url);
+        case "/apd/area":     return await handleApdArea(url);
         case "/":
-          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy"] });
+          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy", "apd/area"] });
         default:
           return json({ error: "not found" }, 404);
       }
