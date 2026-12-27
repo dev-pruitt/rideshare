@@ -99,8 +99,10 @@
   .att-dots span.on{background:#fff;}
 
   /* ── Home ────────────────────────────────────────────────────── */
-  #home{background:#000; padding:max(18px, env(safe-area-inset-top)) clamp(22px,3vw,44px) clamp(18px,3vh,32px);}
-  .home-head{display:flex; align-items:flex-start; justify-content:space-between; gap:24px;}
+  #home{background:#000; padding:max(18px, env(safe-area-inset-top)) clamp(22px,3vw,44px) clamp(18px,3vh,32px);
+    display:none; flex-direction:column;}
+  #home.active{display:flex;}
+  .home-head{display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex:none;}
   .greet h1{margin:0; font-size:clamp(30px,4.2vw,58px); font-weight:750; letter-spacing:-.025em; line-height:1.02;}
   .greet-sub{margin-top:.5em; font-size:clamp(13px,1.4vw,18px); color:var(--ink-dim);}
   .tripwidget{flex:none; padding:14px 22px; border-radius:20px; min-width:clamp(150px,15vw,200px);}
@@ -108,21 +110,46 @@
   .tw-l{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-dim); margin-top:2px;}
   .tw-m{margin-top:6px; font-size:clamp(13px,1.3vw,16px); color:var(--ink-dim); font-variant-numeric:tabular-nums;}
 
-  .home-cards{flex:1; display:flex; gap:clamp(12px,1.4vw,22px); align-items:stretch; min-height:0;
-    margin-top:clamp(18px,3.4vh,42px); overflow-x:auto; -webkit-overflow-scrolling:touch;
-    scrollbar-width:none;}
+  .home-body{flex:1; display:flex; flex-direction:column; gap:clamp(12px,1.6vh,20px);
+    margin-top:clamp(14px,2.6vh,30px); min-height:0;}
+
+  /* hero: now playing / start */
+  .hero{position:relative; flex:none; display:flex; align-items:center; gap:clamp(14px,2vw,28px);
+    padding:clamp(16px,2vw,26px) clamp(18px,2.2vw,30px); border-radius:26px; border:1px solid var(--line);
+    text-align:left; overflow:hidden; min-height:clamp(104px,15vh,150px);
+    background:linear-gradient(120deg, #17191f, #0a0a0b); transition:transform .12s ease;}
+  .hero:active{transform:scale(.992);}
+  .hero .hero-glow{position:absolute; inset:0; opacity:.5; pointer-events:none;}
+  .hero .hero-art{position:relative; z-index:2; width:clamp(60px,6.4vw,92px); height:clamp(60px,6.4vw,92px);
+    border-radius:20px; display:grid; place-items:center; flex:none; font-weight:800;
+    font-size:clamp(18px,2vw,28px); letter-spacing:.02em; color:#fff;
+    background:rgba(255,255,255,.09); box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);}
+  .hero .hero-txt{position:relative; z-index:2; min-width:0; display:flex; flex-direction:column; gap:4px;}
+  .hero .hero-k{font-size:clamp(10px,1vw,12px); letter-spacing:.22em; text-transform:uppercase; color:var(--ink-dim);}
+  .hero .hero-t{font-size:clamp(22px,2.6vw,38px); font-weight:750; letter-spacing:-.02em; line-height:1.08;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .hero .hero-s{font-size:clamp(12px,1.2vw,16px); color:var(--ink-dim); line-height:1.3;}
+  .hero .hero-go{margin-left:auto; position:relative; z-index:2; flex:none; align-self:center;
+    font-size:clamp(13px,1.3vw,17px); font-weight:650; color:var(--accent);
+    display:flex; align-items:center; gap:6px; white-space:nowrap;}
+
+  /* row of compact cards */
+  .home-cards{flex:none; display:flex; gap:clamp(12px,1.4vw,20px);
+    height:clamp(168px,30vh,250px); overflow-x:auto; -webkit-overflow-scrolling:touch;
+    scrollbar-width:none; padding:2px;}
   .home-cards::-webkit-scrollbar{display:none;}
-  .hcard{position:relative; flex:1 1 0; min-width:clamp(190px,17vw,260px); max-width:420px;
-    border-radius:26px; border:1px solid var(--line); text-align:left; overflow:hidden;
-    display:flex; flex-direction:column; justify-content:flex-end; padding:clamp(16px,1.8vw,26px);
-    background:linear-gradient(160deg, #16181d, #0a0a0b); transition:transform .12s ease;}
+  .hcard{position:relative; flex:1 1 0; min-width:clamp(170px,18vw,240px); max-width:none;
+    border-radius:24px; border:1px solid var(--line); text-align:left; overflow:hidden;
+    display:flex; flex-direction:column; justify-content:flex-end;
+    padding:clamp(14px,1.6vw,22px); background:linear-gradient(160deg, #16181d, #0a0a0b);
+    transition:transform .12s ease;}
   .hcard:active{transform:scale(.985);}
-  .hcard .hc-glow{position:absolute; inset:0; opacity:.55;}
+  .hcard .hc-glow{position:absolute; inset:0; opacity:.5; pointer-events:none;}
   .hcard .hc-k{position:relative; z-index:2; font-size:clamp(10px,1vw,12px); letter-spacing:.22em;
     text-transform:uppercase; color:var(--ink-dim);}
-  .hcard .hc-t{position:relative; z-index:2; font-size:clamp(20px,2.2vw,30px); font-weight:700;
+  .hcard .hc-t{position:relative; z-index:2; font-size:clamp(18px,1.9vw,26px); font-weight:700;
     letter-spacing:-.015em; margin-top:.22em; line-height:1.1;}
-  .hcard .hc-s{position:relative; z-index:2; font-size:clamp(12px,1.15vw,15px); color:var(--ink-dim);
+  .hcard .hc-s{position:relative; z-index:2; font-size:clamp(12px,1.1vw,14px); color:var(--ink-dim);
     margin-top:.35em; line-height:1.3;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
   .hcard.hidden{display:none;}
@@ -389,7 +416,19 @@
       <div class="tw-m" id="tw-miles">0.0 mi</div>
     </div>
   </div>
-  <div class="home-cards" id="home-cards"></div>
+  <div class="home-body">
+    <button class="hero" id="home-hero">
+      <span class="hero-glow" id="hero-glow"></span>
+      <span class="hero-art" id="hero-art">♪</span>
+      <span class="hero-txt">
+        <span class="hero-k" id="hero-k">Now playing</span>
+        <span class="hero-t" id="hero-t">Start something</span>
+        <span class="hero-s" id="hero-s">Music or a channel</span>
+      </span>
+      <span class="hero-go" id="hero-go">Choose ›</span>
+    </button>
+    <div class="home-cards" id="home-cards"></div>
+  </div>
 </section>
 
 <!-- 3 · CHANNEL GRID -->
@@ -855,13 +894,28 @@
     var m = Math.floor(s / 60), sec = Math.floor(s % 60);
     return m + ":" + String(sec).padStart(2, "0");
   }
+  function renderHero(){
+    var ch = state.channel;
+    var el = $("hero-art");
+    $("hero-k").textContent = ch ? (ch.video ? "Now watching" : "Now playing") : "";
+    $("hero-t").textContent = ch ? ch.name : "Start something";
+    $("hero-s").textContent = ch ? (ch.note || "") : "Music or a channel";
+    $("hero-go").textContent = ch ? "Open ›" : "Choose ›";
+    el.textContent = ch ? (ch.short || "♪") : "♪";
+    el.style.background = ch && ch.accent ? ch.accent : "rgba(255,255,255,.09)";
+    $("hero-glow").style.background = ch && ch.accent
+      ? "linear-gradient(120deg," + ch.accent + "66, transparent 70%)"
+      : "none";
+    $("home-hero").onclick = function(){
+      if (ch){ show("player"); return; }
+      state.kind = "music"; openGrid("music");
+    };
+  }
+
   function renderHome(){
+    renderHero();
     var box = $("home-cards"); box.innerHTML = "";
     var cards = [];
-    var ch = state.channel;
-    cards.push({ id: "np", k: "Now playing", t: ch ? ch.name : "Start something",
-      s: ch ? (ch.note || "") : "Music or a channel", accent: ch ? ch.accent : null,
-      go: ch ? "player" : "music" });
     cards.push({ id: "about", k: "About me", t: "Why I drive", s: PROFILE.name + " · " + PROFILE.rating + " · " + PROFILE.totalTrips + " trips", go: "about" });
     var sp = spotCity.spots[0];
     cards.push({ id: "discover", k: "Discover", t: sp.name, s: sp.blurb, go: "discover" });
@@ -871,19 +925,13 @@
       s: trip.miles.toFixed(1) + " mi" + (trip.speed ? " · " + Math.round(trip.speed) + " mph" : ""), go: "map" });
 
     cards.forEach(function(c){
-      if (c.id !== "np" && c.id !== "about" && settings.show[c.id] === false) return;
+      if (settings.show[c.id] === false) return;
       var b = document.createElement("button"); b.className = "hcard";
-      var html = '<span class="hc-glow"></span>' +
+      b.innerHTML = '<span class="hc-glow"></span>' +
         '<span class="hc-k">' + esc(c.k) + '</span>' +
         '<span class="hc-t">' + esc(c.t) + '</span>' +
         '<span class="hc-s">' + esc(c.s || "") + '</span>';
-      b.innerHTML = html;
-      if (c.accent) b.querySelector(".hc-glow").style.background =
-        "linear-gradient(160deg," + c.accent + "88, transparent 70%)";
-      b.addEventListener("click", function(){
-        if (c.go === "music"){ state.kind = "music"; openGrid("music"); return; }
-        show(c.go);
-      });
+      b.addEventListener("click", function(){ show(c.go); });
       box.appendChild(b);
     });
   }
