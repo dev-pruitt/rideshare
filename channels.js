@@ -82,8 +82,8 @@ window.CHANNELS = [
   // ── WATCH · TWITCH (embed player; no key) ────────────────────────────
   // A live 24/7 channel, so it stays in Watch even though Watch is otherwise
   // the Pluto TV line-up.
-  { id: "tw-burntpeanut", name: "Burnt Peanut", short: "BP", category: "tv", tag: "Twitch",
-    accent: "#9146ff", url: "", twitch: "burntpeanut", video: true, meta: null,
+  { id: "tw-burntpeanut", name: "TheBurntPeanut_247", short: "BP", category: "tv", tag: "Twitch",
+    accent: "#9146ff", url: "", twitch: "theburntpeanut_247", video: true, meta: null,
     note: "24/7 live on Twitch" },
 
   // ── WATCH (video channels, same engine) ──────────────────────────────

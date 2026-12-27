@@ -270,6 +270,7 @@ export default {
         case "/health":      return await handleHealth(url);
         case "/nowplaying":  return await handleNowPlaying(url);
         case "/pluto/channels": return await handlePluto();
+        case "/pluto/proxy":  return await handlePlutoProxy(url);
         case "/":
           return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy"] });
         default:

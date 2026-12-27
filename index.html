@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-4">
+<meta name="build" content="rs-2026-12-27-5">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -249,16 +249,15 @@
     font-size:clamp(13px,1.3vw,17px); font-weight:650; color:var(--accent-ink);
     display:flex; align-items:center; gap:6px; white-space:nowrap;}
 
-  /* row of compact cards */
-  .home-cards{flex:none; display:flex; gap:clamp(12px,1.4vw,20px);
-    height:clamp(168px,30vh,250px); overflow-x:auto; -webkit-overflow-scrolling:touch;
-    scrollbar-width:none; padding:2px;}
-  .home-cards::-webkit-scrollbar{display:none;}
-  .hcard{position:relative; flex:1 1 0; min-width:clamp(170px,18vw,240px); max-width:none;
+  /* Discover is the big square on the right; the rest stack on the left. */
+  .home-cards{flex:1; display:flex; gap:clamp(12px,1.4vw,20px); min-height:0;}
+  .hc-col{flex:1; min-width:0; display:flex; flex-direction:column; gap:clamp(12px,1.4vw,20px);}
+  .hcard{position:relative; flex:1; min-width:0; min-height:0;
     border-radius:24px; border:1px solid var(--line); text-align:left; overflow:hidden;
     display:flex; flex-direction:column; justify-content:flex-end;
     padding:clamp(14px,1.6vw,22px); background:linear-gradient(160deg, var(--hcard-a), var(--hcard-b));
     transition:transform .12s ease;}
+  .hcard-big{flex:1.15 1 0;}
   .hcard:active{transform:scale(.985);}
   .hcard .hc-glow{position:absolute; inset:0; opacity:.5; pointer-events:none;}
   .hcard .hc-k{position:relative; z-index:2; font-size:clamp(10px,1vw,12px); letter-spacing:.22em;
@@ -965,7 +964,7 @@
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
-<script src="channels.js?v=5"></script>
+<script src="channels.js?v=6"></script>
 <script src="pluto.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1169,7 +1168,7 @@
   };
   var IDLE_MS = 90000;
   var DEFAULT_CHANNEL = "lofi-chill";   // reset lands here — quiet instrumental bed for the next rider
-  var RESET_SCREEN = "saver";
+  var RESET_SCREEN = "home";
   var RESET_TAPS = 10, RESET_WINDOW = 3000;
 
   // ── Settings (persisted) ──────────────────────────────────────────
@@ -1265,7 +1264,7 @@
 
   var $ = function(id){ return document.getElementById(id); };
   var SCREENS = ["saver","home","grid","player","map","weather","about","discover"];
-  var state = { screen: "saver", kind: "music", channel: null, idleTimer: 0 };
+  var state = { screen: "home", kind: "music", channel: null, idleTimer: 0 };
 
   function navTarget(dest){
     if ((dest === "music" || dest === "tv") && state.channel &&
@@ -1280,7 +1279,7 @@
     }
     state.screen = name;
     SCREENS.forEach(function(s){ $(s).classList.toggle("active", s === name); });
-    document.body.classList.toggle("hasrail", name !== "saver");
+    document.body.classList.toggle("hasrail", true);
     document.body.classList.toggle("video-mode", name === "player" && !!(state.channel && (state.channel.video || state.channel.yt || state.channel.twitch)));
     if (name === "player" && state.channel) state.kind = state.channel.category === "tv" ? "tv" : "music";
     if (name === "home"){ tickClock(); renderHome(); if (!weatherData) fetchWeather(); }
@@ -1527,22 +1526,34 @@
     var cards = [];
     cards.push({ id: "about", k: "About me", t: "Why I drive", s: PROFILE.name + " · " + PROFILE.rating + " · " + PROFILE.totalTrips + " trips", go: "about" });
     var sp = spotCity.spots[0];
-    cards.push({ id: "discover", k: "Discover", t: sp.name, s: sp.blurb, go: "discover" });
+    cards.push({ id: "discover", k: "Discover", t: sp.name, s: sp.blurb, go: "discover", big: true });
     var wx = wxSummary();
     cards.push({ id: "weather", k: "Weather", t: wx ? wx.text : "—", s: wx ? "Right now in " + spotCity.city : "Loading forecast…", go: "weather" });
-    cards.push({ id: "ride", k: "Ride", t: trip.t0 ? fmtElapsed((Date.now() - trip.t0) / 1000) : "0:00",
-      s: trip.miles.toFixed(1) + " mi" + (trip.speed ? " · " + Math.round(trip.speed) + " mph" : ""), go: "map" });
 
-    cards.forEach(function(c){
-      if (settings.show[c.id] === false) return;
-      var b = document.createElement("button"); b.className = "hcard";
+    // Discover is the big square on the right; the rest stack small on the left.
+    var big = null, small = [];
+    cards.forEach(function(c){ if (settings.show[c.id] === false) return; (c.big ? (big = c) : small.push(c)); });
+    box.innerHTML = "";
+    var left = document.createElement("div"); left.className = "hc-col";
+    small.forEach(function(c){
+      var b = document.createElement("button"); b.className = "hcard hcard-sm";
       b.innerHTML = '<span class="hc-glow"></span>' +
         '<span class="hc-k">' + esc(c.k) + '</span>' +
         '<span class="hc-t">' + esc(c.t) + '</span>' +
         '<span class="hc-s">' + esc(c.s || "") + '</span>';
       b.addEventListener("click", function(){ show(c.go); });
-      box.appendChild(b);
+      left.appendChild(b);
     });
+    if (left.children.length) box.appendChild(left);
+    if (big){
+      var bb = document.createElement("button"); bb.className = "hcard hcard-big";
+      bb.innerHTML = '<span class="hc-glow"></span>' +
+        '<span class="hc-k">' + esc(big.k) + '</span>' +
+        '<span class="hc-t">' + esc(big.t) + '</span>' +
+        '<span class="hc-s">' + esc(big.s || "") + '</span>';
+      bb.addEventListener("click", function(){ show(big.go); });
+      box.appendChild(bb);
+    }
   }
 
   // ── Clock / greeting ─────────────────────────────────────────────
@@ -1756,13 +1767,13 @@
   // ── Idle → attract loop ──────────────────────────────────────────
   function armIdle(){
     clearTimeout(state.idleTimer);
-    if (state.screen === "saver") return;
+    if (state.screen === "home") return;      // home IS the rest screen now
     if (document.body.classList.contains("settings-open")) return;
     if (document.body.classList.contains("theater")) return;   // watching full-screen: stay put
     if (!settings.idleMs) return;
     state.idleTimer = setTimeout(function(){
       if (document.body.classList.contains("theater")) return;
-      show("saver");
+      show("home");
     }, settings.idleMs);
   }
   ["pointerdown","keydown","touchstart","input"].forEach(function(ev){
@@ -2341,17 +2352,6 @@
       // Watch is Pluto only: drop the curated cards and their chips
       box.innerHTML = "";
       $("chips").innerHTML = "";
-      // …but a Twitch channel is a live stream, so it gets one card on top
-      (window.CHANNELS || []).filter(function(c){ return c.twitch; }).forEach(function(c){
-        var tw = document.createElement("button");
-        tw.className = "card";
-        tw.innerHTML = '<span class="dot" style="background:' + (c.accent || "#9146ff") +
-          ';color:' + inkOn(c.accent || "#9146ff") + '">' + esc(c.short || "TW") + '</span>' +
-          '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
-          '<span class="nt">' + esc(c.note || "") + '</span></span>';
-        tw.addEventListener("click", function(){ playChannel(c); });
-        box.appendChild(tw);
-      });
     }
     var block = document.createElement("div"); block.id = "pluto-block";
     block.style.gridColumn = "1/-1";
@@ -2376,6 +2376,17 @@
 
     var list = plutoFiltered();
     var grid = document.createElement("div"); grid.className = "grid";
+    // live Twitch streams sit at the top of the same grid as the Pluto cards
+    (window.CHANNELS || []).filter(function(c){ return c.twitch; }).forEach(function(c){
+      var b = document.createElement("button");
+      b.className = "card";
+      b.innerHTML = '<span class="dot" style="background:' + (c.accent || "#9146ff") +
+        ';color:' + inkOn(c.accent || "#9146ff") + '">' + esc(c.short || "TW") + '</span>' +
+        '<span class="txt"><span class="nm">' + esc(c.name) + '</span>' +
+        '<span class="nt">' + esc(c.note || "") + '</span></span>';
+      b.addEventListener("click", function(){ playChannel(c); });
+      grid.appendChild(b);
+    });
     list.slice(0, plutoShown).forEach(function(c){
       var b = document.createElement("button");
       b.className = "card";
@@ -3018,7 +3029,7 @@
   loadEvents();
   applyPlatform();
   paintThemeSeg();
-  show("saver");
+  show("home");
 })();
 </script>
 </body>
