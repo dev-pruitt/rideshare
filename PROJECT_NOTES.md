@@ -6,9 +6,9 @@ Context for anyone (human or agent) picking this project up. Read this before ch
 
 A back-seat screen for a single-driver rideshare car (Devin's). One iPad, Safari,
 installed to the Home Screen as a PWA. The rider picks a music channel or a video
-channel; the driver never has to DJ. When idle, a screensaver shows the driver's
-story. A trip tracker shows miles/minutes/speed, and the map suggests nearby
-places the rider can scan to their phone.
+channel; the driver never has to DJ. When the car is idle the app rests on Home.
+A trip tracker shows miles/minutes/speed, and the map suggests nearby places the
+rider can scan to their phone.
 
 Product thesis: the incumbents (RidePlay, Enroute View, Vugo, Firefly, Uber
 JourneyTV, Play Octopus) are all ad networks that happen to own a screen. Nobody
@@ -66,7 +66,8 @@ first, no ads, no third-party hardware, no 100-rides/month obligation.
 
 - **Left rail** replaces the bottom nav — icon + label, active tinted, dot on the playing tab.
   It's on the driver's edge (iPad mounts on the passenger seat back).
-- **Idle is an attract loop** (Xbox-style): one full-bleed slide, ~8s auto-advance, dots,
+- **Idle returns to Home** (the old attract loop was removed 2026-12-27): the idle timeout,
+  boot and the triple-tap reset all land on Home.
   swipe to step, tap the text block to open the card, tap the background for Home.
   Slides: now playing → Discover spots → weather → local events. No "did you know" facts.
 - **Home** = time-aware greeting + trip widget + a row of cards (Now playing, About me,
@@ -137,9 +138,9 @@ First request after a deploy/route change takes ~2 min while the custom domain c
 
 11. **GitHub Pages caches for 10 minutes.** Editing `channels.js` and reloading the page shows the
     old data. `index.html` loads it as `channels.js?v=N` — bump the `v` when the lineup changes.
-12. **YouTube iframe needs an explicit box.** `position:absolute; inset:0` inside a flex panel
-    gave it a 452px column and it letterboxed. `aspect-ratio:16/9` with a centered flex parent
-    is what actually renders full-bleed.
+12. **An iframe in the player needs an explicit box.** `position:absolute; inset:0` inside a flex
+    panel gave it a 452px column and it letterboxed. `aspect-ratio:16/9` with a centered flex
+    parent is what renders full-bleed — this is how the Twitch embed sits in `#embedwrap`.
 
 ## Pluto TV in the Watch tab (2026-12-27)
 
@@ -166,7 +167,7 @@ First request after a deploy/route change takes ~2 min while the custom domain c
   WORKER_BASE + "/pluto/proxy?id=" + encodeURIComponent(c.id)`).
 - **Video layout fixes** (found while testing): `body.video-mode .video` needs `flex:0 0 auto`
   or it shrinks to ~300px in the flex column; the `display:block` in that rule made BOTH the
-  `<video>` and `#ytwrap` visible at once (video bled under the rail) — JS now owns which one
+  `<video>` and the embed slot visible at once (video bled under the rail) — JS now owns which one
   shows, and `#art-halo` is hidden in video-mode so the halo does not paint over the picture.
 
 ## Bigger libraries: Pluto 477 + Radio Browser paging (2026-12-27)
@@ -213,17 +214,7 @@ First request after a deploy/route change takes ~2 min while the custom domain c
   retries without the photo if the quota is still hit.
   - `#about .avatar` needed `overflow:hidden` + an `img` rule — without it the photo painted
     outside the circle (the box-shadow ring did not clip children).
-- **Idle (attract) screen now announces itself.** It read as a mysterious full-bleed card:
-  - a persistent **"Tap anywhere to start"** pill (bottom-centre) with a pulsing accent dot —
-    the label follows the slide ("Tap to see this place", "Tap to open the player", "Tap for
-    the forecast", "Tap to see this event");
-  - a **"Swipe for what's on"** hint under it, both hidden when there is only one slide;
-  - the slide dots moved into that same bottom stack;
-  - the `.att-inner` bottom padding is `clamp(150px,22vh,220px)` so the title clears the new
-    chrome (it overlapped at 64px);
-  - the "now playing" pill moved from bottom-right to top-right (`top:64px`) so it does not
-    sit on the CTA.
-  Verified: bottom stack 600–692 in a 706px viewport, `.att-inner` ends exactly at the stack.
+
 
 ## Light/dark theme, map fix, Uber mark, 3-tap reset, still-timer (2026-12-27)
 
@@ -267,15 +258,6 @@ First request after a deploy/route change takes ~2 min while the custom domain c
   `#trip-note`, then calls `resetSession()`. Off by default because a tablet on a table is
   indistinguishable from a car at a curb. Settings → Screen → "Auto-reset when parked"
   (5/10/20 min).
-
-## Build log in Settings (2026-12-27)
-
-`notes.js` holds `window.BUILD_NOTES` — a newest-first list of `{date, title, body}` entries
-describing what Lumo changed while working on the app. Rendered in
-**Settings → "What I changed"** (`#set-notes`, painted by `paintNotes()` when Settings opens).
-To log a future change: prepend an entry to `BUILD_NOTES` and bump `notes.js?v=` in index.html.
-The section is deliberately before Maintenance so it's the first thing seen at the bottom of
-the sheet.
 
 ## Every About field is editable (2026-12-27)
 
