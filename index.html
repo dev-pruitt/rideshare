@@ -8,6 +8,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
+<script>
+  // iPadOS reports a 0px safe-area inset in Home Screen (standalone) mode, so the
+  // status bar would sit on top of the app's header. Flag standalone and give the
+  // top inset a floor in CSS.
+  (function(){
+    try {
+      var standalone = window.navigator.standalone === true ||
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+      if (standalone) document.documentElement.classList.add("standalone");
+    } catch(e){}
+  })();
+</script>
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,6 +29,9 @@
 
 <style>
   :root{
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
     --bg:#000000;
     --bg-2:#0d0d0d;
     --ink:#ffffff;
@@ -57,6 +72,11 @@
 
     --rail-w:clamp(96px,8.4vw,118px);
     --r:22px;
+  }
+  /* Home Screen app on iPadOS: the status bar is ~24-28pt and env() reports 0. */
+  html.standalone{
+    --safe-top: max(env(safe-area-inset-top, 0px), 30px);
+    --safe-bottom: max(env(safe-area-inset-bottom, 0px), 18px);
   }
   body[data-platform="uber"]{ --accent:#06c167; --accent-ink:#06c167; }
   body[data-platform="lyft"]{ --accent:#ff00bf; --accent-ink:#ff00bf; }
@@ -118,7 +138,7 @@
   /* ── Left rail (driver's edge) ─────────────────────────────── */
   #rail{position:fixed; left:0; top:0; bottom:0; width:var(--rail-w); z-index:55;
     display:none; flex-direction:column; align-items:center; gap:4px;
-    padding:max(14px, env(safe-area-inset-top)) 8px max(14px, env(safe-area-inset-bottom));
+    padding:max(14px, var(--safe-top)) 8px max(14px, var(--safe-bottom));
     background:var(--rail-bg);
     -webkit-backdrop-filter:blur(26px) saturate(1.6); backdrop-filter:blur(26px) saturate(1.6);
     border-right:1px solid var(--rail-line);
@@ -158,17 +178,29 @@
   .att-title{font-size:clamp(34px,5.6vw,78px); font-weight:750; letter-spacing:-.02em; line-height:1.03;
     margin:.18em 0 .16em;}
   .att-line{font-size:clamp(16px,1.9vw,26px); color:var(--ink); line-height:1.35; max-width:44ch;}
-  .att-top{position:absolute; z-index:3; top:max(18px, env(safe-area-inset-top)); left:clamp(28px,5vw,72px);
+  .att-top{position:absolute; z-index:3; top:max(18px, var(--safe-top)); left:clamp(28px,5vw,72px);
     right:clamp(28px,5vw,72px); display:flex; align-items:center; justify-content:space-between;}
   .att-wm{font-weight:750; font-size:clamp(13px,1.2vw,16px); letter-spacing:-.01em; display:flex; align-items:center;}
   .att-wm img, .att-wm svg{height:clamp(16px,1.5vw,20px); display:block;}
   .att-clock{font-variant-numeric:tabular-nums; font-size:clamp(14px,1.4vw,20px); color:var(--ink);}
-  .att-now{position:absolute; z-index:3; top:max(64px, env(safe-area-inset-top)); right:clamp(28px,5vw,72px);
-    display:flex; align-items:center; gap:8px; font-size:clamp(11px,1vw,13px); color:var(--ink);
-    background:var(--surface); padding:8px 14px; border-radius:999px;
-    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid var(--line);}
-  .att-now i{width:8px; height:8px; border-radius:50%; background:var(--accent); display:block;}
-  .att-bottom{position:absolute; z-index:4; bottom:max(14px, env(safe-area-inset-bottom)); left:0; right:0;
+  /* Now-playing card on the idle screen: fills the top-left and gives a one-tap
+     "change what's on" without leaving the screensaver. */
+  .att-np{position:absolute; z-index:5; top:calc(var(--safe-top) + 52px); left:clamp(28px,5vw,72px);
+    display:none; align-items:center; gap:14px; padding:12px 14px 12px 12px; border-radius:20px;
+    background:var(--glass); border:1px solid var(--line); max-width:min(440px,60vw);
+    -webkit-backdrop-filter:blur(20px) saturate(1.4); backdrop-filter:blur(20px) saturate(1.4);
+    box-shadow:0 14px 40px rgba(0,0,0,.35);}
+  .att-np.on{display:flex;}
+  .att-np-tile{width:52px; height:52px; border-radius:15px; flex:none; display:grid; place-items:center;
+    font-weight:800; font-size:19px; letter-spacing:.02em; color:#fff;}
+  .att-np-txt{min-width:0;}
+  .att-np-k{font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim);}
+  .att-np-n{font-size:clamp(15px,1.5vw,20px); font-weight:700; color:var(--ink); line-height:1.2;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:26vw;}
+  .att-np-change{flex:none; padding:11px 16px; border-radius:13px; background:var(--surface-2);
+    border:1px solid var(--line); font-size:14px; font-weight:650; color:var(--ink);}
+  .att-np-change:active{transform:scale(.97);}
+  .att-bottom{position:absolute; z-index:4; bottom:max(14px, var(--safe-bottom)); left:0; right:0;
     display:flex; flex-direction:column; align-items:center; gap:9px; pointer-events:none;}
   .att-dots{display:flex; gap:8px;}
   .att-dots span{width:8px; height:8px; border-radius:50%; background:var(--surface-3); display:block;}
@@ -190,7 +222,7 @@
     color:var(--ink-dim);}
 
   /* ── Home ────────────────────────────────────────────────────── */
-  #home{background:var(--bg); padding:max(18px, env(safe-area-inset-top)) clamp(22px,3vw,44px) clamp(18px,3vh,32px);
+  #home{background:var(--bg); padding:max(18px, var(--safe-top)) clamp(22px,3vw,44px) clamp(18px,3vh,32px);
     display:none; flex-direction:column;}
   #home.active{display:flex;}
   .home-head{display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex:none;}
@@ -246,7 +278,7 @@
   .hcard.hidden{display:none;}
 
   /* ── Channel grid ────────────────────────────────────────────── */
-  .headrow{display:flex; align-items:center; gap:16px; padding:max(16px, env(safe-area-inset-top)) 24px 10px;}
+  .headrow{display:flex; align-items:center; gap:16px; padding:max(16px, var(--safe-top)) 24px 10px;}
   .back{width:56px; height:56px; border-radius:18px; background:var(--surface-2);
     display:grid; place-items:center; font-size:26px; border:1px solid var(--line);}
   .headrow h2{margin:0; font-size:clamp(24px,3vw,40px); letter-spacing:-.02em;}
@@ -316,6 +348,38 @@
   .btn:active{transform:scale(.98);}
   #player .state{font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim);}
 
+  /* ── Theater mode: the picture takes the whole screen ─────────── */
+  #pl-theater{display:none;}
+  body.video-mode #pl-theater{display:inline-flex; align-items:center; gap:8px;}
+  body.theater #rail{display:none;}
+  body.theater .screen{left:0;}
+  body.theater #player .stage{position:fixed; inset:0; background:#000;}
+  body.theater #player .art{position:absolute; inset:0; padding:0; background:#000; display:block;}
+  body.theater #player .video,
+  body.theater #player .ytwrap{position:absolute; inset:0; width:100%; height:100%; max-height:none;
+    aspect-ratio:auto; border-radius:0;}
+  body.theater #player .video{object-fit:contain;}
+  body.theater #player .meta{position:absolute; left:0; right:0; bottom:0; flex:none;
+    background:linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.78) 100%);
+    padding:clamp(16px,2vw,36px); color:#fff; opacity:0; transform:translateY(8px);
+    pointer-events:none; transition:opacity .18s ease, transform .18s ease;}
+  body.theater.theater-ui #player .meta{opacity:1; transform:none; pointer-events:auto;}
+  body.theater #player .meta .now-label,
+  body.theater #player .meta .track,
+  body.theater #player .meta .sub,
+  body.theater #player .meta .state{color:rgba(255,255,255,.78);}
+  body.theater #player .meta .ch-name{color:#fff;}
+  body.theater #player .controls .btn{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.22); color:#fff;}
+  body.theater #player .controls .btn.primary{background:#fff; color:#111214; border-color:transparent;}
+  #theater-exit{display:none; position:absolute; top:max(14px, var(--safe-top));
+    right:max(14px, var(--safe-right)); z-index:70;
+    align-items:center; gap:8px; padding:12px 18px; border-radius:999px;
+    font-size:15px; font-weight:650; background:rgba(0,0,0,.62); color:#fff;
+    border:1px solid rgba(255,255,255,.22);
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);}
+  body.theater #theater-exit{display:inline-flex;}
+  @media (max-width:700px){ body.theater #player .meta{padding:clamp(12px,3vw,22px);} }
+
   /* ── Map: street map + places + trip KPIs ────────────────────── */
   #map{background:var(--bg);}
   #map .live{display:inline-flex; align-items:center; gap:8px; margin-left:auto;
@@ -350,7 +414,7 @@
   #map .place .nm{display:block; font-size:14px; font-weight:600; line-height:1.2; color:var(--ink);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px;}
   #map .place .ds{display:block; font-size:11px; color:var(--ink-dim); margin-top:2px;}
-  #map .note{padding:6px 22px max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:11px;}
+  #map .note{padding:6px 22px max(10px, var(--safe-bottom)); color:var(--ink-dim); font-size:11px;}
 
   /* place detail overlay */
   #placecard{position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
@@ -421,7 +485,7 @@
   #weather .mr .n{font-size:clamp(20px,2.6vw,36px); font-weight:700;}
   #weather .mr .l{font-size:clamp(10px,1vw,13px); letter-spacing:.2em; text-transform:uppercase;
     color:var(--ink-dim); margin-top:.3em;}
-  #weather .note{padding:8px 0 max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:12px;}
+  #weather .note{padding:8px 0 max(10px, var(--safe-bottom)); color:var(--ink-dim); font-size:12px;}
 
   /* ── About screen ───────────────────────────────────────────── */
   #about{background:var(--bg);}
@@ -544,7 +608,14 @@
       </button>
       <div class="att-swipe" id="att-swipe">Swipe for what's on</div>
     </div>
-    <div class="att-now" id="att-now" style="display:none"><i></i><span id="att-now-txt"></span></div>
+    <div class="att-np" id="att-np">
+      <div class="att-np-tile" id="att-np-tile">♪</div>
+      <div class="att-np-txt">
+        <div class="att-np-k" id="att-np-k">Now playing</div>
+        <div class="att-np-n" id="att-np-n">—</div>
+      </div>
+      <button class="att-np-change" id="att-np-change">Change</button>
+    </div>
   </div>
 </section>
 
@@ -603,8 +674,10 @@
       <div class="controls">
         <button class="btn primary" id="pl-change">Change channel</button>
         <button class="btn" id="pl-pause">Pause</button>
+        <button class="btn" id="pl-theater">Theater</button>
       </div>
     </div>
+    <button id="theater-exit" aria-label="Exit theater">Exit theater</button>
   </div>
 </section>
 
@@ -716,7 +789,7 @@
       <div class="spot-grid" id="event-grid"></div>
     </div>
   </div>
-  <div class="note" id="discover-note" style="padding:6px 22px max(10px, env(safe-area-inset-bottom)); color:var(--ink-dim); font-size:11px;"></div>
+  <div class="note" id="discover-note" style="padding:6px 22px max(10px, var(--safe-bottom)); color:var(--ink-dim); font-size:11px;"></div>
 </section>
 
 <!-- LEFT RAIL -->
@@ -1111,6 +1184,10 @@
   }
 
   function show(name){
+    if (name !== "player" && document.body.classList.contains("theater")){
+      document.body.classList.remove("theater", "theater-ui");
+      clearTimeout(theaterUiTimer);
+    }
     state.screen = name;
     SCREENS.forEach(function(s){ $(s).classList.toggle("active", s === name); });
     document.body.classList.toggle("hasrail", name !== "saver");
@@ -1232,11 +1309,28 @@
       else if (s.go === "event") t = "Tap to see this event";
       cta.querySelector(".att-cta-txt").textContent = t;
     }
-    var now = $("att-now");
-    if (state.channel && !state.channel.video && !audio.paused){
-      now.style.display = "flex"; $("att-now-txt").textContent = state.channel.name;
-    } else now.style.display = "none";
+    paintNowCard();
     tickClock(true);
+  }
+
+  // Idle now-playing card: always shows when there's a channel — a rider should
+  // be able to see what's on (and change it) without leaving the screensaver.
+  function paintNowCard(){
+    var card = $("att-np"); if (!card) return;
+    var c = state.channel;
+    if (!c){ card.classList.remove("on"); return; }
+    card.classList.add("on");
+    $("att-np-k").textContent = c.video || c.yt ? "Now watching" : "Now playing";
+    $("att-np-n").textContent = c.name || "";
+    var tile = $("att-np-tile");
+    tile.textContent = c.short || "♪";
+    tile.style.background = c.accent || "var(--surface-2)";
+    tile.style.color = c.accent ? inkOn(c.accent) : "var(--ink-dim)";
+    var btn = $("att-np-change");
+    btn.textContent = (c.video || c.yt) ? "Change" : "Change";
+    // playing state: dim the tile when audio is paused
+    var playing = c.video ? !video.paused : (c.yt ? true : !audio.paused);
+    card.style.opacity = playing ? "1" : ".72";
   }
 
   function startAttract(){
@@ -1264,6 +1358,14 @@
     clearTimeout(attract.resume);
     attract.resume = setTimeout(function(){ if (attract.running) attract.timer = setTimeout(nextSlide, 8000); }, 15000);
   }
+
+  // "Change" on the idle now-playing card → the matching picker, then player.
+  $("att-np-change").addEventListener("click", function(e){
+    e.stopPropagation();
+    var c = state.channel;
+    var kind = c ? (c.video || c.yt ? "tv" : "music") : "music";
+    openGrid(kind);
+  });
 
   // the big "tap to start" button does whatever the current slide offers
   $("att-cta").addEventListener("click", function(e){
@@ -1808,6 +1910,40 @@
 
   $("pl-change").addEventListener("click", function(){ openGrid(state.kind); });
   $("pl-pause").addEventListener("click", togglePause);
+
+  // ── Theater mode ─────────────────────────────────────────────────
+  // Full-bleed picture for watching. The meta strip (title, Change channel,
+  // Pause, Theater) fades in on a tap and auto-hides after a few seconds;
+  // a floating "Exit theater" button sits top-right and also shows on tap.
+  var theaterUiTimer = 0;
+  function isTheater(){ return document.body.classList.contains("theater"); }
+  function showTheaterUi(){
+    if (!isTheater()) return;
+    document.body.classList.add("theater-ui");
+    clearTimeout(theaterUiTimer);
+    theaterUiTimer = setTimeout(function(){
+      if (isTheater()) document.body.classList.remove("theater-ui");
+    }, 3200);
+  }
+  function enterTheater(){
+    if (!state.channel || !(state.channel.video || state.channel.yt)) return;
+    document.body.classList.add("theater");
+    showTheaterUi();
+  }
+  function exitTheater(){
+    document.body.classList.remove("theater");
+    document.body.classList.remove("theater-ui");
+    clearTimeout(theaterUiTimer);
+    show("player");
+  }
+  $("pl-theater").addEventListener("click", function(e){ e.stopPropagation(); enterTheater(); });
+  $("theater-exit").addEventListener("click", function(e){ e.stopPropagation(); exitTheater(); });
+  // Any tap in theater reveals the controls; a tap on the picture also reveals
+  // (the player screen is the whole viewport there).
+  $("player").addEventListener("click", function(){ if (isTheater()) showTheaterUi(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && isTheater()) exitTheater();
+  });
 
   function togglePause(){
     if (!state.channel) return;
