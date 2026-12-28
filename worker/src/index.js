@@ -194,24 +194,74 @@ async function handlePluto() {
 // signed /v2/stitch URL and rewrites every playlist URI back through us.
 const PROXY_ORIGIN = "https://api.rideshare.t64.org";
 
+// The proxy hop only ever needs Pluto's own hosts (playlists, keys, segments,
+// subtitles). Anything else through ?url= would make this an open CORS proxy
+// anyone on the internet can abuse. Deny by default.
+const PROXY_ALLOW = [
+  /^([a-z0-9-]+\.)+plutotv\.net$/i,
+  /^([a-z0-9-]+\.)+pluto\.tv$/i,
+];
+
+function proxyAllowed(abs) {
+  try { return PROXY_ALLOW.some((re) => re.test(new URL(abs).hostname)); }
+  catch { return false; }
+}
+
 function proxyWrap(abs) {
   return PROXY_ORIGIN + "/pluto/proxy?url=" + encodeURIComponent(abs);
 }
 
-// Rewrite every URI in an m3u8 (plain lines and URI="..." attributes)
+// Rewrite every URI in an m3u8 (plain lines and URI="..." attributes).
+// BYTE-SAFE: playlists and especially AES-KEY paths contain arbitrary bytes
+// (the key filename embeds the raw key itself). r.text() would corrupt them
+// with UTF-8 replacement chars (observed: key URL ending in %EF%BF%BD — the
+// browser then downloaded an m3u8 instead of the key and decryption died with
+// fragParsingError → "Channel unavailable"). So the whole rewrite runs on
+// latin1 bytes and re-encodes with byte-preserving percent-escapes.
 function rewritePlaylist(text, base) {
   return text.split("\n").map((line) => {
     const t = line.trim();
     if (!t) return line;
     if (t.startsWith("#")) {
       return line.replace(/URI="([^"]+)"/g, (m, p1) => {
-        try { return 'URI="' + proxyWrap(new URL(p1, base).toString()) + '"'; }
+        try { return 'URI="' + proxyWrap(urlFromLatin1(p1, base)) + '"'; }
         catch (e) { return m; }
       });
     }
-    try { return proxyWrap(new URL(t, base).toString()); }
+    try { return proxyWrap(urlFromLatin1(t, base)); }
     catch (e) { return line; }
   }).join("\n");
+}
+
+// Build a URL from possibly-binary characters without losing any of them:
+// escape every char >= 0x80 as %XX of its char code (latin1), so the upstream
+// fetch reproduces the exact original bytes. Already-%-escaped sequences pass
+// through untouched.
+function urlFromLatin1(raw, base) {
+  let escaped = "";
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw.charCodeAt(i);
+    if (c < 0x80 || raw[i] === "%") escaped += raw[i];
+    else escaped += "%" + c.toString(16).padStart(2, "0");
+  }
+  return new URL(escaped, base).toString();
+}
+
+// Same protection for the upstream fetch itself: the playlist text we decoded
+// may contain latin1 bytes that encodeURIComponent would mangle. Fetch with
+// the decoded bytes re-encoded byte-for-byte.
+async function fetchPreservingBytes(norm) {
+  // norm came from urlFromLatin1, so percent-escapes already carry raw bytes;
+  // decodeURIComponent would THROW on invalid UTF-8 sequences, and fetch()
+  // percent-encodes raw high bytes in the URL as UTF-8 (wrong). Re-encode any
+  // raw (unescaped) high character as its latin1 %XX before fetching.
+  let fixed = "";
+  for (let i = 0; i < norm.length; i++) {
+    const c = norm.charCodeAt(i);
+    if (c >= 0x80 && norm[i] !== "%") fixed += "%" + c.toString(16).padStart(2, "0");
+    else fixed += norm[i];
+  }
+  return fixed;
 }
 
 async function handlePlutoProxy(url) {
@@ -224,13 +274,16 @@ async function handlePlutoProxy(url) {
       norm = plutoStitchUrl(sess, id);
     } catch (e) { return json({ error: String(e && e.message || e) }, 502); }
   } else if (target) {
+    if (!proxyAllowed(target)) {
+      return json({ error: "host not allowed" }, 403);
+    }
     norm = target;
   } else {
     return json({ error: "id or url required" }, 400);
   }
   let r;
   try {
-    r = await fetch(norm, {
+    r = await fetch(await fetchPreservingBytes(norm), {
       headers: { "user-agent": "Mozilla/5.0", origin: "http://pluto.tv", referer: "http://pluto.tv/" },
       redirect: "follow",
     });
@@ -238,13 +291,20 @@ async function handlePlutoProxy(url) {
     return json({ error: String(e && e.message || e) }, 502);
   }
   const ct = (r.headers.get("content-type") || "").toLowerCase();
-  const isPlaylist = ct.includes("mpegurl") || /\.m3u8(\?|$)/i.test(norm.split("?")[0]);
+  // CAUTION: Pluto's AES-KEY endpoint lies about its content-type — it sends
+  // "application/vnd.apple.mpegurl" for a 16-byte binary key. Rewriting that
+  // response as a playlist destroys the key and kills decryption
+  // (fragParsingError → "Channel unavailable"). Trust .key extensions and
+  // tiny bodies over the claimed type.
+  const isKey = /\.key(\?|$)/i.test(norm.split("?")[0]) ||
+                (ct.includes("mpegurl") && parseInt(r.headers.get("content-length") || "999999", 10) <= 64);
+  const isPlaylist = !isKey && (ct.includes("mpegurl") || /\.m3u8(\?|$)/i.test(norm.split("?")[0]));
   if (r.status === 401 && id) {
     // JWT aged out mid-stream: re-boot once and retry
     try {
       const sess = await plutoBoot(true);
       norm = plutoStitchUrl(sess, id);
-      r = await fetch(norm, { headers: { "user-agent": "Mozilla/5.0", origin: "http://pluto.tv" } });
+      r = await fetch(await fetchPreservingBytes(norm), { headers: { "user-agent": "Mozilla/5.0", origin: "http://pluto.tv" } });
     } catch (e) { /* fall through with the 401 */ }
   }
   if (!r.ok) return new Response("pluto " + r.status, { status: r.status, headers: CORS });
@@ -254,6 +314,10 @@ async function handlePlutoProxy(url) {
       status: 200,
       headers: { "content-type": "application/vnd.apple.mpegurl; charset=utf-8", ...CORS },
     });
+  }
+  if (isKey) {
+    const buf = await r.arrayBuffer();
+    return new Response(buf, { status: 200, headers: { "content-type": "application/octet-stream", ...CORS } });
   }
   const buf = await r.arrayBuffer();
   return new Response(buf, { status: 200, headers: { "content-type": ct || "video/mp2t", ...CORS } });
