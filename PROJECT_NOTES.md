@@ -475,3 +475,20 @@ widgets being clipped by `#home{overflow:hidden}`, not the greeting).
 - Do NOT use `flex:1 1 100%` inside that media query: below 700px `.home-head` is
   `flex-direction:column`, so a 100% basis turns into a 365px-tall stack.
 - Verified 380 → 1366px wide, light + dark, console clean; live build rs-2026-12-27-17.
+
+## Light-theme Home polish (2026-12-27, build -18)
+
+**Light theme "off" look — the sky overlay.** The weather-driven `.home-sky` gradients were
+written for the dark theme (they *lighten* a black page). Over `#f4f5f7` they read as a muddy
+slate wash behind the greeting. Added light-theme overrides for the base layer and all seven
+sky classes (`body[data-theme="light"] #home.sky-*.home-sky`) with much lower alphas
+(.08–.18) so the page stays light. Dark theme untouched.
+
+**Name no longer gray.** `.greet-sub` ("Devin · 4.96★") was `color:var(--ink-dim)` — now
+`var(--ink)` + `font-weight:600`. `.abwidget .abw-s` likewise now `var(--ink)`.
+
+**About-me widget fixes:** it appended a "★" to `PROFILE.rating`, which already ends in ★
+(rendered "4.96★★") — removed. min-width raised to clamp(150px,15vw,210px) so "Devin P · 4.96★"
+fits without the ellipsis cutting the name.
+
+Verified light + dark at 1024 and 500 wide; live build rs-2026-12-27-18.
