@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-21">
+<meta name="build" content="rs-2026-12-27-22">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -1263,7 +1263,7 @@
       box.innerHTML = '<img alt="' + esc(PROFILE.name) + '" src="' + profile.avatar + '">';
       box.style.background = "var(--avatar-b)";
     } else {
-      box.textContent = (PROFILE.name || "?").trim().charAt(0).toUpperCase() || "?";
+      box.textContent = (PROFILE.name || PROFILE_NAME_FALLBACK).trim().charAt(0).toUpperCase() || "?";
       box.style.background = "";
     }
   }
@@ -1808,7 +1808,7 @@
     var box = $("pf-av-preview");
     if (!box) return;
     if (profile.avatar){ box.innerHTML = '<img alt="" src="' + profile.avatar + '">'; }
-    else { box.textContent = (PROFILE.name || "?").trim().charAt(0).toUpperCase() || "?"; }
+    else { box.textContent = (PROFILE.name || PROFILE_NAME_FALLBACK).trim().charAt(0).toUpperCase() || "?"; }
   }
   function pfCommitName(){
     var v = ($("pf-name").value || "").trim();
