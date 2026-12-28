@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-28-1">
+<meta name="build" content="rs-2026-12-28-2">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -2313,12 +2313,15 @@ body.flat-mode .flatbadge{display:inline-block;}
   // wordmark gestures (tap=home, 3-tap=reset, long-press=settings) and hard
   // for a rider to hit by accident. Works mid-song, no navigation.
   (function(){
-    var fpTimer = 0, fpOn = false;
+    var fpTimer = 0, fpOn = false, fpX = 0, fpY = 0;
+    // A resting finger drifts a few px on a touchscreen, so movement only
+    // cancels past 12px (a deliberate swipe), not on jitter.
     function start(e){
       if (!state.channel) return;
-      fpOn = true;
+      fpOn = true; fpX = e.clientX; fpY = e.clientY;
       clearTimeout(fpTimer);
       fpTimer = setTimeout(function(){
+        fpOn = false;
         settings.flatMode = !settings.flatMode;
         saveSettings(); applyFlatMode();
         try {
@@ -2327,10 +2330,17 @@ body.flat-mode .flatbadge{display:inline-block;}
         $("pl-state").textContent = settings.flatMode ? "Flat volume · raw streams" : "Balanced volume";
       }, 1500);
     }
+    function move(e){
+      if (!fpOn) return;
+      if (Math.abs(e.clientX - fpX) > 12 || Math.abs(e.clientY - fpY) > 12){
+        clearTimeout(fpTimer); fpOn = false;
+      }
+    }
     function cancel(){ if (fpOn){ clearTimeout(fpTimer); fpOn = false; } }
     var hit = $("pl-name");
     hit.addEventListener("pointerdown", start);
-    ["pointerup","pointerleave","pointercancel","pointermove"].forEach(function(ev){
+    hit.addEventListener("pointermove", move, {passive:true});
+    ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
       hit.addEventListener(ev, cancel, {passive:true});
     });
     hit.addEventListener("contextmenu", function(e){ e.preventDefault(); });
