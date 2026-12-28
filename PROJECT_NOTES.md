@@ -902,3 +902,16 @@ how it works, blogs, and the launch domain."
 - app.html: build -4, manifest resolves, 71 channels, 477 Pluto, GAIN_MAP present,
   overflow 0; playing a channel still works from /app.html.
 - `/launch/` stub redirects to `/` in the browser (meta refresh).
+
+## GSC — sitemap submitted (2026-12-28)
+
+Devin submitted https://www.rideshare.t64.org/sitemap.xml by hand in the t64.org domain
+property (sc-domain:t64.org). GSC drilldown: **Sitemap processed successfully**,
+last read 12/28/26, **5 discovered pages** (= the 5 URLs in the root sitemap).
+The list row briefly showed "Couldn't fetch" from the first attempt; the drilldown is the
+authoritative view and shows success. The mcp-gsc connector is still unusable (token
+revoked — every call rejected before reaching Google), so anything GSC-side is manual
+until it is reconnected.
+
+Still worth doing by hand: URL Inspection → "Request indexing" for /, /faq.html and
+/how-it-works.html (the last two are brand-new URLs).
