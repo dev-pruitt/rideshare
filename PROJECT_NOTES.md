@@ -593,3 +593,31 @@ the limiter catching any outlier's peaks.
 varies by programme; the limiter keeps that from distorting, not from varying a
 few dB. Radio streams drift less. If a specific channel still feels off, remeasure
 with tools/gen-gain-map.py and bump the ?v=.
+
+## Flat mode — the volume master switch (2026-12-28, build -1)
+
+Devin's brief: don't find out mid-ride that the gain map misfires — build a
+video-game-style master switch. Shipped two ways in, one shared state:
+
+- **`settings.flatMode`** (persisted in `rs.settings.v1`). ON = every stream
+  plays raw, exactly as before build -23. Survives reloads.
+- **Settings toggle**: "Volume balancing" in the Experience section
+  (ON = balancing active, OFF = flat). Settings itself is long-press-only, so
+  riders can't reach it by tapping around.
+- **In-car panic switch**: long-press (~1.5 s) the channel name on the player.
+  Deliberately different from the wordmark gestures (tap=home, 3-tap=session
+  reset, long-press=settings) and hard for a rider to hit by accident. Works
+  mid-song with no navigation; status line reads "Flat volume · raw streams" /
+  "Balanced volume".
+- **Visible state**: a FLAT badge next to the channel name whenever flat mode
+  is on — no guessing which mode the car is in.
+- Implementation: `applyFlatMode()` toggles body.flat-mode (badge CSS), and
+  `vol.applyMode()` parks every wired gain at 1 and the limiter threshold at
+  0 dBFS (no reduction) — the Web Audio graph stays connected but passes
+  through untouched; re-enabling rebalances instantly, no re-wiring.
+
+**Also fixed in this build:** the limiter threshold was −6 dB, which would
+audibly compress loud radio masters (they peak at/above −6). It's parked at
+−1 dB now so it only catches true overshoot from boosted TV channels.
+
+Verified: node --check clean; live build rs-2026-12-28-1 serving.
