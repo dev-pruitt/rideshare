@@ -454,3 +454,24 @@ Home entirely (the About screen + rail item stay).
   pushes the News bar's layout.
 - Verified both themes at 1440×900, console clean; `node --check` clean;
   live build rs-2026-12-27-16 serving.
+
+## About me widget + head-row overflow fix (2026-12-27, build -17)
+
+**About me is back on Home**, demoted from the card to a compact widget in the head row.
+`button#home-about.abwidget.glass-card` sits left of the Weather widget:
+"Why I drive" / "ABOUT ME" / `#abw-s` = `PROFILE.name · PROFILE.rating★`. Tap → `show("about")`.
+Filled by `renderHomeAbout()` (called from `renderHome()`); hidden when `settings.show.about === false`.
+
+**Head row no longer runs off the right edge** (the "Good evening hidden" report — it was the
+widgets being clipped by `#home{overflow:hidden}`, not the greeting).
+- `.home-head` gets `flex-wrap:wrap`; `.greet{flex:1 1 240px; min-width:0;}`;
+  `.home-head-r{flex:0 1 auto; min-width:0; margin-left:auto; flex-wrap:nowrap;}`.
+- `.wxwidget{flex:0 1 auto; max-width:clamp(220px,30vw,340px);}` and `.hww-t` now
+  ellipsis (`white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0`) so a
+  long condition ("40° Thunderstorm…") shortens instead of pushing the row wide.
+- `@media (max-width:900px)`: the three widgets drop to their own full-width row under the
+  greeting, each `flex:1 1 0; min-width:0; padding:12px 14px;` — at 500px wide they were
+  still clipping the trip widget before this.
+- Do NOT use `flex:1 1 100%` inside that media query: below 700px `.home-head` is
+  `flex-direction:column`, so a 100% basis turns into a 365px-tall stack.
+- Verified 380 → 1366px wide, light + dark, console clean; live build rs-2026-12-27-17.
