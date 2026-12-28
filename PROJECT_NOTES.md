@@ -423,3 +423,34 @@ Worker deployed (version 3a96680b) with `/news`.
 - Widget min-width raised to clamp(180px,17vw,230px) so the row doesn't wrap.
 - No new fetch, no new tokens (uses `--ink` / `--ink-dim`, defined in both themes).
 - JS: node --check clean. Live verified: build rs-2026-12-27-15 serving.
+
+## Home restructure — Weather up top, Watch + News bars (2026-12-27, build -16)
+
+Devin's sketch: Weather moves out of the card column to sit beside the trip widget at the
+top; the two freed slots become **Watch** (upper) and **News** (lower) bars; About me leaves
+Home entirely (the About screen + rail item stay).
+
+- **Markup** (`#home .home-head`): new `.home-head-r` flex wrapper holding
+  `button#home-wx.wxwidget.glass-card` (icon `#hww-i`, temp `#hww-t`, label "Weather",
+  sub `#hww-s`) then the existing `.tripwidget`. Widget hides when `settings.show.weather === false`.
+- **`renderHome()`**: cards are now `tv` (Watch · "Live TV" · "477 free channels · Pluto TV, news,
+  movies") → `openGrid("tv")`, `news` (News · latest headline from the Worker `/news` feed ·
+  source · "Albuquerque & New Mexico") → `show("news")`, and the big `discover` tile unchanged.
+  About + Weather cards removed from Home.
+- **`renderHomeWx()`** fills the top widget from `weatherData` (same `wxSummary()` + `spotCity.city`).
+  `show("weather")` on tap. Called from `renderHome()`.
+- **`loadHomeHeadline()`** — one `/news` fetch on first Home visit, cached for the session
+  (`homeHeadline`, `homeHeadlineSrc`, `homeHeadlineTried`), re-renders Home when it lands.
+  Called from `show("home")`. No new Worker route.
+- **Light-theme home background bug fixed** (pre-existing): `applyHomeBg()` used to write
+  `--home-bg: var(--bg)` inline on `<html>`, where the `:root` dark block wins — so "Auto"
+  left a black home in light mode (dark ink on black). It now removes the inline property
+  when there is no fixed swatch, so `#home{background:var(--home-bg, var(--bg))}` resolves
+  against `body[data-theme="light"]` correctly.
+- **Discover tile text on photos**: the big tile now gets `has-art`, so its `.hc-k/.hc-t/.hc-s`
+  use the white-on-scrim colours in both themes (it was dark ink over the photo in light).
+  Order fixed: `bgSrc` was read before it was assigned.
+- `.hcard .hc-t` clamped to 2 lines (`.hcard-big .hc-t` 3) — a long headline no longer
+  pushes the News bar's layout.
+- Verified both themes at 1440×900, console clean; `node --check` clean;
+  live build rs-2026-12-27-16 serving.
