@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
 
-# Back Seat — public launch pages live at /launch/; the passenger app is the
-# site root. The 2.0 rebuild (launch/scaffold) will become the root landing
-# page later; nothing here changes until that swap.
-Sitemap: https://www.rideshare.t64.org/launch/sitemap.xml
+# Back Seat — the landing page is the site root; the passenger app is /app.html.
+Sitemap: https://www.rideshare.t64.org/sitemap.xml

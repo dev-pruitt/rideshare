@@ -868,3 +868,37 @@ px down). Load now only accepts 0–120; out-of-range values fall back to the de
 Pluto video is wired into Web Audio via the shared `<video>` element (hls.js → MSE
 blob, same-origin → fine). Once wired, a later non-Pluto direct-mp4 channel in the same
 element can hit the same CORS zeroes. Separate from this fix; flag for the next pass.
+
+## Phase 2 — Stagelight-style swap: landing at root, app at /app.html (2026-12-28)
+
+Devin: "turn rideshare.t64.org into the landing home page like Stagelight, and build FAQ,
+how it works, blogs, and the launch domain."
+
+### What moved
+- `index.html` (the app, 3.2k lines) → **`app.html`**. Manifest `start_url` → `./app.html`.
+  Relative asset refs (channels.js, pluto.js, gain.js, icons, manifest) are all root-relative
+  to the same directory, so nothing else changes. Stale-build guard uses `location.pathname`,
+  so it self-checks /app.html.
+- `launch/index.html` → **`index.html`** (root landing, canonical `https://www.rideshare.t64.org/`).
+- `launch/guide.html` → **`guide.html`**; `launch/posts.html` → **`posts.html`**;
+  `launch/og-card.png` → **`og-card.png`**.
+- `launch/sitemap.xml` deleted; new root **`sitemap.xml`** (5 URLs: /, how-it-works, faq,
+  guide, posts). robots.txt Sitemap → root sitemap. robots stays `Allow: /`.
+- `launch/` keeps three noindex meta-refresh stubs (index/guide/posts) so the already-indexed
+  /launch/ URLs 301-ish to the new root equivalents.
+
+### New pages (static, same CSS tokens as the landing — no new system)
+- **faq.html** — all 10 Q&As (moved off the landing) + FAQPage JSON-LD (10 questions,
+  markup == visible). Landing now shows a 4-question teaser + "All ten questions →".
+- **how-it-works.html** — the 4-step setup + "what the rider sees" cards.
+- Landing nav now: Features · How it works · FAQ · Driver's guide · Notes · Open the app.
+  guide + posts navs normalized to the same set (guide had no mobile media query — added).
+
+### Verified locally (8788) then live
+- links: 0 broken across the 6 pages (the `/` "broken" lines in my checker are just the
+  directory root — it serves 200 in the browser).
+- 390px + 320px: overflow 0 on all six; nav collapses to the CTA only; CTA visible.
+- faq.html: 10 visible details, 10 JSON-LD questions, JSON parses.
+- app.html: build -4, manifest resolves, 71 channels, 477 Pluto, GAIN_MAP present,
+  overflow 0; playing a channel still works from /app.html.
+- `/launch/` stub redirects to `/` in the browser (meta refresh).

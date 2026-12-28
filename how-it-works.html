@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works — Back Seat</title>
+<meta name="description" content="One iPad, four steps: mount, pair audio, set driver preferences, drive. How the Back Seat passenger screen is set up for rideshare drivers.">
+<meta property="og:title" content="How it works — Back Seat">
+<meta property="og:description" content="Mount an iPad, pair Bluetooth, set driver preferences, drive.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.rideshare.t64.org/how-it-works.html">
+<meta property="og:image" content="https://www.rideshare.t64.org/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://www.rideshare.t64.org/how-it-works.html">
+<style>
+  :root{
+    --bg:#000000; --ink:#ffffff; --dim:#a0a0a0;
+    --line:rgba(255,255,255,.14);
+    --accent:#06c167; --panel:#111214;
+    --surface:rgba(255,255,255,.05);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+    line-height:1.5; -webkit-font-smoothing:antialiased;}
+  a{color:inherit}
+  .wrap{max-width:1060px; margin:0 auto; padding:0 clamp(20px,4vw,40px)}
+  .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:12px; color:var(--accent); font-weight:700}
+
+  /* nav */
+  nav{position:sticky; top:0; z-index:10; background:rgba(0,0,0,.8); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex; align-items:center; justify-content:space-between; height:60px}
+  .wordmark{font-weight:800; letter-spacing:-.04em; font-size:19px; text-decoration:none; color:var(--accent)}
+  nav .links{display:flex; gap:26px; align-items:center; font-size:14px}
+  nav .links a{text-decoration:none; color:var(--dim)}
+  nav .links a:hover{color:var(--ink)}
+  nav .links a.btn{color:#000}
+  nav .links a.btn:hover{color:#000}
+
+  /* L-04 (static): below 720px the text links collapse to keep the nav on one row;
+     the CTA stays. Mirror of the React build's md+ collapse. */
+  @media (max-width: 720px){
+    nav .links{gap:12px}
+    nav .links a:not(.btn){display:none}
+  }
+
+  .btn{display:inline-block; padding:11px 22px; border-radius:999px; background:var(--accent);
+    color:#000; font-weight:700; text-decoration:none; font-size:14px}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
+
+  /* hero */
+  header.hero{padding:clamp(70px,12vh,130px) 0 clamp(50px,9vh,90px)}
+  h1{font-size:clamp(40px,6.4vw,84px); line-height:1.02; letter-spacing:-.03em; margin:.25em 0 .3em}
+  h1 em{font-style:normal; color:var(--accent)}
+  .sub{font-size:clamp(17px,2.1vw,22px); color:var(--dim); max-width:640px}
+  .cta-row{display:flex; gap:14px; margin-top:34px; flex-wrap:wrap}
+  .pill{display:inline-flex; gap:8px; align-items:center; margin-top:26px; padding:7px 16px;
+    border-radius:999px; border:1px solid var(--line); background:var(--surface);
+    font-size:13px; color:var(--dim)}
+
+  /* sections */
+  section{padding:clamp(54px,9vh,96px) 0; border-top:1px solid var(--line)}
+  h2{font-size:clamp(26px,3.4vw,40px); letter-spacing:-.02em; margin:0 0 10px}
+  .lead{color:var(--dim); max-width:620px; margin:0 0 34px}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:14px}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:24px; padding:26px 24px}
+  .card .ic{font-size:26px}
+  .card h3{margin:12px 0 6px; font-size:18px; letter-spacing:-.01em}
+  .card p{margin:0; color:var(--dim); font-size:15px}
+  .card .fact{color:var(--accent); font-weight:700}
+
+  ol.steps{list-style:none; counter-reset:s; padding:0; margin:0; display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+  ol.steps li{counter-increment:s; background:var(--panel); border:1px solid var(--line);
+    border-radius:24px; padding:24px}
+  ol.steps li::before{content:"0" counter(s); color:var(--accent); font-weight:800; font-size:14px; letter-spacing:.1em}
+  ol.steps h3{margin:10px 0 6px; font-size:17px}
+  ol.steps p{margin:0; color:var(--dim); font-size:14.5px}
+
+  .nos{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:26px}
+  .no{padding:18px 20px; border-radius:18px; border:1px solid var(--line); background:var(--surface);
+    font-weight:700; font-size:16px}
+  .no span{display:block; color:var(--dim); font-weight:400; font-size:13px; margin-top:2px}
+
+  details{border:1px solid var(--line); border-radius:18px; background:var(--panel);
+    padding:18px 22px; margin-bottom:12px}
+  summary{cursor:pointer; font-weight:650; font-size:16px}
+  details p{color:var(--dim); margin:12px 0 0}
+
+  .final{text-align:center}
+  .final .sub{margin:0 auto}
+  footer{border-top:1px solid var(--line); padding:34px 0 60px; color:var(--dim); font-size:13.5px}
+  footer .wrap{display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap}
+  footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="wordmark" href="/">Back&nbsp;Seat</a>
+    <div class="links">
+      <a href="/how-it-works.html">How it works</a>
+      <a href="/faq.html">FAQ</a>
+      <a href="/guide.html">Driver's guide</a>
+      <a href="/posts.html">Notes</a>
+      <a class="btn" href="/app.html">Open the app</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" style="padding:clamp(50px,9vh,90px) 0 clamp(30px,6vh,60px)">
+  <div class="wrap">
+    <span class="eyebrow">How it works</span>
+    <h1>One iPad. <em>Four steps.</em> Done.</h1>
+    <p class="sub">No hardware kits to buy, no dash harnesses, no per-ride contracts. If you own an iPad
+      and your car has Bluetooth, you have everything Back Seat needs.</p>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <ol class="steps">
+      <li><h3>Mount an iPad</h3><p>Any recent iPad on the seatback. The app installs to the Home
+        Screen like a native app — full-screen, no browser chrome.</p></li>
+      <li><h3>Pair the audio</h3><p>The iPad pairs to your car over Bluetooth like a phone would.
+        Whatever the rider picks plays through your stereo.</p></li>
+      <li><h3>Set your preferences</h3><p>Long-press the wordmark to open driver-only settings:
+        platform badge (Uber / Lyft or neutral), idle behaviour, network options.</p></li>
+      <li><h3>Drive</h3><p>Riders tap a channel; the app returns to its home screen on idle.
+        A quick reset wipes the session between rides.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What the rider sees</h2>
+    <p class="lead">The screen opens on a home page with the trip tracker, weather, local news and a
+      hero card for whatever is playing. Riders can browse music, live TV, nearby places and the
+      driver's own About page — then tap a channel and it simply plays.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">🎵</div><h3>Music</h3>
+        <p>54 hand-picked stations across pop, hip-hop, country, jazz and more, plus open radio
+        directories. Plays through your car's Bluetooth, like the car stereo itself.</p></div>
+      <div class="card"><div class="ic">📺</div><h3>Watch</h3>
+        <p>17 curated channels and 100+ Pluto TV live channels streamed straight through.</p></div>
+      <div class="card"><div class="ic">🚗</div><h3>Ride</h3>
+        <p>Miles, minutes and live speed on the home screen, so riders watch the ride unfold.</p></div>
+      <div class="card"><div class="ic">📍</div><h3>Discover</h3>
+        <p>Nearby places with real opening hours; a QR code hands directions to the rider's phone.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Ready for your first equipped ride?</h2>
+    <p class="sub">Open the app on your iPad and add it to the Home Screen.</p>
+    <div class="cta-row" style="justify-content:center">
+      <a class="btn" href="/app.html">Open the app</a>
+      <a class="btn ghost" href="/guide.html">Read the driver's guide</a>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div>Back Seat — a passenger screen for rideshare. Open source, MIT.</div>
+    <div><a href="/">Home</a> · <a href="/guide.html">Driver's guide</a> · <a href="mailto:support@t64.org">support@t64.org</a></div>
+  </div>
+</footer>
+
+</body>
+</html>

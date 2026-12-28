@@ -2,7 +2,7 @@
   "name": "Back Seat — Passenger Screen",
   "short_name": "Back Seat",
   "description": "Back-seat entertainment and trip screen: music, watch, discover, ride, weather, and the driver's story. Neutral until a platform is active.",
-  "start_url": "./index.html",
+  "start_url": "./app.html",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#000000",

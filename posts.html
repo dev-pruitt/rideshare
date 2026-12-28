@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The engineering notebook — Back Seat</title>
+<meta name="description" content="How Back Seat is built: loudness measurements, AES key forensics, stress-testing for the road. Short, honest engineering posts from the build log of a rideshare passenger screen.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306c167'/%3E%3Cpath d='M9 12h14M9 16h10M9 20h13' stroke='%23000' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:title" content="The engineering notebook — Back Seat">
+<meta property="og:description" content="Loudness measurements, AES key forensics, stress-testing for the road — the build log of a rideshare passenger screen.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.rideshare.t64.org/posts.html">
+<meta property="og:image" content="https://www.rideshare.t64.org/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://www.rideshare.t64.org/posts.html">
+<style>
+  :root{
+    --bg:#000000; --ink:#ffffff; --dim:#a0a0a0;
+    --line:rgba(255,255,255,.14);
+    --accent:#06c167; --panel:#111214;
+    --surface:rgba(255,255,255,.05);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+    line-height:1.5; -webkit-font-smoothing:antialiased;}
+  a{color:inherit}
+  .wrap{max-width:1060px; margin:0 auto; padding:0 clamp(20px,4vw,40px)}
+  .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:12px; color:var(--accent); font-weight:700}
+
+  nav{position:sticky; top:0; z-index:10; background:rgba(0,0,0,.8); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex; align-items:center; justify-content:space-between; height:60px}
+  .wordmark{font-weight:800; letter-spacing:-.04em; font-size:19px; text-decoration:none; color:var(--accent)}
+  nav .links{display:flex; gap:26px; align-items:center; font-size:14px}
+  nav .links a{text-decoration:none; color:var(--dim)}
+  nav .links a:hover{color:var(--ink)}
+  nav .links a.btn{color:#000}
+  nav .links a.btn:hover{color:#000}
+
+  /* L-04 (static): below 720px the text links collapse to keep the nav on one row;
+     the CTA stays. Mirror of the React build's md+ collapse. */
+  @media (max-width: 720px){
+    nav .links{gap:12px}
+    nav .links a:not(.btn){display:none}
+  }
+
+  .btn{display:inline-block; padding:11px 22px; border-radius:999px; background:var(--accent);
+    color:#000; font-weight:700; text-decoration:none; font-size:14px}
+  .btn:hover{filter:brightness(1.1)}
+
+  header.hero{padding:clamp(64px,10vh,110px) 0 clamp(30px,6vh,60px)}
+  h1{font-size:clamp(36px,5.4vw,66px); line-height:1.04; letter-spacing:-.03em; margin:.25em 0 .3em}
+  h1 em{font-style:normal; color:var(--accent)}
+  .sub{font-size:clamp(17px,2.1vw,22px); color:var(--dim); max-width:640px}
+
+  section{padding:clamp(44px,7vh,72px) 0; border-top:1px solid var(--line)}
+  h2{font-size:clamp(24px,3vw,34px); letter-spacing:-.02em; margin:0 0 10px}
+  .lead{color:var(--dim); max-width:620px; margin:0 0 34px}
+
+  .posts{display:grid; gap:16px}
+  article.card{background:var(--panel); border:1px solid var(--line); border-radius:24px; padding:30px 28px}
+  article.card .meta{display:flex; gap:12px; align-items:center; font-size:13px; color:var(--dim); margin-bottom:10px}
+  .tag{color:var(--accent); font-weight:700; letter-spacing:.06em; text-transform:uppercase; font-size:11px}
+  article.card h3{margin:0 0 8px; font-size:21px; letter-spacing:-.01em}
+  article.card p{margin:0 0 14px; color:var(--dim); font-size:15.5px}
+  .more{color:var(--accent); font-weight:700; text-decoration:none; font-size:14px}
+  .more:hover{text-decoration:underline}
+
+  details.post{background:var(--panel); border:1px solid var(--line); border-radius:24px; padding:0; margin-top:16px; overflow:hidden}
+  details.post summary{cursor:pointer; list-style:none; padding:22px 26px; font-weight:700; font-size:17px; letter-spacing:-.01em}
+  details.post summary::-webkit-details-marker{display:none}
+  details.post summary::after{content:"+"; float:right; color:var(--accent); font-weight:800; font-size:20px; line-height:1}
+  details.post[open] summary::after{content:"–"}
+  details.post .body{padding:0 26px 26px; color:var(--dim); font-size:15.5px; max-width:760px}
+  details.post .body p{margin:0 0 14px}
+  details.post .body strong{color:var(--ink)}
+  details.post .body code{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:1px 7px; font-size:13.5px; color:var(--ink)}
+  details.post .pull{border-left:3px solid var(--accent); padding:4px 0 4px 16px; margin:18px 0; color:var(--ink); font-weight:600}
+
+  footer{padding:44px 0 60px; border-top:1px solid var(--line); color:var(--dim); font-size:14px}
+  footer .flinks{display:flex; gap:22px; margin-bottom:14px; flex-wrap:wrap}
+  footer a{text-decoration:none; color:var(--dim)}
+  footer a:hover{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="wordmark" href="/">Back&nbsp;Seat</a>
+    <div class="links">
+      <a href="/how-it-works.html">How it works</a>
+      <a href="/faq.html">FAQ</a>
+      <a href="/guide.html">Driver's guide</a>
+      <a href="#" aria-current="page">Notes</a>
+      <a class="btn" href="/app.html">Open the app</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Engineering notebook</div>
+    <h1>How it's <em>actually</em> built.</h1>
+    <p class="sub">Short, honest posts from the Back Seat build log — measurements, bugs, and the
+    testing that keeps a screen working at 60 mph. No thought-leadership, just the work.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section style="border-top:none; padding-top:8px">
+  <div class="posts">
+
+    <article class="card">
+      <div class="meta"><span class="tag">Audio</span><span>Dec 2026</span></div>
+      <h3>Why backseat TV is so much quieter than the radio</h3>
+      <p>We measured every stream in the lineup with a proper loudness meter. Radio stations sat
+      around −11 LUFS; one TV source measured −31.9. That's not a Bluetooth quirk or a cheap
+      speaker — it's a 23 dB gap baked into the content itself. Here's how we evened it out
+      channel by channel, without a volume knob in sight.</p>
+      <a class="more" href="#post-loudness">Read the post ↓</a>
+    </article>
+
+    <article class="card">
+      <div class="meta"><span class="tag">Debugging</span><span>Dec 2026</span></div>
+      <h3>The encryption bug hiding inside a filename</h3>
+      <p>A handful of TV channels would die with the vaguest possible error. The cause turned out
+      to be beautiful: a video service hides its decryption key in the *filename* of the key URL,
+      raw bytes and all — and our server was corrupting those bytes with a routine text decode.
+      A forensic little hunt, and the fix that makes every channel load like the good ones.</p>
+      <a class="more" href="#post-keybug">Read the post ↓</a>
+    </article>
+
+    <article class="card">
+      <div class="meta"><span class="tag">Testing</span><span>Dec 2026</span></div>
+      <h3>Stress-testing for the road, not the demo</h3>
+      <p>A dashboard demo and a moving car are different planets: touchscreens misread taps,
+      cellular drops for no reason, passengers mash every button. So we modeled a rider who
+      tries to break things — poisoned settings, 200-mile-an-hour channel surfing, a security
+      probe of our own server. What survived, what didn't, and what a "video-game master
+      switch" has to do with any of it.</p>
+      <a class="more" href="#post-stress">Read the post ↓</a>
+    </article>
+
+  </div>
+</section>
+
+<section id="full">
+  <h2>The full posts</h2>
+  <p class="lead">Each one is a five-minute read, sanitized of anything that isn't ours to share.</p>
+
+  <details class="post" id="post-loudness">
+    <summary>Why backseat TV is so much quieter than the radio</summary>
+    <div class="body">
+      <p>After the first real in-car test, the report came back: TV was too quiet over Bluetooth,
+      and the radio was fine. The easy theories were Bluetooth compression, device volume, bad
+      speakers. All wrong.</p>
+      <p>Video is delivered as segmented streams, so we pulled one segment the same way the app
+      does, decrypted it, and ran it through an EBU R128 loudness meter — the same standard
+      broadcast engineers use. The TV source measured <strong>−31.9 LUFS</strong>. The default
+      radio station measured <strong>−8.9</strong>. That's a 23 dB difference — the TV audio was
+      roughly fourteen times quieter in amplitude, on any speaker, through any wire.</p>
+      <div class="pull">Bluetooth was never the problem. It was just the messenger.</div>
+      <p>The interesting part is what a fix looks like. A single volume boost would be wrong:
+      measuring <em>every</em> station showed radio spanning −8 to −22 LUFS by itself. So the app
+      now carries a per-channel correction table — every stream measured individually and mapped
+      to one common loudness target — with a limiter behind it so a boosted dramatic moment can't
+      clip. Riders hear the same level whether they're on talk radio or cartoons.</p>
+      <p>The general lesson for anyone mixing media sources: <strong>normalize with a meter, not
+      your ears.</strong> Ears adapt in seconds and lie for hours.</p>
+    </div>
+  </details>
+
+  <details class="post" id="post-keybug">
+    <summary>The encryption bug hiding inside a filename</summary>
+    <div class="body">
+      <p>Some TV channels played perfectly. Others failed with an error so generic it was useless.
+      Same server, same app, same network — so we did what you do: compared a working channel and
+      a broken one byte by byte.</p>
+      <p>The streams are encrypted with AES-128, and the player fetches a 16-byte key to decrypt
+      each chunk. Buried in the key's <em>URL</em> was the giveaway: the filename wasn't a name at
+      all — it was the <strong>raw key bytes themselves</strong>, pasted into the path. Those bytes
+      aren't valid text in any encoding.</p>
+      <p>Our server rewrote playlists to keep those key URLs working, and it did that rewrite on
+      decoded text. Every byte that wasn't valid text became the Unicode replacement character —
+      you could see it right in the URL: <code>%EF%BF%BD</code>, over and over. The player then
+      requested a key at an address that no longer existed, received the wrong kind of file back,
+      and every segment failed to decrypt. Channel dead, reason: <em>nothing</em>.</p>
+      <div class="pull">The fix: treat playlist bytes as bytes, not text. Escape each one
+      individually so what goes out is bit-for-bit what came in.</div>
+      <p>After the fix, the same channel that had been failing decrypted into a clean video
+      stream on the first try. The broader lesson: <strong>"just decode it as UTF-8" is a
+      silent corrupter</strong> whenever the data is really binary wearing a text costume — and
+      in streaming media, that costume is everywhere.</p>
+    </div>
+  </details>
+
+  <details class="post" id="post-stress">
+    <summary>Stress-testing for the road, not the demo</summary>
+    <div class="body">
+      <p>A product that lives in a car has enemies a desk never sees: a touchscreen that reads a
+      resting fingertip as a swipe, cellular that vanishes between towers, and a back-seat
+      passenger whose entire job is to poke the screen randomly.</p>
+      <p>So the test plan escalates through four levels of user behavior. Level one: use it as
+      intended. Level two: use it sloppily — half-taps, drifty fingers, garbage in saved
+      settings. Level three: be adversarial — poison the storage with malformed data, hammer
+      buttons in storms, probe the server for security holes. Level four: combine abuse — valid
+      input in invalid states, features interfering with each other.</p>
+      <p>That process earned its keep immediately. It caught a security hole where the video
+      proxy would have relayed <em>anyone's</em> traffic, a hidden touch-gesture bug that would
+      have made a safety switch unusable on a real touchscreen, and the encryption bug from the
+      post above. It also cleared the things that <em>didn't</em> break: settings survived
+      hostile data, buttons survived mashing, and passengers couldn't reach driver controls no
+      matter how they tapped.</p>
+      <p>One design decision came straight out of a near-miss: a <strong>master switch</strong>
+      that turns every volume correction off, mid-song, with a long-press — the way games give
+      you a settings escape hatch. If a measurement ever misfires in the wild, the driver fixes
+      it in three seconds without pulling over. Testing finds bugs; escape hatches forgive
+      the ones testing missed.</p>
+    </div>
+  </details>
+
+</section>
+
+<section>
+  <h2>Give your passengers a better 20 minutes.</h2>
+  <p class="lead">The notebook is the how. The app is the why. Open it and put a channel on.</p>
+  <p style="margin-top:26px"><a class="btn" href="/app.html">Open the app →</a></p>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="flinks">
+      <a href="/">Home</a>
+      <a href="/guide.html">Driver's guide</a>
+      <a href="#">Notes</a>
+    </div>
+    <div>Back Seat — a passenger screen for rideshare drivers. Free, ad-free, and open about how it works.</div>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Blog",
+  "name": "The engineering notebook — Back Seat",
+  "description": "Short, honest engineering posts from the build log of a rideshare passenger screen.",
+  "blogPost": [
+    { "@type": "BlogPosting", "headline": "Why backseat TV is so much quieter than the radio",
+      "keywords": "audio, loudness, EBU R128, LUFS" },
+    { "@type": "BlogPosting", "headline": "The encryption bug hiding inside a filename",
+      "keywords": "AES-128, HLS, UTF-8, debugging" },
+    { "@type": "BlogPosting", "headline": "Stress-testing for the road, not the demo",
+      "keywords": "stress testing, QA, touchscreens" }
+  ]
+}
+</script>
+
+</body>
+</html>
