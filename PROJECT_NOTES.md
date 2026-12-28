@@ -810,3 +810,21 @@ nav CTA #000 on accent, desktop + mobile screenshots OK.
 **Not done (deliberate, green-light gate):** robots.txt still Disallow: /,
 sitemap not submitted, no GSC touches, no URL swap. React build (launch/scaffold)
 is 2.0 — not deployed, unchanged except prior commits.
+
+## GO PUBLIC — robots flipped, sitemap live (2026-12-28)
+
+Devin: "the current version is the version for public with a future rollout to
+be the 2.0 app version." So the launch pages at /launch/ are the public site of
+record; the React build (launch/scaffold) waits for the 2.0 root swap.
+
+- robots.txt: Disallow: / -> Allow: / + Sitemap line pointing at
+  https://www.rideshare.t64.org/launch/sitemap.xml
+- sitemap.xml: public URLs for /launch/, /launch/guide.html, /launch/posts.html
+  with lastmod 2026-12-28; 2.0 swap note kept in the comment (no /app.html yet —
+  it would 404).
+- Verified: both serve live after push.
+
+BLOCKED: Google Search Console submission — the GSC connector token is revoked
+(invalid_grant). Devin must re-auth the connector (or submit the sitemap by hand
+at search.google.com/search-console -> Sitemaps -> https://www.rideshare.t64.org/launch/sitemap.xml).
+The sitemap is already discoverable via robots.txt.

@@ -1,4 +1,7 @@
 User-agent: *
-Disallow: /
+Allow: /
 
-# Demo-only for now. Flip to Allow and add a sitemap when the public launch page ships.
+# Back Seat — public launch pages live at /launch/; the passenger app is the
+# site root. The 2.0 rebuild (launch/scaffold) will become the root landing
+# page later; nothing here changes until that swap.
+Sitemap: https://www.rideshare.t64.org/launch/sitemap.xml
