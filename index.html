@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-15">
+<meta name="build" content="rs-2026-12-27-16">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -170,6 +170,18 @@
   .greet h1{margin:0; font-size:clamp(30px,4.2vw,58px); font-weight:750; letter-spacing:-.025em; line-height:1.02;}
   .greet-sub{margin-top:.5em; font-size:clamp(13px,1.4vw,18px); color:var(--ink-dim);}
   .tripwidget{flex:none; padding:14px 22px; border-radius:20px; min-width:clamp(180px,17vw,230px);}
+  /* weather widget + trip widget sit side by side in the head */
+  .home-head-r{display:flex; align-items:stretch; gap:clamp(10px,1.1vw,16px); flex:none;}
+  .wxwidget{flex:none; padding:14px 22px; border-radius:20px; min-width:clamp(150px,15vw,200px);
+    text-align:left; border:1px solid var(--line); cursor:pointer; transition:transform .12s ease;}
+  .wxwidget:active{transform:scale(.99);}
+  .wxwidget.hidden{display:none;}
+  .wxwidget .hww-row{display:flex; align-items:baseline; gap:8px;}
+  .wxwidget .hww-i{font-size:clamp(18px,2vw,26px); line-height:1;}
+  .wxwidget .hww-t{font-size:clamp(18px,2vw,26px); font-weight:750; letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .wxwidget .hww-l{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-dim); margin-top:2px;}
+  .wxwidget .hww-s{margin-top:6px; font-size:clamp(12px,1.2vw,15px); color:var(--ink-dim);}
   .tw-row{display:flex; align-items:baseline; justify-content:space-between; gap:16px;}
   .tw-n{font-size:clamp(24px,2.8vw,38px); font-weight:750; font-variant-numeric:tabular-nums; letter-spacing:-.02em;}
   .tw-sp{font-size:clamp(15px,1.6vw,20px); font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.01em;
@@ -232,7 +244,9 @@
   .hcard .hc-k{position:relative; z-index:2; font-size:clamp(10px,1vw,12px); letter-spacing:.22em;
     text-transform:uppercase; color:var(--ink-dim);}
   .hcard .hc-t{position:relative; z-index:2; font-size:clamp(18px,1.9vw,26px); font-weight:700;
-    letter-spacing:-.015em; margin-top:.22em; line-height:1.1;}
+    letter-spacing:-.015em; margin-top:.22em; line-height:1.1;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .hcard-big .hc-t{-webkit-line-clamp:3;}
   .hcard .hc-s{position:relative; z-index:2; font-size:clamp(12px,1.1vw,14px); color:var(--ink-dim);
     margin-top:.35em; line-height:1.3;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
@@ -667,13 +681,23 @@
       <h1 id="greet">Good evening.</h1>
       <div class="greet-sub" id="greet-sub"></div>
     </div>
-    <div class="tripwidget glass-card">
-      <div class="tw-row">
-        <div class="tw-n" id="tw-time">0:00</div>
-        <div class="tw-sp"><span id="tw-speed">—</span><span class="tw-spu">mph</span></div>
+    <div class="home-head-r">
+      <button class="wxwidget glass-card" id="home-wx" aria-label="Weather">
+        <div class="hww-row">
+          <span class="hww-i" id="hww-i">☀️</span>
+          <span class="hww-t" id="hww-t">—</span>
+        </div>
+        <div class="hww-l">Weather</div>
+        <div class="hww-s" id="hww-s">Loading forecast…</div>
+      </button>
+      <div class="tripwidget glass-card">
+        <div class="tw-row">
+          <div class="tw-n" id="tw-time">0:00</div>
+          <div class="tw-sp"><span id="tw-speed">—</span><span class="tw-spu">mph</span></div>
+        </div>
+        <div class="tw-l">Time on trip</div>
+        <div class="tw-m" id="tw-miles">0.0 mi</div>
       </div>
-      <div class="tw-l">Time on trip</div>
-      <div class="tw-m" id="tw-miles">0.0 mi</div>
     </div>
   </div>
   <div class="home-body">
@@ -1366,7 +1390,7 @@
     document.body.classList.toggle("hasrail", true);
     document.body.classList.toggle("video-mode", name === "player" && !!(state.channel && (state.channel.video || state.channel.twitch)));
     if (name === "player" && state.channel) state.kind = state.channel.category === "tv" ? "tv" : "music";
-    if (name === "home"){ tickClock(); renderHome(); if (!weatherData) fetchWeather(); }
+    if (name === "home"){ tickClock(); renderHome(); if (!weatherData) fetchWeather(); loadHomeHeadline(); }
     if (name === "map" || name === "home") startTrip(); else stopTrip();
     if (name === "weather") startWeather(); else stopWeather();
     if (name === "news") startNews(); else stopNews();
@@ -1443,7 +1467,11 @@
     var theme = document.body.getAttribute("data-theme") === "light" ? "light" : "dark";
     var job = HOME_BG[key];
     var col = job[theme] || "";
-    document.documentElement.style.setProperty("--home-bg", col || "var(--bg)");
+    // "auto" must drop the inline property, not set it to var(--bg): an inline
+    // custom property resolves on <html> where :root (the dark block) wins, so
+    // the light theme would keep a black home background.
+    if (col) document.documentElement.style.setProperty("--home-bg", col);
+    else document.documentElement.style.removeProperty("--home-bg");
   }
   function applyHomeSky(){
     var home = $("home");
@@ -1552,16 +1580,16 @@
 
   function renderHome(){
     renderHero();
+    renderHomeWx();
     var box = $("home-cards"); box.innerHTML = "";
     var cards = [];
-    cards.push({ id: "about", k: "About me", t: "Why I drive", s: PROFILE.name + " · " + PROFILE.rating + " · " + PROFILE.totalTrips + " trips", go: "about" });
+    // Watch: the first live Pluto news channel, or whatever is on screen.
+    cards.push({ id: "tv", k: "Watch", t: "Live TV", s: "477 free channels · Pluto TV, news, movies", go: "tv", accent: "#6f4cff" });
+    cards.push({ id: "news", k: "News", t: homeHeadline || "Local headlines", s: homeHeadline ? ((homeHeadlineSrc || "Albuquerque") + " · Albuquerque & New Mexico") : "Albuquerque & New Mexico", go: "news", accent: "#2f6bb0" });
+
+    // Discover keeps the big tile.
     var sp = spotCity.spots[0];
     cards.push({ id: "discover", k: "Discover", t: sp.name, s: sp.blurb, go: "discover", big: true });
-    var wx = wxSummary();
-    var wxc = weatherData && weatherData.data && weatherData.data.current;
-    var wxa = wxc ? wxArt(wxc.weather_code, wxc.is_day === 1) : null;
-    cards.push({ id: "weather", k: "Weather", t: wx ? wx.text : "—", s: wx ? "Right now in " + spotCity.city : "Loading forecast…", go: "weather",
-      art: wxa ? wxa.svg : "", artBg: wxa ? wxa.bg : "" });
 
     // Discover is the big square on the right; the rest stack small on the left.
     var big = null, small = [];
@@ -1575,7 +1603,10 @@
         '<span class="hc-k">' + esc(c.k) + '</span>' +
         '<span class="hc-t">' + esc(c.t) + '</span>' +
         '<span class="hc-s">' + esc(c.s || "") + '</span>';
-      b.addEventListener("click", function(){ show(c.go); });
+      b.addEventListener("click", function(){
+        if (c.id === "tv") { openGrid("tv"); return; }
+        show(c.go);
+      });
       left.appendChild(b);
     });
     if (left.children.length) box.appendChild(left);
@@ -1583,6 +1614,7 @@
       var bb = document.createElement("button"); bb.className = "hcard hcard-big";
       var photos = spotCity.spots.filter(function(x){ return x.img; });
       var bgSrc = (photos[0] || spotCity.spots[0]).img;
+      if (bgSrc) bb.className += " has-art";
       bb.innerHTML = (bgSrc ? '<img class="hc-bg" src="' + esc(bgSrc) + '" alt="">' : '') +
         (bgSrc ? '<span class="hc-scrim"></span>' : '') +
         '<span class="hc-glow"></span>' +
@@ -1594,6 +1626,20 @@
       startDiscoverShuffle(bb, big);
     }
   }
+
+  // ── Home weather widget (top, beside the trip widget) ────────────
+  function renderHomeWx(){
+    var el = $("hww-t"), ic = $("hww-i"), sub = $("hww-s"), btn = $("home-wx");
+    if (!el) return;
+    if (settings.show.weather === false){ btn.classList.add("hidden"); return; }
+    btn.classList.remove("hidden");
+    var w = wxSummary();
+    if (!w){ el.textContent = "—"; ic.textContent = "☀️"; sub.textContent = "Loading forecast…"; return; }
+    ic.textContent = w.icon;
+    el.textContent = Math.round(weatherData.data.current.temperature_2m) + "° " + w.text.replace(/^\S+\s*/, "");
+    sub.textContent = "Right now in " + spotCity.city;
+  }
+  $("home-wx").addEventListener("click", function(){ show("weather"); });
 
   // Rotate the big Discover tile through the photo spots while Home is up.
   var dshuffle = { timer: 0, i: 0 };
@@ -3176,6 +3222,24 @@
   // Tapping a story opens the QR sheet so the story opens on the
   // passenger's phone instead of navigating the car tablet away.
   var newsLoaded = false, newsTimer = null;
+  // Home's News bar shows the newest headline without needing the News screen
+  // to have been opened. Same Worker route, cached for the session.
+  var homeHeadline = "", homeHeadlineSrc = "", homeHeadlineTried = false;
+  function loadHomeHeadline(){
+    if (homeHeadlineTried) return;
+    homeHeadlineTried = true;
+    fetch(WORKER_BASE + "/news?q=" + encodeURIComponent("Albuquerque OR \"New Mexico\" OR ABQ"), {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var it = (d && d.items && d.items[0]) || null;
+        if (!it) return;
+        homeHeadline = it.title || "";
+        homeHeadlineSrc = it.source || "";
+        if (state.screen === "home") renderHome();
+      })
+      .catch(function(){});
+  }
+
   function loadNews(){
     var list = $("news-list");
     if (!list) return;
