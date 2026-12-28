@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-28-3">
+<meta name="build" content="rs-2026-12-28-4">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -1342,7 +1342,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       if (saved.theme === "auto" || saved.theme === "dark" || saved.theme === "light") settings.theme = saved.theme;
       if (typeof saved.homeBg === "string") settings.homeBg = saved.homeBg;
       if (typeof saved.stillResetMin === "number") settings.stillResetMin = saved.stillResetMin;
-      if (typeof saved.topSpace === "number") settings.topSpace = saved.topSpace;
+      if (typeof saved.topSpace === "number" && saved.topSpace >= 0 && saved.topSpace <= 120) settings.topSpace = saved.topSpace;
       if (saved.flatMode === true) settings.flatMode = true;
     }
   } catch(e){}
@@ -1450,7 +1450,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       var dest = b.getAttribute("data-nav");
       b.classList.toggle("on", state.screen === navTarget(dest));
       var playing = state.channel && state.channel.category === dest &&
-                    ((state.channel.video && !video.paused) || (!state.channel.video && !audio.paused));
+                    ((state.channel.video && !video.paused) || (!state.channel.video && !audioActive(state.channel).paused));
       b.classList.toggle("playing", !!playing);
       var vis = dest === "home" ? true : (settings.show[dest] !== false);
       b.classList.toggle("hidden", !vis);
@@ -1773,25 +1773,22 @@ body.flat-mode .flatbadge{display:inline-block;}
       });
       row.appendChild(t); box.appendChild(row);
     });
-  }
-  (function(){
-    // Master switch for the loudness engine. Rider-proof: Settings is
-    // long-press-only, so a passenger can't reach it by tapping around.
-    var row = document.createElement("div"); row.className = "row";
-    row.innerHTML = '<div><div class="lab">Volume balancing</div>' +
+
+    // Master switch for the loudness engine. Rebuilt on every Settings open
+    // (openSettings clears #exp-rows, so appending a row once at load lost it).
+    var vrow = document.createElement("div"); vrow.className = "row";
+    vrow.innerHTML = '<div><div class="lab">Volume balancing</div>' +
       '<div class="hint">Evens out radio and TV loudness. OFF = every stream plays raw, as before.</div></div>';
-    var t2 = document.createElement("div"); t2.className = "tog";
-    t2.setAttribute("role","switch");
-    function paint(){ t2.classList.toggle("on", !settings.flatMode); }
-    t2.addEventListener("click", function(){
+    var vt = document.createElement("div"); vt.className = "tog" + (settings.flatMode ? "" : " on");
+    vt.setAttribute("role","switch");
+    vt.addEventListener("click", function(){
       settings.flatMode = !settings.flatMode;
-      saveSettings(); paint(); applyFlatMode();
+      saveSettings(); vt.classList.toggle("on", !settings.flatMode); applyFlatMode();
       if (state.channel && (state.screen === "player"))
         $("pl-state").textContent = settings.flatMode ? "Flat volume · raw streams" : "Balanced volume";
     });
-    row.appendChild(t2); paint();
-    var box = $("exp-rows"); if (box) box.appendChild(row);
-  })();
+    vrow.appendChild(vt); box.appendChild(vrow);
+  }
   $("settings").addEventListener("click", function(e){ if (e.target === $("settings")) closeSettings(); });
   $("set-close").addEventListener("click", closeSettings);
   $("set-reload").addEventListener("click", function(){ location.reload(); });
@@ -2082,7 +2079,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     list.forEach(function(c){
       var b = document.createElement("button");
       var isLive = state.channel && state.channel.id === c.id &&
-                   (c.video && !video.paused) || (!c.video && !audio.paused);
+                   (c.video && !video.paused) || (!c.video && !audioActive(c).paused);
       b.className = "card" + (state.channel && state.channel.id === c.id ? " playing" : "");
       b.innerHTML =
         '<span class="dot" style="background:' + (c.accent || "#06c167") + ';color:' + inkOn(c.accent || "#06c167") + '">' + esc(c.short || "♪") + '</span>' +
@@ -2100,6 +2097,16 @@ body.flat-mode .flatbadge{display:inline-block;}
   var metaTimer = null, hls = null;
   audio.referrerPolicy = "no-referrer";
   video.referrerPolicy = "no-referrer";
+  // The loudness engine (Web Audio) needs CORS: createMediaElementSource on a
+  // stream that did not answer with Access-Control-Allow-Origin outputs silence.
+  // So the engine gets its own element in CORS mode; channels that cannot be
+  // processed (no CORS, Twitch) keep our plain direct element unchanged.
+  var audioEng = document.createElement("audio");
+  audioEng.preload = "none";
+  audioEng.referrerPolicy = "no-referrer";
+  audioEng.crossOrigin = "anonymous";
+  document.body.appendChild(audioEng);
+  function audioActive(c){ return (c && volCanProcess(c)) ? audioEng : audio; }
 
   // ── Loudness engine (Web Audio gain + limiter) ────────────────────
   // Channels arrive at wildly different volumes (measured: music -8..-22 LUFS,
@@ -2200,7 +2207,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   };
   // Called from playChannel once the channel is known. Safe to call every time.
   function volApply(c){
-    var el = c.video ? video : audio;
+    var el = c.video ? video : audioEng;
     var key = c.video ? "video" : "audio";
     // switching kinds means the OTHER element is idle; reset its gain to passthrough
     var idleKey = c.video ? "audio" : "video";
@@ -2240,6 +2247,8 @@ body.flat-mode .flatbadge{display:inline-block;}
   video.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
   audio.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
   audio.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
+  audioEng.addEventListener("playing", function(){ $("pl-state").textContent = "Playing"; });
+  audioEng.addEventListener("error",   function(){ $("pl-state").textContent = "Channel unavailable"; });
 
   // One-shot auto-recovery for fatal hls.js errors. A single hiccup (starved
   // buffer, dropped segment, expired key) should never end in "Channel
@@ -2286,6 +2295,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (opts && opts.silent) { /* keep retryCount: this call IS the retry */ }
     else state.retryCount = 0;
     audio.pause(); audio.removeAttribute("src"); audio.load();
+    audioEng.pause(); audioEng.removeAttribute("src"); audioEng.load();
     video.pause(); video.removeAttribute("src"); video.load();
     volApply(c);
 
@@ -2337,8 +2347,9 @@ body.flat-mode .flatbadge{display:inline-block;}
       video.style.display = "none";
       $("embedwrap").style.display = "none";
       $("art-glyph").style.display = "block";
-      audio.src = c.url;
-      audio.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
+      var ael = volCanProcess(c) ? audioEng : audio;
+      ael.src = c.url;
+      ael.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
       startMeta(c);
     }
     if (opts.silent) return;
@@ -2432,18 +2443,21 @@ body.flat-mode .flatbadge{display:inline-block;}
 
   function togglePause(){
     if (!state.channel) return;
-    var el = state.channel.video ? video : audio;
+    var el = state.channel.video ? video : audioActive(state.channel);
     if (el.paused){ el.play().catch(function(){}); $("pl-pause").textContent = "Pause"; }
     else { el.pause(); $("pl-pause").textContent = "Play"; $("pl-state").textContent = "Paused"; }
   }
   audio.addEventListener("pause", function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Play"; });
   audio.addEventListener("play",  function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Pause"; });
+  audioEng.addEventListener("pause", function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Play"; });
+  audioEng.addEventListener("play",  function(){ if (state.channel && !state.channel.video) $("pl-pause").textContent = "Pause"; });
 
   function stopAll(){
     try { twitchStop(); } catch(e){}
     clearInterval(metaTimer); metaTimer = null;
     killHls();
     try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch(e){}
+    try { audioEng.pause(); audioEng.removeAttribute("src"); audioEng.load(); } catch(e){}
     try { video.pause(); video.removeAttribute("src"); video.load(); } catch(e){}
     state.channel = null;
   }

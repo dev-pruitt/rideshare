@@ -828,3 +828,43 @@ BLOCKED: Google Search Console submission — the GSC connector token is revoked
 (invalid_grant). Devin must re-auth the connector (or submit the sitemap by hand
 at search.google.com/search-console -> Sitemaps -> https://www.rideshare.t64.org/launch/sitemap.xml).
 The sitemap is already discoverable via robots.txt.
+
+## Phase 1 — audio silent fix + Volume balancing row back in Settings (build rs-2026-12-28-4)
+
+Devin: "fix audio still not working and the tools are not in the settings like we talked about."
+
+### Root cause A — audio silent: Web Audio on a non-CORS element outputs zeroes
+Console (live, playing Litt Live Lofi): `MediaElementAudioSource outputs zeroes due to
+CORS access restrictions for https://das-sa39.cdnstream1.com/5582_128`.
+The loudness engine called `ctx.createMediaElementSource(audio)` on the shared `<audio>`
+element WITHOUT putting it in CORS mode → the graph outputs silence even though the
+element reports "Playing". Proven in a controlled browser experiment on the same URL:
+`peak=0` without `crossOrigin`, `peak=0.97` with `crossOrigin="anonymous"`.
+
+**Fix:** the engine now has its own `audioEng` element (`crossOrigin="anonymous"`),
+created at boot. Channels the engine can process (CORS-clean music + all Pluto) play
+through `audioEng`; channels it cannot process (NO_CORS hosts, Twitch) still play
+through the original plain `audio` element — unchanged behaviour. `audioActive(c)`
+picks the element everywhere state is read (rail "playing", grid card, pause button,
+stopAll). AudioContext resume on pointerdown unchanged.
+
+Verified locally (8788, build -4): engine element plays in CORS mode (time advancing,
+console clean), flat-mode on → still plays, non-CORS fallback (Música Mexicana
+Clásica → stupidpotato.com) plays through the plain element as before.
+
+### Root cause B — "tools not in settings": the Volume balancing row was wiped on open
+`openSettings()` clears `#exp-rows` and calls `buildExpRows()` (7 nav toggles). The
+Volume balancing row was appended ONCE at page load → the first Settings open erased it.
+**Fix:** the row is now built inside `buildExpRows()` and reflects `settings.flatMode`
+every time Settings opens. Verified: Settings → rows = Music, Watch, News, Ride,
+Discover, Weather, About, **Volume balancing**; toggling flips settings.flatMode,
+persists, and the reopened sheet shows the right state.
+
+### Also fixed — corrupt saved topSpace
+Dev's device had `topSpace: 1000000000` in localStorage (every screen pushed a billion
+px down). Load now only accepts 0–120; out-of-range values fall back to the default 22.
+
+### Known (pre-existing, not touched): shared `<video>` + Web Audio
+Pluto video is wired into Web Audio via the shared `<video>` element (hls.js → MSE
+blob, same-origin → fine). Once wired, a later non-Pluto direct-mp4 channel in the same
+element can hit the same CORS zeroes. Separate from this fix; flag for the next pass.
