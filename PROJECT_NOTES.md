@@ -621,3 +621,59 @@ audibly compress loud radio masters (they peak at/above −6). It's parked at
 −1 dB now so it only catches true overshoot from boosted TV channels.
 
 Verified: node --check clean; live build rs-2026-12-28-1 serving.
+
+## Stress test run — desk battery (2026-12-28, worker v1e3aeb4)
+
+Levels 1–4 driven against the live site in Chrome (iPad viewport, touch).
+
+**Found & fixed (worker, deployed):**
+1. **Open CORS proxy (Level 3 security).** `/pluto/proxy?url=` relayed ANY url
+   with `access-control-allow-origin: *` — example.com fetched 200 through it.
+   Anyone on the internet could ride our Worker. Fixed with a host allowlist
+   (`*.pluto.tv`, `*.plutotv.net`), deny-by-default → 403 "host not allowed".
+2. **AES key corruption (Level 4 combination abuse — the big one).** Pluto's
+   key URL filename embeds the raw 16-byte key. Non-UTF-8 bytes in
+   `rewritePlaylist`'s `r.text()` became U+FFFD replacement chars, so browsers
+   requested a mangled key path, got an m3u8 back instead of the key, and every
+   segment failed to decrypt: hls.js `fragParsingError` → FATAL → **"Channel
+   unavailable"**. This is very plausibly the "some channels struggling" from
+   the live test. Fixed with byte-safe latin1 escaping (`urlFromLatin1`,
+   `fetchPreservingBytes`).
+3. **Key endpoint lies about content-type.** Pluto returns the 16-byte key
+   with `content-type: application/vnd.apple.mpegurl`, so our playlist-
+   sniffing rewrote the KEY as a playlist. Now `.key` extensions and ≤64-byte
+   mpegurl bodies pass through as `application/octet-stream`.
+
+**Verified after fixes:** key fetch returns exactly 16 bytes matching upstream;
+openssl-decrypted segment probes clean (5 s, 640×360 h264); browser playback
+plays end-to-end; 14-channel surf marathon (4 s dwell) — 0 "Channel
+unavailable", 12/14 reached Playing within ~3 s (2 still buffered at check time,
+both played after).
+
+**Found & fixed (app, build rs-2026-12-28-2):**
+4. **Flat-mode long-press was unusable on a real touchscreen (Level 2 sloppy
+   use).** ANY `pointermove` canceled the hold — a resting finger always drifts.
+   Fixed: cancel only past 12 px of movement. Battery: micro-drift toggles ✓,
+   60 px swipe cancels ✓, quick tap no-op ✓, 6-toggle storm perfectly
+   alternating with zero ghost timers, localStorage stays in sync ✓,
+   survives session reset AND hard reload ✓.
+
+**Held up (no fix needed):**
+- localStorage poison (garbage suffix, NaN, ±Infinity, 1e9 topSpace, prototype
+  pollution keys, wrong types): loader never crashes, bad types ignored, only
+  `flatMode === true` is honored, Infinity idle harmless.
+- 6× Music↔Pluto flip storm at ~120 ms dwell: zero page errors, idle element
+  gain resets, final state consistent; Worker proxy handled every id.
+- Pause/change button storms (8 taps each): consistent end state.
+- Rider-proofing: 40 random player taps + 10 fast double-taps on channel name —
+  flat mode never toggled. Settings row unreachable without long-press.
+
+**Known gaps (logged, not fixed tonight):**
+- Sustained Slow-4G starvation eventually trips hls.js fatal → "Channel
+  unavailable" with no auto-retry. Queued: one-shot re-load on fatal network
+  error after ~5 s.
+- CORB console noise from one cross-origin resource (harmless, cosmetic).
+- Worker still buffers full segments before responding (added latency under
+  congestion; the streaming-through fix remains the queued lever).
+- `/nowplaying?url=` accepts any URL but returns only title/no-body — cannot
+  exfiltrate content (verified: no body relay), low risk, add allowlist someday.
