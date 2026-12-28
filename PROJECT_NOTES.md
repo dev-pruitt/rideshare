@@ -783,3 +783,30 @@ unchanged until green light.
 
 Deploy recipe (when Devin approves): build `launch/scaffold`, copy `dist/` to
 `launch/` (or wherever the swap plan lands), push. NOT pushed yet.
+
+## Public-readiness pass — static launch pages fixed + metadata (2026-12-28)
+
+Devin: "push the fix now and get everything ready for public setup; React/app is 2.0."
+So the STATIC launch pages (the live site of record at /launch/) got the fixes:
+
+1. **L-04 for static (was still overflowing live):** no media queries existed at all.
+   Added `@media (max-width:720px){ nav .links a:not(.btn){display:none} }` to
+   index.html and posts.html (guide had only 2 links, no overflow). Verified 0px
+   overflow at 390 and 320 on all three pages (was 83px on index, 18px on posts).
+2. **Nav CTA contrast bug (pre-existing, caught by screenshot):** `nav .links a`
+   (dim grey) outranked `.btn` (black text on green) → ~1.9:1 contrast on the
+   "Open the app" pill in the nav on all 3 pages. Fixed with
+   `nav .links a.btn{color:#000}`. Computed style now rgb(0,0,0) on rgb(6,193,103).
+3. **og:image + canonical + twitter:card:** new `launch/og-card.png` (1200×630,
+   PIL-generated: black canvas, green accent, hero headline). All 3 pages now have
+   og:url, og:image(+w/h), twitter:card=summary_large_image, canonical.
+   Canonicals point at /launch/ URLs until the green-light swap.
+4. **LICENSE file created** (MIT, Copyright 2026 Devin Pruitt) — pages claimed
+   "Open source (MIT)" but repo had no LICENSE.
+
+Verified: HTML parse clean on all 3, link sanity, 0px overflow @390 and @320,
+nav CTA #000 on accent, desktop + mobile screenshots OK.
+
+**Not done (deliberate, green-light gate):** robots.txt still Disallow: /,
+sitemap not submitted, no GSC touches, no URL swap. React build (launch/scaffold)
+is 2.0 — not deployed, unchanged except prior commits.
