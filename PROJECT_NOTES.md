@@ -677,3 +677,34 @@ both played after).
   congestion; the streaming-through fix remains the queued lever).
 - `/nowplaying?url=` accepts any URL but returns only title/no-body — cannot
   exfiltrate content (verified: no body relay), low risk, add allowlist someday.
+
+## Auto-recovery refinement (2026-12-28, build -3)
+
+The last queued gap from the stress run: a fatal hls.js error stranded the rider
+on "Channel unavailable" with no recourse. Shipped `hlsFatalRecover(c, d)`:
+
+- Triggers ONLY on fatal NETWORK_ERROR / MEDIA_ERROR from the app's own hls
+  error handler (other fatals still show Channel unavailable — a codec problem
+  won't fix itself by reloading).
+- One shot per channel attempt: tears down hls + the video element and replays
+  the SAME channel silently after 4 s, status "Reconnecting…".
+- Second fatal = genuinely down → Channel unavailable, no retry spin.
+- `state.retryCount` resets on every user-initiated playChannel; the silent
+  retry path preserves it (so the retry IS the second strike).
+- The 4 s delayed replay re-checks `state.channel` — a rider who switched
+  channels during the wait is never hijacked.
+
+Verified live (browser, real playback):
+- Healthy streams: 7 channels × several minutes, including 9-tile surf marathons
+  — recovery never fired (it only sees fatal errors).
+- Forced fatal #1 (killed manifest+segments for 40 s, healed before retry):
+  Buffering… → Playing on the silent retry, 0 user action.
+- Forced fatal #2 (40 s kill spanning the retry too): Channel unavailable after
+  exactly one retry — no loop — and a retap of the same tile played instantly
+  once the network healed.
+- Recovery is re-armed per channel: the retap and the next channel both played.
+- Console clean (only the pre-existing cosmetic CORB notice).
+
+Remaining known gaps: Worker still buffers segments fully before responding
+(streaming-through stays queued); CORB cosmetic noise; Twitch autoplay warning
+in emulated hidden viewports only (never seen on-device).
