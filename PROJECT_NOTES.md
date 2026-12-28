@@ -492,3 +492,19 @@ sky classes (`body[data-theme="light"] #home.sky-*.home-sky`) with much lower al
 fits without the ellipsis cutting the name.
 
 Verified light + dark at 1024 and 500 wide; live build rs-2026-12-27-18.
+
+## Bigger greeting, name line removed (2026-12-27, build -19)
+
+Per Devin: the "Devin · 4.96★" line under "Good evening." is gone — the About-me widget in
+the head row already carries name + rating.
+
+- Removed `#greet-sub` markup, its two writers (`applyProfile`, `applyPlatform`) and the
+  `.greet-sub` CSS. `applyPlatform`'s `sub` var had no other reader — dropped too.
+- **Greeting goes big**: `.greet h1` now `clamp(38px,6vw,78px)` (was 30–58).
+- To give it room, `.greet{flex:1 1 420px}` means the three widgets wrap to their own
+  right-aligned row beneath it in the normal desktop layout (at 1024 they sat in the same
+  row and the greeting was squeezed to 286px and wrapped to two lines). Under 900px the
+  widget row is already full-width from build -17.
+- `.greet{flex:0 0 auto}` in the ≤700px block — the head is `flex-direction:column` there,
+  so a 420px flex-basis becomes a 420px *height* and leaves a big empty gap.
+- Verified 500px and 1024px, light + dark; live build rs-2026-12-27-19.
