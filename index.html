@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-23">
+<meta name="build" content="rs-2026-12-28-1">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -372,7 +372,12 @@
   #player .state{font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim);}
 
   /* ── Theater mode: the picture takes the whole screen ─────────── */
-  #pl-theater{display:none;}
+  .flatbadge{display:none; font-size:10px; font-weight:800; letter-spacing:.12em;
+  color:var(--ink-dim); border:1px solid var(--line); border-radius:6px;
+  padding:3px 7px; margin:2px 0 0 2px; align-self:center; white-space:nowrap;}
+body.flat-mode .flatbadge{display:inline-block;}
+#pl-name{cursor:default;}
+#pl-theater{display:none;}
   body.video-mode #pl-theater{display:inline-flex; align-items:center; gap:8px;}
   body.theater #rail{display:none;}
   body.theater .screen{left:0; top:0;}
@@ -777,6 +782,7 @@
     <div class="meta">
       <div class="now-label" id="pl-label">Now playing</div>
       <div class="ch-name" id="pl-name">—</div>
+      <span class="flatbadge" id="pl-flat" style="display:none">FLAT</span>
       <div class="track" id="pl-track">—</div>
       <div class="sub" id="pl-sub"></div>
       <div class="state" id="pl-state"></div>
@@ -1324,7 +1330,8 @@
     topSpace: 22,          // px the whole app sits below the status bar
     theme: "auto",         // "auto" follows the device; "dark" / "light" pin it
     homeBg: "auto",        // "auto" = weather + theme; or a named colour from HOME_BG
-    stillResetMin: 0       // minutes of no movement before the ride timer resets; 0 = off
+    stillResetMin: 0,      // minutes of no movement before the ride timer resets; 0 = off
+    flatMode: false        // volume master switch: ON = raw streams, no gain map
   };
   try {
     var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -1336,6 +1343,7 @@
       if (typeof saved.homeBg === "string") settings.homeBg = saved.homeBg;
       if (typeof saved.stillResetMin === "number") settings.stillResetMin = saved.stillResetMin;
       if (typeof saved.topSpace === "number") settings.topSpace = saved.topSpace;
+      if (saved.flatMode === true) settings.flatMode = true;
     }
   } catch(e){}
   function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
@@ -1766,6 +1774,24 @@
       row.appendChild(t); box.appendChild(row);
     });
   }
+  (function(){
+    // Master switch for the loudness engine. Rider-proof: Settings is
+    // long-press-only, so a passenger can't reach it by tapping around.
+    var row = document.createElement("div"); row.className = "row";
+    row.innerHTML = '<div><div class="lab">Volume balancing</div>' +
+      '<div class="hint">Evens out radio and TV loudness. OFF = every stream plays raw, as before.</div></div>';
+    var t2 = document.createElement("div"); t2.className = "tog";
+    t2.setAttribute("role","switch");
+    function paint(){ t2.classList.toggle("on", !settings.flatMode); }
+    t2.addEventListener("click", function(){
+      settings.flatMode = !settings.flatMode;
+      saveSettings(); paint(); applyFlatMode();
+      if (state.channel && (state.screen === "player"))
+        $("pl-state").textContent = settings.flatMode ? "Flat volume · raw streams" : "Balanced volume";
+    });
+    row.appendChild(t2); paint();
+    var box = $("exp-rows"); if (box) box.appendChild(row);
+  })();
   $("settings").addEventListener("click", function(e){ if (e.target === $("settings")) closeSettings(); });
   $("set-close").addEventListener("click", closeSettings);
   $("set-reload").addEventListener("click", function(){ location.reload(); });
@@ -2085,6 +2111,16 @@
   // every channel in the map). Channels without CORS, plus Twitch embeds,
   // pass through untouched. If the graph ever fails to build, everything
   // falls back to direct output — no audio, no crash.
+  // FLAT MODE — the volume master switch. settings.flatMode true = every
+  // stream plays raw, exactly as before the loudness engine. It persists in
+  // rs.settings.v1 (survives reloads), toggles from Settings, or in-car from
+  // a long-press on the channel name. Wired elements keep their graph but
+  // pass gain 1 with the limiter parked above full scale.
+  function applyFlatMode(){
+    document.body.classList.toggle("flat-mode", !!settings.flatMode);
+    var b = $("pl-flat"); if (b) b.style.display = settings.flatMode ? "" : "none";
+    vol.applyMode();
+  }
   var vol = {
     ctx: null, srcs: {}, gains: {}, comps: {}, wired: {},
     computed: {},        // map dB -> linear gain, memoized
@@ -2123,7 +2159,7 @@
       if (!vol.ctx) vol.ctx = new (window.AudioContext || window.webkitAudioContext)();
       var src = vol.ctx.createMediaElementSource(el);
       var comp = vol.ctx.createDynamicsCompressor();
-      comp.threshold.value = -6;     // only reacts near full scale — invisible on normal audio
+      comp.threshold.value = -1;     // parked above normal audio: catches true overs only
       comp.knee.value = 0;
       comp.ratio.value = 20;         // hard limiter
       comp.attack.value = 0.003;
@@ -2153,6 +2189,15 @@
     }
     return volLinear(db);
   }
+  // Mode switch: FLAT parks gain at 1 and the limiter at 0 dBFS (no reduction);
+  // normal mode re-applies whatever is currently playing.
+  vol.applyMode = function(){
+    ["audio","video"].forEach(function(k){
+      if (vol.gains[k]){ try { vol.gains[k].gain.value = settings.flatMode ? 1 : volGainFor(state.channel); } catch(e){} }
+      if (vol.comps[k] && vol.comps[k].threshold){ try { vol.comps[k].threshold.value = settings.flatMode ? 0 : -1; } catch(e){} }
+    });
+    if (!settings.flatMode && state.channel) volApply(state.channel);
+  };
   // Called from playChannel once the channel is known. Safe to call every time.
   function volApply(c){
     var el = c.video ? video : audio;
@@ -2173,7 +2218,7 @@
         vol.gains[key] = g;
       } catch(e){ return; }
     }
-    try { vol.gains[key].gain.value = volGainFor(c); } catch(e){}
+    try { vol.gains[key].gain.value = settings.flatMode ? 1 : volGainFor(c); } catch(e){}
   }
   // iOS suspends AudioContext until a user gesture resumes it.
   document.addEventListener("pointerdown", function(){
@@ -2264,6 +2309,32 @@
     show("player");
   }
 
+  // FLAT-mode panic switch: hold the channel name ~1.5 s. Distinct from the
+  // wordmark gestures (tap=home, 3-tap=reset, long-press=settings) and hard
+  // for a rider to hit by accident. Works mid-song, no navigation.
+  (function(){
+    var fpTimer = 0, fpOn = false;
+    function start(e){
+      if (!state.channel) return;
+      fpOn = true;
+      clearTimeout(fpTimer);
+      fpTimer = setTimeout(function(){
+        settings.flatMode = !settings.flatMode;
+        saveSettings(); applyFlatMode();
+        try {
+          if (navigator.vibrate) navigator.vibrate(80);
+        } catch(err){}
+        $("pl-state").textContent = settings.flatMode ? "Flat volume · raw streams" : "Balanced volume";
+      }, 1500);
+    }
+    function cancel(){ if (fpOn){ clearTimeout(fpTimer); fpOn = false; } }
+    var hit = $("pl-name");
+    hit.addEventListener("pointerdown", start);
+    ["pointerup","pointerleave","pointercancel","pointermove"].forEach(function(ev){
+      hit.addEventListener(ev, cancel, {passive:true});
+    });
+    hit.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  })();
   $("pl-change").addEventListener("click", function(){
     // follow the channel you're on, not a stale grid kind (that sent Music to Watch)
     var k = state.channel ? state.channel.category : state.kind;
@@ -3610,6 +3681,7 @@
   loadEvents();
   applyPlatform();
   paintThemeSeg();
+  applyFlatMode();
   show("home");
 })();
 </script>
