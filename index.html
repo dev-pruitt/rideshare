@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-22">
+<meta name="build" content="rs-2026-12-27-23">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -1115,6 +1115,7 @@
 
 <script src="channels.js?v=7"></script>
 <script src="pluto.js?v=2"></script>
+<script src="gain.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -2074,6 +2075,111 @@
   audio.referrerPolicy = "no-referrer";
   video.referrerPolicy = "no-referrer";
 
+  // ── Loudness engine (Web Audio gain + limiter) ────────────────────
+  // Channels arrive at wildly different volumes (measured: music -8..-22 LUFS,
+  // Pluto -21..-37). gain.js maps every channel id to the dB that brings it
+  // to a common loudness; this applies it live through a DynamicsCompressor
+  // acting as a limiter so a boosted channel can never clip.
+  //
+  // Web Audio can only touch streams that send CORS headers (verified for
+  // every channel in the map). Channels without CORS, plus Twitch embeds,
+  // pass through untouched. If the graph ever fails to build, everything
+  // falls back to direct output — no audio, no crash.
+  var vol = {
+    ctx: null, srcs: {}, gains: {}, comps: {}, wired: {},
+    computed: {},        // map dB -> linear gain, memoized
+    // Hosts that send no Access-Control-Allow-Origin. createMediaElementSource
+    // switches the element to CORS mode, so wiring one of these would mute it.
+    // They keep today's direct playback (no loudness trim) instead.
+    NO_CORS: {
+      "stupidpotato.com": 1,            // Música Mexicana Clásica
+      "icecast.walmradio.com": 1,       // Classic Vinyl HD
+      "stream0.wfmu.org": 1,            // WFMU
+      "cdn.vegasplus.us": 1,            // Latino Channel TV / Vegas Life TV
+      "archive.org": 1,                 // public-domain movies
+      "media.w3.org": 1                 // test clips
+    }
+  };
+  function volLinear(db){
+    if (vol.computed[db] !== undefined) return vol.computed[db];
+    var lin = Math.pow(10, db / 20);
+    if (lin > 0 && lin < 1) lin = 1;   // never attenuate: the map only trims up
+    vol.computed[db] = lin;
+    return lin;
+  }
+  function volCanProcess(c){
+    if (c.twitch) return false;
+    if (c.pluto) return true;                        // always via the Worker, CORS-clean
+    var gm = window.GAIN_MAP || {};
+    if (!(gm.music && gm.music[c.id] !== undefined)) return false;  // not measured -> don't touch
+    try { return !vol.NO_CORS[new URL(c.url, location.href).hostname]; }
+    catch(e){ return false; }
+  }
+  function volWire(el, key){
+    if (vol.wired[key] === true) return true;
+    if (vol.wired[key] === "failed") return false;
+    if (!window.AudioContext && !window.webkitAudioContext) return false;
+    try {
+      if (!vol.ctx) vol.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var src = vol.ctx.createMediaElementSource(el);
+      var comp = vol.ctx.createDynamicsCompressor();
+      comp.threshold.value = -6;     // only reacts near full scale — invisible on normal audio
+      comp.knee.value = 0;
+      comp.ratio.value = 20;         // hard limiter
+      comp.attack.value = 0.003;
+      comp.release.value = 0.25;
+      src.connect(comp);
+      comp.connect(vol.ctx.destination);
+      vol.srcs[key] = src;
+      vol.comps[key] = comp;
+      vol.wired[key] = true;
+      return true;
+    } catch(e){
+      vol.wired[key] = "failed";     // stay direct forever for this element
+      return false;
+    }
+  }
+  // Compute the effective gain for a channel: map value, or the Pluto floor
+  // boost when an unmapped tv channel plays, or 1 for anything else.
+  function volGainFor(c){
+    var gm = window.GAIN_MAP || {};
+    var db = 0;
+    if (c.twitch) return 1;
+    if (c.pluto){
+      var id = String(c.id || "").replace(/^pluto-/, "");
+      db = (gm.tv && gm.tv[id] !== undefined) ? gm.tv[id] : 8;   // unmapped tv: median Pluto lift
+    } else {
+      db = (gm.music && gm.music[c.id] !== undefined) ? gm.music[c.id] : 0;
+    }
+    return volLinear(db);
+  }
+  // Called from playChannel once the channel is known. Safe to call every time.
+  function volApply(c){
+    var el = c.video ? video : audio;
+    var key = c.video ? "video" : "audio";
+    // switching kinds means the OTHER element is idle; reset its gain to passthrough
+    var idleKey = c.video ? "audio" : "video";
+    if (vol.gains[idleKey]) { try { vol.gains[idleKey].gain.value = 1; } catch(e){} }
+    if (!volCanProcess(c)) return;
+    if (!volWire(el, key)) return;
+    if (!vol.gains[key]){
+      // gain node sits between source and compressor; rewire source path
+      try {
+        var ctx = vol.ctx;
+        var g = ctx.createGain();
+        vol.srcs[key].disconnect();
+        vol.srcs[key].connect(g);
+        g.connect(vol.comps[key]);
+        vol.gains[key] = g;
+      } catch(e){ return; }
+    }
+    try { vol.gains[key].gain.value = volGainFor(c); } catch(e){}
+  }
+  // iOS suspends AudioContext until a user gesture resumes it.
+  document.addEventListener("pointerdown", function(){
+    if (vol.ctx && vol.ctx.state === "suspended"){ try { vol.ctx.resume(); } catch(e){} }
+  }, {passive:true});
+
   function killHls(){ if (hls){ try { hls.destroy(); } catch(e){} hls = null; } }
 
   video.addEventListener("ended", function(){
@@ -2101,6 +2207,7 @@
     state.channel = c;
     audio.pause(); audio.removeAttribute("src"); audio.load();
     video.pause(); video.removeAttribute("src"); video.load();
+    volApply(c);
 
     // Twitch: an iframe player in the embed slot.
     if (c.twitch){
