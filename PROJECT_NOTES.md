@@ -413,3 +413,13 @@ Worker deployed (version 3a96680b) with `/news`.
   always open a new page).
 - GitHub Pages takes ~1–2 min; verify with `curl "https://www.rideshare.t64.org/?cb=$(date +%s)"`
   and grep the `build` meta.
+
+## Speed readout in the Home trip widget (2026-12-27, build -15)
+
+- `.tripwidget` now has a `.tw-row` flex row: `#tw-time` left, new `#tw-speed` + `.tw-spu` ("mph")
+  right, baseline-aligned. Label stays "Time on trip"; miles line unchanged below.
+- Wired in `onPosition()` right after the Ride screen's `#trip-speed` write, same source
+  (`trip.speed`, GPS `coords.speed * 2.23694`). Reset to "—" in `resetMapState()`.
+- Widget min-width raised to clamp(180px,17vw,230px) so the row doesn't wrap.
+- No new fetch, no new tokens (uses `--ink` / `--ink-dim`, defined in both themes).
+- JS: node --check clean. Live verified: build rs-2026-12-27-15 serving.
