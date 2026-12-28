@@ -98,8 +98,9 @@ function Nav() {
         <a href="/" className="text-[19px] font-extrabold tracking-tight text-[var(--accent)]">
           Back&nbsp;Seat
         </a>
-        {/* 40px row: every control md, 8px+ apart */}
-        <div className="flex items-center gap-2.5">
+        {/* 40px row: every control md, 8px+ apart. Middle links collapse below md
+            (L-04 fix: four glass buttons overflow a 390px viewport). */}
+        <div className="hidden items-center gap-2.5 md:flex">
           <GlassButton asChild>
             <a href="#features">Features</a>
           </GlassButton>
@@ -107,8 +108,15 @@ function Nav() {
             <a href="#how">How it works</a>
           </GlassButton>
           <GlassButton asChild>
-            <a href="./guide/">Driver's guide</a>
+            <a href="/guide">Driver's guide</a>
           </GlassButton>
+        </div>
+        <div className="md:hidden">
+          <GlassButton material="tinted" className="bg-[var(--accent)] text-black" asChild>
+            <a href="/">Open the app</a>
+          </GlassButton>
+        </div>
+        <div className="hidden md:block">
           <GlassButton material="tinted" className="bg-[var(--accent)] text-black" asChild>
             <a href="/">Open the app</a>
           </GlassButton>
@@ -140,7 +148,7 @@ function Hero() {
             <a href="/">Open the app</a>
           </GlassButton>
           <GlassButton size="lg" asChild>
-            <a href="./guide/">Set it up in your car</a>
+            <a href="/guide">Set it up in your car</a>
           </GlassButton>
         </div>
         <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-1.5 text-[13px] text-[var(--dim)]">
@@ -271,7 +279,7 @@ function Final() {
             <a href="/">Open the app</a>
           </GlassButton>
           <GlassButton size="lg" asChild>
-            <a href="./guide/">Read the driver's guide</a>
+            <a href="/guide">Read the driver's guide</a>
           </GlassButton>
         </div>
       </div>
@@ -294,7 +302,7 @@ export default function App() {
         <div className="mx-auto flex max-w-5xl flex-wrap justify-between gap-5">
           <div>Back Seat — a passenger screen for rideshare. Open source, MIT.</div>
           <div>
-            <a className="hover:text-white" href="./guide/">
+            <a className="hover:text-white" href="/guide">
               Driver's guide
             </a>{' '}
             ·{' '}
