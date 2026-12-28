@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Back Seat — sitemap for the public launch pages.
+     NOTE (green-light step): the app currently lives at the site root
+     (https://www.rideshare.t64.org/). When the Stagelight swap happens
+     (launch/index.html → root, app → /app.html), replace the first <loc>
+     with https://www.rideshare.t64.org/ and add a second <url> for /app.html.
+     Do not list /app.html before the swap — it would 404. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://www.rideshare.t64.org/launch/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://www.rideshare.t64.org/launch/guide.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.rideshare.t64.org/launch/posts.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+</urlset>

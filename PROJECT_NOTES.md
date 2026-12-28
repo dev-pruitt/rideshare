@@ -757,3 +757,29 @@ slack instead of living hand-to-mouth.
 
 Caveat: hls.js buffer behavior is ultimately upstream-bound; on a genuinely
 starving link the auto-recovery from build -3 still covers the fatal path.
+
+## Launch website v2 — Liquid Glass React build (`launch/scaffold/`, 2026-12-28)
+
+Per Devin: "use /liquid-glass and /agent-skills-directory-guide". Rebuilt the landing
+page on the real Liquid Glass UI kit (React 19 + Tailwind v4 + UI SDK, WebGL2 engine),
+installed verbatim with `shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/liquid-glass.json`
+into `launch/scaffold/` (Vite react-ts scaffold; static `launch/*.html` v1 kept as the
+no-framework fallback).
+
+Kit rules honored: glass on controls only (Nav buttons, hero CTAs, FAQ tab-lens + answer
+card) — panels/grid are plain markup; words for choices, icons only inside feature cards
+(Hugeicons); no engine edits; UI SDK + Hugeicons deps at the versions the CLI pinned.
+
+**Known deviation:** deviating from "install, don't re-implement" only in tsconfig —
+turned OFF `erasableSyntaxOnly` (Vite's react-ts default) because the kit's engine uses
+parameter properties; that's config, not engine code.
+
+Verified: `tsc -b && vite build` clean; render-checked in Chrome at desktop width —
+glass buttons/cards/tabs draw with real WebGL rims, zero console errors; a11y tree
+reads clean (tabs = radios with labels, cards have headings). Build output ~444 kB JS
+(gzip 150 kB) + 102 kB CSS. Guide page (React, second page) not yet built; static
+guide.html v1 covers it meanwhile. Links still point at `/` for "Open the app" —
+unchanged until green light.
+
+Deploy recipe (when Devin approves): build `launch/scaffold`, copy `dist/` to
+`launch/` (or wherever the swap plan lands), push. NOT pushed yet.
