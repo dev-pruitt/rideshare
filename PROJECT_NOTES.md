@@ -915,3 +915,22 @@ until it is reconnected.
 
 Still worth doing by hand: URL Inspection → "Request indexing" for /, /faq.html and
 /how-it-works.html (the last two are brand-new URLs).
+
+## GSC connector — re-auth done (2026-12-28)
+
+The mcp-gsc connector had been failing because its OAuth refresh token
+(`~/.config/gcloud/application_default_credentials.json`) was revoked — `invalid_grant`.
+The server (`scalably-gsc-mcp`, patched to use ADC) and the OAuth client
+(`~/.config/gsc/client_secret.json`, redirect http://localhost:8899) were intact.
+Re-consented via PKCE device flow; new refresh token written to the same ADC file (0600).
+Verified: token exchange 200; webmasters/v3/sites 200 — siteOwner on sc-domain:t64.org and
+https://www.stagelight.t64.org/. Sitemaps API: rideshare sitemap submitted 22:56Z,
+downloaded 22:56Z, 0 errors, not pending. URL inspection on / : "URL is unknown to Google"
+(expected — just discovered via sitemap, not crawled yet).
+
+The stale server process (started Dec 27 21:20, cached the dead token) was killed; Lumo
+needs a restart to spawn a fresh one. After restart the connector should answer again —
+its in-session calls were failing with a tool-name routing error before reaching the server.
+
+To re-auth again if it ever expires: start the PKCE flow (client_secret.json, redirect
+localhost:8899), consent in the signed-in Chrome, exchange code, write the ADC JSON.
