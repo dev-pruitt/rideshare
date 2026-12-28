@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-16">
+<meta name="build" content="rs-2026-12-27-17">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -166,20 +166,36 @@
     background-image:repeating-linear-gradient(105deg, transparent 0 6px, rgba(255,255,255,.5) 6px 7px);
     animation:rainFall 1.1s linear infinite;}
   @keyframes rainFall{from{transform:translateY(-40px);} to{transform:translateY(40px);}}
-  .home-head{display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex:none;}
+  .home-head{display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex:none;
+    flex-wrap:wrap;}
+  .greet{flex:1 1 240px; min-width:0;}
   .greet h1{margin:0; font-size:clamp(30px,4.2vw,58px); font-weight:750; letter-spacing:-.025em; line-height:1.02;}
   .greet-sub{margin-top:.5em; font-size:clamp(13px,1.4vw,18px); color:var(--ink-dim);}
+  /* About me is demoted to a compact widget in the top row (it was the big card). */
+  .abwidget{flex:0 1 auto; padding:14px 22px; border-radius:20px; min-width:clamp(130px,13vw,180px);
+    text-align:left; border:1px solid var(--line); cursor:pointer; transition:transform .12s ease;}
+  .abwidget:active{transform:scale(.99);}
+  .abwidget.hidden{display:none;}
+  .abwidget .abw-n{font-size:clamp(15px,1.5vw,19px); font-weight:750; letter-spacing:-.015em;}
+  .abwidget .abw-l{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-dim); margin-top:2px;}
+  .abwidget .abw-s{margin-top:6px; font-size:clamp(12px,1.2vw,15px); color:var(--ink-dim);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .tripwidget{flex:none; padding:14px 22px; border-radius:20px; min-width:clamp(180px,17vw,230px);}
-  /* weather widget + trip widget sit side by side in the head */
-  .home-head-r{display:flex; align-items:stretch; gap:clamp(10px,1.1vw,16px); flex:none;}
-  .wxwidget{flex:none; padding:14px 22px; border-radius:20px; min-width:clamp(150px,15vw,200px);
+  /* weather widget + trip widget sit side by side in the head; when the head is
+     narrow they wrap under the greeting as a full-width row instead of running
+     off the right edge (the head is overflow:hidden). */
+  .home-head-r{display:flex; align-items:stretch; gap:clamp(10px,1.1vw,16px); flex:0 1 auto;
+    min-width:0; flex-wrap:nowrap; justify-content:flex-end; margin-left:auto;}
+  .wxwidget{flex:0 1 auto; padding:14px 22px; border-radius:20px; min-width:clamp(150px,15vw,200px);
+    max-width:clamp(220px,30vw,340px);
     text-align:left; border:1px solid var(--line); cursor:pointer; transition:transform .12s ease;}
   .wxwidget:active{transform:scale(.99);}
   .wxwidget.hidden{display:none;}
   .wxwidget .hww-row{display:flex; align-items:baseline; gap:8px;}
   .wxwidget .hww-i{font-size:clamp(18px,2vw,26px); line-height:1;}
   .wxwidget .hww-t{font-size:clamp(18px,2vw,26px); font-weight:750; letter-spacing:-.02em;
-    font-variant-numeric:tabular-nums; white-space:nowrap;}
+    font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    min-width:0;}
   .wxwidget .hww-l{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-dim); margin-top:2px;}
   .wxwidget .hww-s{margin-top:6px; font-size:clamp(12px,1.2vw,15px); color:var(--ink-dim);}
   .tw-row{display:flex; align-items:baseline; justify-content:space-between; gap:16px;}
@@ -367,6 +383,13 @@
   body.theater #player .meta .ch-name{color:#fff;}
   body.theater #player .controls .btn{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.22); color:#fff;}
   body.theater #player .controls .btn.primary{background:#fff; color:#111214; border-color:transparent;}
+  @media (max-width:900px){
+    /* three widgets no longer fit beside the greeting: drop them to their own
+       full-width row so none of them runs off the right edge */
+    .home-head-r{flex:0 0 auto; width:100%; margin-left:0; justify-content:flex-start;}
+    .abwidget,.wxwidget,.tripwidget{flex:1 1 0; min-width:0; max-width:none; padding:12px 14px;}
+    .tripwidget .tw-row{gap:8px;}
+  }
   @media (max-width:700px){ body.theater #player .meta{padding:clamp(12px,3vw,22px);} }
 
   /* ── Map: street map + places + trip KPIs ────────────────────── */
@@ -682,6 +705,11 @@
       <div class="greet-sub" id="greet-sub"></div>
     </div>
     <div class="home-head-r">
+      <button class="abwidget glass-card" id="home-about" aria-label="About me">
+        <div class="abw-n">Why I drive</div>
+        <div class="abw-l">About me</div>
+        <div class="abw-s" id="abw-s">Devin</div>
+      </button>
       <button class="wxwidget glass-card" id="home-wx" aria-label="Weather">
         <div class="hww-row">
           <span class="hww-i" id="hww-i">☀️</span>
@@ -1581,6 +1609,7 @@
   function renderHome(){
     renderHero();
     renderHomeWx();
+    renderHomeAbout();
     var box = $("home-cards"); box.innerHTML = "";
     var cards = [];
     // Watch: the first live Pluto news channel, or whatever is on screen.
@@ -1640,6 +1669,17 @@
     sub.textContent = "Right now in " + spotCity.city;
   }
   $("home-wx").addEventListener("click", function(){ show("weather"); });
+
+  // About-me widget: the card that used to take a Home tile, now a compact
+  // button in the head row. Hidden with the About toggle in Settings.
+  function renderHomeAbout(){
+    var btn = $("home-about"), s = $("abw-s");
+    if (!btn) return;
+    if (settings.show.about === false){ btn.classList.add("hidden"); return; }
+    btn.classList.remove("hidden");
+    if (s) s.textContent = PROFILE.name + " · " + PROFILE.rating + "★";
+  }
+  $("home-about").addEventListener("click", function(){ show("about"); });
 
   // Rotate the big Discover tile through the photo spots while Home is up.
   var dshuffle = { timer: 0, i: 0 };
