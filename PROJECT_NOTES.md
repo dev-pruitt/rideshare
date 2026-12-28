@@ -508,3 +508,15 @@ the head row already carries name + rating.
 - `.greet{flex:0 0 auto}` in the ≤700px block — the head is `flex-direction:column` there,
   so a 420px flex-basis becomes a 420px *height* and leaves a big empty gap.
 - Verified 500px and 1024px, light + dark; live build rs-2026-12-27-19.
+
+## Greeting back in one row with the widgets (2026-12-27, build -20)
+
+Devin: "Good evening." must sit in the same row as the widgets. Build -19's 420px basis
+pushed them to a second row — reverted that part.
+
+- `.greet{flex:1 1 240px; min-width:0;}` again, so the widgets stay beside it on one line.
+- `.greet h1{font-size:clamp(30px,4.4vw,66px); white-space:nowrap;}` — it stays single-line
+  sharing the row (nowrap stops the old two-line wrap at ~1024). `white-space:normal` under
+  700px where the head is a column and it has the full width.
+- Verified 1024 (one row, greeting + 3 widgets) and 500 (greeting, widgets below);
+  live build rs-2026-12-27-20.
