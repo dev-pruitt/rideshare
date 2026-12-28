@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-28-2">
+<meta name="build" content="rs-2026-12-28-3">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -2241,6 +2241,39 @@ body.flat-mode .flatbadge{display:inline-block;}
   audio.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
   audio.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
 
+  // One-shot auto-recovery for fatal hls.js errors. A single hiccup (starved
+  // buffer, dropped segment, expired key) should never end in "Channel
+  // unavailable" — that is a hands-on-the-wheel moment. We tear down and
+  // restart the SAME channel once, after a short beat. If it fails again we
+  // stop trying: two strikes means the channel (or the network) is genuinely
+  // down, and retry-spam would just spin the radio. The strike counter resets
+  // whenever a DIFFERENT channel plays, so this is per-attempt, not global.
+  function hlsFatalRecover(c, d){
+    var isNet = d.type === window.Hls.ErrorTypes.NETWORK_ERROR;
+    var isMedia = d.type === window.Hls.ErrorTypes.MEDIA_ERROR;
+    if (!isNet && !isMedia){
+      $("pl-state").textContent = "Channel unavailable";
+      return;
+    }
+    var same = state.channel && c && state.channel.id === c.id &&
+               state.channel.url === c.url;
+    if (!same || state.retryCount >= 1){
+      $("pl-state").textContent = "Channel unavailable";
+      return;
+    }
+    state.retryCount = 1;
+    $("pl-state").textContent = "Reconnecting…";
+    setTimeout(function(){
+      // still the same channel and the user hasn't moved on?
+      if (!state.channel || state.channel.id !== c.id) return;
+      try { killHls(); } catch(e){}
+      try {
+        video.pause(); video.removeAttribute("src"); video.load();
+      } catch(e){}
+      playChannel(c, {silent:true});
+    }, 4000);
+  }
+
   function playChannel(c, opts){
     opts = opts || {};
     // Tear down whatever was playing before. The Twitch iframe is the one that
@@ -2250,6 +2283,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     try { killHls(); } catch(e){}
     clearInterval(metaTimer); metaTimer = null;
     state.channel = c;
+    if (opts && opts.silent) { /* keep retryCount: this call IS the retry */ }
+    else state.retryCount = 0;
     audio.pause(); audio.removeAttribute("src"); audio.load();
     video.pause(); video.removeAttribute("src"); video.load();
     volApply(c);
@@ -2288,7 +2323,8 @@ body.flat-mode .flatbadge{display:inline-block;}
           video.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
         });
         hls.on(window.Hls.Events.ERROR, function(_, d){
-          if (d && d.fatal) $("pl-state").textContent = "Channel unavailable";
+          if (!d || !d.fatal) return;
+          hlsFatalRecover(c, d);
         });
       } else if (video.canPlayType("application/vnd.apple.mpegurl")){
         video.src = c.url;
