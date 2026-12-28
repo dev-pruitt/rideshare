@@ -543,3 +543,53 @@ hard-coded personal profile is gone from the source.
   Cloudflare deploy recipe now reads the email from `$CLOUDFLARE_EMAIL` instead.
 - Verified a fresh browser profile: Home widget shows no personal text, About screen reads
   "Your name" + the placeholder story with no facts/badges; `node --check` clean.
+
+## Loudness engine — radio and TV at the same volume (2026-12-27, build -23)
+
+**The report** (first live client test): Pluto very quiet over Bluetooth; Lofi
+(Litt Live, the default) skipping/static with audio lag; some TV channels
+"struggling".
+
+**Diagnosis (measured, not guessed):**
+- Bluetooth was innocent. Pulled a live Pluto segment through /pluto/proxy,
+  decrypted it (AES-128, openssl), measured EBU R128: **−31.9 LUFS, peak −14.9 dB**.
+  Lofi measured **−8.9 LUFS** — a 23 dB gap, audible on speakers too, not a BT artifact.
+- The skipping: das-sa39.cdnstream1.com (Litt Live) delivers in **1 burst/sec**
+  (16 KB then dead air, 44 gaps >0.5 s in 45 s, some 1–2 s). Throughput is fine
+  (≈3× the 128 kbps bitrate); it's pacing. Two simultaneous connections showed the
+  identical pattern → server-side. RP and KEXP had 1 stall in 45 s on the same
+  machine. No app-side cause found; playChannel teardown is clean. Fix = swap the
+  row to a steadier station (still open).
+- "Struggling" channels: not dead ids — 30/30 random pluto.js ids returned valid
+  playlists. Suspect the Worker proxy buffering each 5 s segment fully before
+  replying (0.5–1.2 s per segment round-trip). Streaming the body through
+  (`return new Response(r.body…)`) is the queued lever if stalls persist.
+
+**The fix — per-channel gain, measured channel by channel:**
+- `tools/gen-gain-map.py` measures every stream with ffmpeg ebur128: all 50
+  music streams (−7.9…−22.5 LUFS, median −12.4) and all 477 Pluto channel ids
+  (220 usable, −15.3…−47.6, median −22.9). Emits `gain.js` =
+  `window.GAIN_MAP = { music: {...}, tv: {...} }`, target −11 LUFS, boost
+  clamped to +16 dB, never attenuates (0 dB floor).
+- `index.html` gains a Web Audio loudness engine: `MediaElementSource →
+  GainNode → DynamicsCompressor(threshold −6, ratio 20 = limiter) → destination`,
+  per element (audio/video), wired lazily on first play. `volApply(c)` runs in
+  `playChannel` after teardown; the idle element's gain resets to 1.
+- **CORS gate:** `createMediaElementSource` forces CORS mode, so hosts without
+  `Access-Control-Allow-Origin` would go SILENT if wired. Verified with Origin
+  probes; gated to direct playback: stupidpotato.com (Música Mexicana Clásica),
+  icecast.walmradio.com (Classic Vinyl HD), stream0.wfmu.org, cdn.vegasplus.us,
+  archive.org + media.w3.org movies. Unmeasured music channels also stay direct.
+  Unmapped Pluto ids get the median +8 dB lift (they're all proxied, CORS-clean).
+- Twitch iframes bypass the graph (untouchable, and already loud).
+- iOS: AudioContext created/resumed on pointerdown.
+- Radio Browser discovered stations are intentionally not mapped (unknown urls).
+
+**Verification:** node --check clean; live build rs-2026-12-27-23 serving; gain.js
+live (8 KB). In-car listening test still pending — expect Pluto ≈ music now, with
+the limiter catching any outlier's peaks.
+
+**Caveats:** fixed gain from a single snapshot per channel — live TV loudness
+varies by programme; the limiter keeps that from distorting, not from varying a
+few dB. Radio streams drift less. If a specific channel still feels off, remeasure
+with tools/gen-gain-map.py and bump the ?v=.
