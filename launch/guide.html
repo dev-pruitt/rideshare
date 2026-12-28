@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driver's Guide — Back Seat</title>
+<meta name="description" content="Install and run Back Seat in your car: mount an iPad, install the app to the Home Screen, pair Bluetooth, set driver-only preferences, and keep sessions clean between rides.">
+<meta property="og:title" content="Driver's Guide — Back Seat">
+<meta property="og:description" content="One iPad, four steps: mount, install, pair, drive.">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2306c167'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%23000'%3EB%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#000000; --ink:#ffffff; --dim:#a0a0a0;
+    --line:rgba(255,255,255,.14);
+    --accent:#06c167; --panel:#111214;
+    --surface:rgba(255,255,255,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased;}
+  a{color:inherit}
+  .wrap{max-width:820px; margin:0 auto; padding:0 clamp(20px,4vw,40px)}
+  .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:12px; color:var(--accent); font-weight:700}
+
+  nav{position:sticky; top:0; z-index:10; background:rgba(0,0,0,.8); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex; align-items:center; justify-content:space-between; height:60px}
+  .wordmark{font-weight:800; letter-spacing:-.04em; font-size:19px; text-decoration:none; color:var(--accent)}
+  nav a.btn{padding:9px 18px; font-size:13.5px}
+  .btn{display:inline-block; padding:11px 22px; border-radius:999px; background:var(--accent);
+    color:#000; font-weight:700; text-decoration:none; font-size:14px}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
+
+  header{padding:56px 0 34px}
+  h1{font-size:clamp(32px,5vw,54px); letter-spacing:-.02em; margin:.2em 0 .3em}
+  .intro{color:var(--dim); max-width:640px}
+
+  h2{font-size:clamp(22px,3vw,30px); letter-spacing:-.02em; margin:2.2em 0 .5em;
+    padding-top:1em; border-top:1px solid var(--line)}
+  h2 .step{color:var(--accent); font-size:15px; font-weight:800; letter-spacing:.12em;
+    display:block; margin-bottom:6px}
+  p{margin:.6em 0}
+  p.dim{color:var(--dim)}
+  ul{padding-left:22px; margin:.6em 0}
+  li{margin:.35em 0}
+  .tip{border:1px solid var(--line); border-left:3px solid var(--accent); background:var(--panel);
+    border-radius:16px; padding:14px 18px; margin:14px 0; font-size:15px; color:var(--dim)}
+  .tip b{color:var(--ink)}
+  kbd{background:var(--surface); border:1px solid var(--line); border-radius:7px;
+    padding:2px 8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px}
+  .cta-final{border-top:1px solid var(--line); margin-top:3em; padding:2.5em 0 3em; text-align:center}
+  footer{border-top:1px solid var(--line); padding:30px 0 60px; color:var(--dim); font-size:13.5px;
+    display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap}
+  footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="wordmark" href="./">Back&nbsp;Seat</a>
+    <a class="btn" href="/">Open the app</a>
+  </div>
+</nav>
+
+<article>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Driver's guide</span>
+    <h1>Set up Back Seat in your car</h1>
+    <p class="intro">Twenty minutes of prep, once. After that every ride runs itself — the rider
+      picks the channel, the screen minds itself, and your session wipes clean between fares.</p>
+  </header>
+
+  <h2><span class="step">STEP 1</span>Mount an iPad on the seatback</h2>
+  <p>Any recent iPad works — it doesn't need cellular service. You'll want a seatback mount
+    (clamp or strap style) positioned so a rear passenger can reach and read it comfortably,
+    angled away from direct glare.</p>
+  <ul>
+    <li>Give it power: a low-profile USB-C charger run along the seat rail keeps it topped up
+      all shift.</li>
+    <li>Turn <b>Auto-Lock</b> off (or set it long) and <b>Guided Access</b> on if you want to pin
+      the rider to just this app.</li>
+    <li>Screen brightness: moderate. In a dark cabin, full blast is harsh at close range.</li>
+  </ul>
+
+  <h2><span class="step">STEP 2</span>Install the app to the Home Screen</h2>
+  <ol>
+    <li>Open <kbd>www.rideshare.t64.org</kbd> in Safari on the iPad.</li>
+    <li>Tap <b>Share</b> → <b>Add to Home Screen</b>.</li>
+    <li>Launch it from the icon from now on — it opens full-screen like a native app, no browser
+      chrome.</li>
+  </ol>
+  <div class="tip"><b>First launch:</b> allow location when asked — the trip tracker, nearby-places
+    map and weather all read GPS. No account is ever created and nothing signs in.</div>
+
+  <h2><span class="step">STEP 3</span>Pair the audio to your car</h2>
+  <p>Back Seat treats the iPad as the car's entertainment source: whatever the rider picks plays
+    through your stereo over Bluetooth, and music keeps playing even when the rider wanders to
+    other screens.</p>
+  <ol>
+    <li>Pair the iPad to your head unit exactly like you paired your phone.</li>
+    <li>In your car's audio source, select the iPad as the Bluetooth input.</li>
+    <li>Play any music station once to confirm sound routes through the car.</li>
+  </ol>
+  <div class="tip"><b>Volume etiquette:</b> the rider controls loudness on screen; the stereo's
+    master volume is yours. Set it before passengers board.</div>
+
+  <h2><span class="step">STEP 4</span>Set your driver preferences</h2>
+  <p>Settings are driver-only, hidden behind a long-press:</p>
+  <ul>
+    <li><b>Long-press the "Back Seat" wordmark</b> (top-left, or on the idle screen) until the
+      settings sheet opens.</li>
+    <li><b>Platform:</b> choose None, Uber or Lyft — the accent color and wordmark sub-line change
+      to match.</li>
+    <li><b>About me:</b> write the story riders see on the About screen — who you are, house
+      rules, tips preferences (up to 420 characters).</li>
+    <li><b>Idle timeout:</b> how quickly the screen returns to the home attract state after a
+      rider walks away.</li>
+    <li><b>Network:</b> choose how the iPad gets internet (phone hotspot, dedicated hotspot, or
+      car Wi-Fi).</li>
+  </ul>
+
+  <h2><span class="step">STEP 5</span>Between rides</h2>
+  <ul>
+    <li><b>10-tap reset:</b> tap anywhere ten times within three seconds — the trip data wipes, a
+      default station starts, and the screen returns to its ready state.</li>
+    <li>Rider session data lives only on the device; nothing about a fare is stored anywhere
+      else.</li>
+  </ul>
+
+  <h2>Running costs, honestly</h2>
+  <p>The app itself is free with no subscriptions. Your real costs are the ones you'd guess:
+    the iPad you (probably) already own, a mount, and cellular data. Streaming music runs roughly
+    <b>50–100 MB per hour</b>; streaming TV runs more. On a typical shift with mixed use, budget
+    a few gigabytes a month.</p>
+
+  <h2>Troubleshooting</h2>
+  <ul>
+    <li><b>No sound?</b> Check the car's Bluetooth source is the iPad (not your phone), and that
+      the stereo volume is up. Music plays through the car; if Bluetooth drops, sound simply
+      stops.</li>
+    <li><b>"Channel unavailable"?</b> Individual streams occasionally go stale — tap another
+      channel and keep rolling; the channel list is maintained and verified regularly.</li>
+    <li><b>Places or weather blank?</b> Those need GPS and data; they degrade quietly and come
+      back on their own when the connection does.</li>
+    <li><b>Frozen or acting strange?</b> Ten quick taps resets the whole session.</li>
+  </ul>
+
+  <div class="cta-final">
+    <h2 style="border:none; margin-top:0; padding-top:0">Ready for your first equipped ride?</h2>
+    <p class="dim">Open the app on the mounted iPad and add it to the Home Screen.</p>
+    <a class="btn" href="/">Open the app</a>
+  </div>
+
+  <footer>
+    <div>Back Seat — a passenger screen for rideshare. Open source, MIT.</div>
+    <div><a href="./">← Back to the site</a></div>
+  </footer>
+</div>
+</article>
+
+</body>
+</html>

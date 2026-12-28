@@ -316,11 +316,22 @@ async function handlePlutoProxy(url) {
     });
   }
   if (isKey) {
+    // Keys are 16 bytes — buffering costs nothing.
     const buf = await r.arrayBuffer();
     return new Response(buf, { status: 200, headers: { "content-type": "application/octet-stream", ...CORS } });
   }
-  const buf = await r.arrayBuffer();
-  return new Response(buf, { status: 200, headers: { "content-type": ct || "video/mp2t", ...CORS } });
+  // STREAM segments through instead of buffering: passing r.body (a
+  // ReadableStream) straight into the response means bytes flow to the rider
+  // as they arrive from Pluto, cutting time-to-first-byte by the full
+  // download time of each ~400 KB segment (previously 0.5–1.2 s of added
+  // latency per segment — the suspected cause of "struggling" buffering).
+  // Also pass through the upstream status so range requests/206s behave.
+  const headers = { "content-type": ct || "video/mp2t", ...CORS };
+  const cl = r.headers.get("content-length");
+  if (cl) headers["content-length"] = cl;
+  if (r.headers.get("content-range")) headers["content-range"] = r.headers.get("content-range");
+  if (r.headers.get("accept-ranges")) headers["accept-ranges"] = r.headers.get("accept-ranges");
+  return new Response(r.body, { status: r.status, headers });
 }
 
 /* ── 5 · APD area command lookup ───────────────────────────────────── */

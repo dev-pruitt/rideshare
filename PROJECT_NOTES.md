@@ -708,3 +708,52 @@ Verified live (browser, real playback):
 Remaining known gaps: Worker still buffers segments fully before responding
 (streaming-through stays queued); CORB cosmetic noise; Twitch autoplay warning
 in emulated hidden viewports only (never seen on-device).
+
+## Launch website — `launch/` (2026-12-28)
+
+Per the Stagelight playbook: a public marketing site in front of the app, for drivers.
+Built in a new `launch/` folder so nothing at the existing URLs moves — the app stays at
+repo root, untouched. At green light we do the swap (Stagelight pattern):
+
+- `launch/index.html` → root landing (then the app moves to `/app.html`)
+- `launch/guide.html` → driver's guide ("Set up Back Seat in your car")
+
+**Pages as built:**
+- **Landing:** hero ("Your back seat, running itself"), 6 feature cards with numbers
+  verified against `channels.js` (54 music, 17 TV curated, 100+ Pluto, trip tracker,
+  places+QR, weather/news, About-me), 4-step setup, a "No strings" grid (no ads,
+  accounts, hardware, quotas, fees, tracking), FAQ `<details>` block, final CTA.
+- **Guide:** Step 1 mount/power/Guided Access, Step 2 Add to Home Screen, Step 3
+  Bluetooth pairing to the head unit, Step 4 driver settings via wordmark long-press
+  (platform badge, About me ≤420 chars, idle, network), Step 5 between-rides (10-tap
+  reset), honest running costs (50–100 MB/hr music), troubleshooting list.
+
+**Visual system mirrors the app:** black bg, `#06c167` accent, same radii/borders/SF
+font stack, dark-only (the launch pages are marketing-facing; app keeps both themes).
+
+**Deliberately NOT done (green-light gate):** robots.txt stays `Disallow: /`, no
+sitemap for the launch pages, no GSC changes, no URL swap. These are the flip switches
+for launch day.
+
+**Verified:** HTML parse clean on both files, served 200 via `python3 -m http.server`,
+render-checked in Chrome at 834×1194 (hero + full page) — landing and guide both
+read correctly. Not yet committed/pushed — awaiting Devin's review.
+
+## Worker streaming-through (2026-12-28, worker e217ea42)
+
+The last queued stress-gap: `/pluto/proxy` buffered each whole ~400 KB segment
+(`await r.arrayBuffer()`) before responding — every segment paid the full
+download as added latency (measured 0.5–1.2 s/segment, ≥25% of segment
+duration). Now the segment response passes `r.body` straight through (keys,
+16 bytes, still buffered — trivial), plus forwards upstream status and
+`content-length`/`content-range`/`accept-ranges` so range requests behave.
+
+**Measured after deploy:** TTFB 0.42–0.67 s against 0.66–0.91 s total download
+per segment — bytes now reach the rider as they arrive instead of after the
+full fetch. Decrypt integrity unchanged (key 16 B, segment → clean 5 s h264).
+Browser: 8/8 channel surf all Playing within 4 s, console clean; 43 s soak
+held a 5.2–13.1 s buffer (avg 9.1 s ahead) — the player now runs with real
+slack instead of living hand-to-mouth.
+
+Caveat: hls.js buffer behavior is ultimately upstream-bound; on a genuinely
+starving link the auto-recovery from build -3 still covers the fatal path.
