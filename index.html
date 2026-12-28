@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-27-20">
+<meta name="build" content="rs-2026-12-27-21">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -721,7 +721,7 @@
       <button class="abwidget glass-card" id="home-about" aria-label="About me">
         <div class="abw-n">Why I drive</div>
         <div class="abw-l">About me</div>
-        <div class="abw-s" id="abw-s">Devin</div>
+        <div class="abw-s" id="abw-s"></div>
       </button>
       <button class="wxwidget glass-card" id="home-wx" aria-label="Weather">
         <div class="hww-row">
@@ -874,7 +874,7 @@
       <div class="avatar" id="about-avatar">D</div>
       <div class="who">
         <div class="eyebrow" style="color:var(--accent)">● Driver</div>
-        <h1 id="about-name">Devin</h1>
+        <h1 id="about-name"></h1>
         <div class="tier-badge" id="about-tier"></div>
       </div>
     </div>
@@ -1047,7 +1047,7 @@
       <div class="row">
         <div class="lab">Badge line</div>
         <input id="pf-tagline" class="pfinput" type="text" maxlength="60" autocomplete="off" spellcheck="false"
-               placeholder="e.g. Gold award driver · Uber Pro">
+               placeholder="e.g. Driver badge line">
       </div>
       <div class="row col">
         <div class="lab">About me</div>
@@ -1081,7 +1081,7 @@
         <div class="row col">
           <div class="lab">Awards (one per line)</div>
           <textarea id="pf-badges" class="pfinput" rows="3" maxlength="200"
-                    placeholder="300 5-Star Trips&#10;1 Year with Uber"></textarea>
+                    placeholder="Award one&#10;Award two"></textarea>
           <div class="hint">These appear as the medal chips at the bottom of your About screen.</div>
         </div>
     </div>
@@ -1123,18 +1123,20 @@
   "use strict";
 
   // ── Config (driver profile) ──────────────────────────────────────
+  // Neutral placeholders only — real details are entered per device in
+  // Settings → About me and stay in that device's localStorage.
   var PROFILE = {
-    name: "Devin",
-    tagline: "Gold award driver · Uber Pro",
-    rating: "4.96★",
-    satisfaction: "96%",
-    totalTrips: "956",
-    tenure: "1 yr 7 mo",
-    badges: ["300 5-Star Trips", "1 Year with Uber"]
+    name: "",
+    tagline: "",
+    rating: "",
+    satisfaction: "",
+    totalTrips: "",
+    tenure: "",
+    badges: []
   };
-  var ABOUT_TEXT = "Main job is a solutions consultant for a software company. " +
-    "If you have an idea, my job is to make sure it becomes a reality. " +
-    "Driving fills the gaps between building things — and pays for the little victories, like braces. 🦷";
+  var ABOUT_TEXT = "";
+  var PROFILE_EMPTY_STORY = "Add a little about yourself in Settings → About me.";
+  var PROFILE_NAME_FALLBACK = "Your name";
 
   // ── Driver-editable profile (Settings → About me) ────────────────
   // name / about / photo live on this device in localStorage. The photo is
@@ -1680,7 +1682,10 @@
     if (!btn) return;
     if (settings.show.about === false){ btn.classList.add("hidden"); return; }
     btn.classList.remove("hidden");
-    if (s) s.textContent = PROFILE.name + " · " + PROFILE.rating;
+    if (s){
+      var bits = [PROFILE.name, PROFILE.rating].filter(function(x){ return String(x || "").trim(); });
+      s.textContent = bits.join(" · ");
+    }
   }
   $("home-about").addEventListener("click", function(){ show("about"); });
 
@@ -3079,23 +3084,31 @@
   // ── About the driver ─────────────────────────────────────────────
   function fillAbout(){
     paintAvatar();
-    $("about-name").textContent = PROFILE.name;
-    $("about-story").textContent = ABOUT_TEXT;
-    $("about-tier").textContent = PROFILE.tagline;
+    $("about-name").textContent = PROFILE.name || PROFILE_NAME_FALLBACK;
+    $("about-story").textContent = ABOUT_TEXT || PROFILE_EMPTY_STORY;
+    var story = $("about-story");
+    story.style.opacity = ABOUT_TEXT ? "" : ".7";
+    var tier = $("about-tier");
+    tier.textContent = PROFILE.tagline;
+    tier.style.display = PROFILE.tagline ? "" : "none";
+    // Facts: only the ones with a value — an empty "Star rating" card is noise.
     var facts = [[PROFILE.rating,"Star rating"],[PROFILE.satisfaction,"Satisfaction"],
-                 [PROFILE.totalTrips,"Total trips"],[PROFILE.tenure,"With Uber"]];
+                 [PROFILE.totalTrips,"Total trips"],[PROFILE.tenure,"With Uber"]]
+                .filter(function(f){ return String(f[0] || "").trim(); });
     var box = $("about-facts"); box.innerHTML = "";
     facts.forEach(function(f){
       var d = document.createElement("div"); d.className = "fact glass-card";
       d.innerHTML = '<div class="n">' + esc(f[0]) + '</div><div class="l">' + esc(f[1]) + '</div>';
       box.appendChild(d);
     });
+    box.style.display = facts.length ? "" : "none";
     var bx = $("about-badges"); bx.innerHTML = "";
     PROFILE.badges.forEach(function(b){
       var s = document.createElement("span"); s.className = "badge";
       s.innerHTML = '<span class="b-ic">🏅</span>' + esc(b);
       bx.appendChild(s);
     });
+    bx.style.display = PROFILE.badges.length ? "" : "none";
   }
 
   // ── Spotlights + Discover ────────────────────────────────────────

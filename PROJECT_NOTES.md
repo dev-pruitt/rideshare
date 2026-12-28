@@ -4,7 +4,7 @@ Context for anyone (human or agent) picking this project up. Read this before ch
 
 ## What this is
 
-A back-seat screen for a single-driver rideshare car (Devin's). One iPad, Safari,
+A back-seat screen for a single-driver rideshare car. One iPad, Safari,
 installed to the Home Screen as a PWA. The rider picks a music channel or a video
 channel; the driver never has to DJ. When the car is idle the app rests on Home.
 A trip tracker shows miles/minutes/speed, and the map suggests nearby places the
@@ -119,9 +119,9 @@ navigate; a 600 ms swallow window covers the 10th tap's click.
   kept on the channel as `health`. No channel is written to `channels.js` — it is all runtime.
 - **Worker** (`worker/`) — `rideshare-api`, three jobs: `/health`, `/nowplaying` (ICY reader),
   `/pluto/channels`. **Deployed** at `https://api.rideshare.t64.org` (custom domain on the Worker,
-  zone t64.org, account 7415aa11…). `WORKER_BASE` in `index.html` points at it. Cloudflare auth
-  for this account: the global key in `~/.cloudflare-token` pairs with `cloudflare.conflict127@aleeas.com`
-  (NOT the icloud/t64 addresses — those return 9103).
+  zone t64.org). `WORKER_BASE` in `index.html` points at it. Cloudflare auth for this
+  account: the global API key in `~/.cloudflare-token` (see the local key file for the
+  account email — it is not stored in this repo).
   Verified live: `/health` (good/bad URLs), `/nowplaying` (returns "artist - title"),
   `/pluto/channels` (194 channels with stitch URLs).
 
@@ -129,7 +129,7 @@ navigate; a 600 ms swallow window covers the 10th tap's click.
 
 ```bash
 cd worker
-CLOUDFLARE_API_KEY="$(cat ~/.cloudflare-token)" CLOUDFLARE_EMAIL=cloudflare.conflict127@aleeas.com npx wrangler@4 deploy
+CLOUDFLARE_API_KEY="$(cat ~/.cloudflare-token)" CLOUDFLARE_EMAIL="$CLOUDFLARE_EMAIL" npx wrangler@4 deploy
 ```
 
 First request after a deploy/route change takes ~2 min while the custom domain cert propagates.
@@ -374,14 +374,14 @@ Worker deployed (version 3a96680b) with `/news`.
 - **Home widths + News** (build -14): `.hc-col` flex 0.62, `.hcard-big` flex 1.85
   (239px vs 754px at 1440). News rail destination after Watch, full screen, QR sheet on tap.
 
-### Next — the two NEW requests from Devin (NOT STARTED)
+### Next — the two NEW requests (NOT STARTED)
 1. **Speed readout.** Put the current speed in the top-right of the trip widget on Home,
    next to the time on trip. There is already a mph figure on the Ride screen — the KPI strip
    `#map .kpi-strip` computes it in the trip tick (look for the `.kpi` mph value around
    `trip.miles` / the `tick` function near line 2934, where `tw-time`/`tw-miles` are set).
    Nothing new needs fetching — just surface that number in `.tripwidget`
    (`#tw-time` line 667, `#tw-miles` line 669, CSS at lines 172–175).
-2. **Home screen restructure.** Devin says the About-me card is "too much real estate for me."
+2. **Home screen restructure.** The About-me card is "too much real estate for me."
    He wants: weather as a widget at the top alongside the time-on-trip widget; then use the
    freed space for Watch and News options; "three bars" (he means three tiles/bars, probably
    Watch, News and something else — CONFIRM with him which third); and possibly move the
@@ -408,7 +408,8 @@ Worker deployed (version 3a96680b) with `/news`.
 - Build stamp: `<meta name="build" content="rs-2026-12-27-N">` (next is -15); bump it.
 - Validate JS: extract the last `<script>` to /tmp/app.js and `node --check`.
 - Worker: `cd worker && CLOUDFLARE_API_KEY="$(cat ~/.cloudflare-token)"
-  CLOUDFLARE_EMAIL=cloudflare.conflict127@aleeas.com npx --yes wrangler@4 deploy`.
+  CLOUDFLARE_EMAIL="$CLOUDFLARE_EMAIL" npx --yes wrangler@4 deploy` (the account email lives in
+  the local shell env, not in this repo).
 - Local test: `python3 -m http.server 8788` (page ids in chrome-devtools are ephemeral —
   always open a new page).
 - GitHub Pages takes ~1–2 min; verify with `curl "https://www.rideshare.t64.org/?cb=$(date +%s)"`
@@ -426,7 +427,7 @@ Worker deployed (version 3a96680b) with `/news`.
 
 ## Home restructure — Weather up top, Watch + News bars (2026-12-27, build -16)
 
-Devin's sketch: Weather moves out of the card column to sit beside the trip widget at the
+Sketch: Weather moves out of the card column to sit beside the trip widget at the
 top; the two freed slots become **Watch** (upper) and **News** (lower) bars; About me leaves
 Home entirely (the About screen + rail item stay).
 
@@ -484,18 +485,18 @@ slate wash behind the greeting. Added light-theme overrides for the base layer a
 sky classes (`body[data-theme="light"] #home.sky-*.home-sky`) with much lower alphas
 (.08–.18) so the page stays light. Dark theme untouched.
 
-**Name no longer gray.** `.greet-sub` ("Devin · 4.96★") was `color:var(--ink-dim)` — now
+**Name no longer gray.** `.greet-sub` (the name line) was `color:var(--ink-dim)` — now
 `var(--ink)` + `font-weight:600`. `.abwidget .abw-s` likewise now `var(--ink)`.
 
 **About-me widget fixes:** it appended a "★" to `PROFILE.rating`, which already ends in ★
-(rendered "4.96★★") — removed. min-width raised to clamp(150px,15vw,210px) so "Devin P · 4.96★"
+(rendered a doubled star) — removed. min-width raised to clamp(150px,15vw,210px) so the name
 fits without the ellipsis cutting the name.
 
 Verified light + dark at 1024 and 500 wide; live build rs-2026-12-27-18.
 
 ## Bigger greeting, name line removed (2026-12-27, build -19)
 
-Per Devin: the "Devin · 4.96★" line under "Good evening." is gone — the About-me widget in
+Per work order: the name/rating line under "Good evening." is gone — the About-me widget in
 the head row already carries name + rating.
 
 - Removed `#greet-sub` markup, its two writers (`applyProfile`, `applyPlatform`) and the
@@ -511,7 +512,7 @@ the head row already carries name + rating.
 
 ## Greeting back in one row with the widgets (2026-12-27, build -20)
 
-Devin: "Good evening." must sit in the same row as the widgets. Build -19's 420px basis
+"Good evening." must sit in the same row as the widgets. Build -19's 420px basis
 pushed them to a second row — reverted that part.
 
 - `.greet{flex:1 1 240px; min-width:0;}` again, so the widgets stay beside it on one line.
@@ -520,3 +521,25 @@ pushed them to a second row — reverted that part.
   700px where the head is a column and it has the full width.
 - Verified 1024 (one row, greeting + 3 widgets) and 500 (greeting, widgets below);
   live build rs-2026-12-27-20.
+
+## Privacy scrub of the About-me data (2026-12-27, build -21)
+
+The repo is public (`github.com/dev-pruitt/rideshare`) and the site is live, so the
+hard-coded personal profile is gone from the source.
+
+- `PROFILE` defaults are now all empty (`name:""`, no tagline/rating/stats/badges).
+  `ABOUT_TEXT` is `""`. Nothing about the driver is hard-coded any more — it is entered
+  per device in Settings → About me and stays in that device's localStorage.
+- New `PROFILE_NAME_FALLBACK` ("Your name") / `PROFILE_EMPTY_STORY` ("Add a little about
+  yourself in Settings → About me.") so the About screen and the About-me widget are not
+  blank on a fresh device.
+- `fillAbout()` hides the tagline pill, the facts row and the badges row when they have no
+  values (they used to render an empty "Star rating" card). `renderHomeAbout()` joins only
+  the fields that have a value, so the widget reads "Your name" (not "Your name · ").
+- Settings placeholders changed from the real examples (Gold award driver · Uber Pro /
+  300 5-Star Trips / 1 Year with Uber) to neutral ones.
+- `PROJECT_NOTES.md`: removed the driver's name, the rating/trip/tenure figures, the about
+  text, the Cloudflare account id and account email, and the icloud/t64 login hints. The
+  Cloudflare deploy recipe now reads the email from `$CLOUDFLARE_EMAIL` instead.
+- Verified a fresh browser profile: Home widget shows no personal text, About screen reads
+  "Your name" + the placeholder story with no facts/badges; `node --check` clean.
