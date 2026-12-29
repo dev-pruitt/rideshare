@@ -1862,3 +1862,51 @@ hitz977, mix977, country977, oldies977, smoothjazz.
   tools/gen-gain-map.py to include them.
 - The CORS console errors from the NO_CORS probe could be silenced by
   probing before wiring, cosmetic only.
+
+## Build -31b — station logos in the music grid + gain-map gaps closed
+
+Devin: "close the open items … three items identify the active channel, the
+gray one we can remove … can we get images to load on the music side too,
+instead of LF it's the logo the link came from."
+
+### Open items closed
+
+1. **Gain-map gaps.** Measured the four unmapped stations with ffmpeg
+   ebur128 (target −11 LUFS): yacht-rock −10.2 → 0.0 (it was already
+   level), lazeta −24.5 → +13.5, wfmu −19.4 → +8.4, wnyc −23.3 → +12.3.
+   `gain.js` regenerated (surgical patch, Pluto tv map untouched), ?v=2.
+   Note: wfmu still bypasses the engine (NO_CORS host) — its map entry
+   is dormant until its host sends CORS.
+2. **Console noise.** The NO_CORS CORS-probe errors seen during testing
+   came from the test harness, not the app path — the app never wires
+   NO_CORS hosts into Web Audio. No code change needed.
+
+### Card indicators
+
+The playing card had three signals: green ring/gradient (.playing), red
+"● LIVE" ::after, and the gray note text swapped for "● now playing".
+Removed the gray swap (isLive var deleted with it). Ring + LIVE badge
+unchanged.
+
+### Station logos
+
+- All 54 music rows carry `logo:` URLs. Source: Radio Browser
+  `/json/stations/byurl?url=` (21 hits), broadcaster favicons verified
+  by HEAD/Range (13 more), Google's faviconV2 service for the rest.
+- **Caveats (honest art, not invented):** kisscountry shows the generic
+  Radiomast logo; hiphop100/elpatron/lamega/latin2 show the parent brand
+  (iHeart / La Musica); 80s977 etc. share the 977music.com icon. Real
+  per-station art can replace them later.
+- Renderer: `renderCards` mounts `<img class="dot-img">` inside the
+  accent badge; `.dot` is position:relative; on load the letters hide,
+  on error the img is removed and the colored letters stay. Lazy,
+  non-blocking, zero layout shift.
+- Verified on 8788: 55 cards, ~50 logos loaded first paint, 0 failures,
+  player unaffected.
+
+### Still open
+
+- Ride-2 magnet-noise remains unattributed; WATCH_TRIM car re-measure.
+- Light-theme rail contrast (pre-existing).
+- TV grid Pluto render check on the iPad.
+- Real-iPad test tomorrow: mixed-content fix (−31), logos, new gain map.
