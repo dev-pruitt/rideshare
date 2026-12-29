@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-27">
+<meta name="build" content="rs-2026-12-29-28">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -264,6 +264,11 @@
   .hcard-big.hc-fade .hc-t, .hcard-big.hc-fade .hc-s{animation:hcFade .55s ease;}
   @keyframes hcFade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
   .hcard-sm{transition:transform .18s ease;}
+  /* Watch + News are a bit shorter now: a third card (the light) sits under
+     them in the same left column. */
+  .hc-col .hcard-sm{flex:0.78 1 0;}
+  .hcard-light{flex:0.62 1 0; justify-content:center;}
+  .hcard-light .hc-k{white-space:nowrap;}
   .hcard .hc-artscrim{position:absolute; inset:0; pointer-events:none; z-index:1;
     background:linear-gradient(to top, rgba(0,0,0,.72) 8%, rgba(0,0,0,.28) 55%, rgba(0,0,0,.02) 100%);}
   .hcard.has-art .hc-k{color:rgba(255,255,255,.78);}
@@ -771,8 +776,17 @@ body.flat-mode .flatbadge{display:inline-block;}
   @media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important;} }
   /* ── Passenger controls (back seat) ─────────────────────────────── */
   #dim-veil{position:fixed; inset:0; background:#000; opacity:0; z-index:9000;
-    pointer-events:none; transition:opacity .18s ease; -webkit-tap-highlight-color:transparent;}
+    pointer-events:none; transition:opacity .18s ease; -webkit-tap-highlight-color:transparent;
+    display:flex; align-items:center; justify-content:center;}
   body.standby #dim-veil{pointer-events:auto;}
+  /* standby: a dim clock you can read, plus "Tap to wake" */
+  #standby-face{display:none; flex-direction:column; align-items:center; gap:10px;
+    color:rgba(255,255,255,.55); text-align:center;}
+  body.standby #standby-face{display:flex;}
+  #standby-time{font-size:clamp(64px,11vw,150px); font-weight:200; letter-spacing:-.03em;
+    line-height:1; font-variant-numeric:tabular-nums;}
+  #standby-hint{font-size:clamp(13px,1.3vw,17px); font-weight:600;
+    letter-spacing:.16em; text-transform:uppercase;}
   /* ── Light / power control: rail (regular) + top-right (full screen) ── */
   .volrow{display:flex; align-items:center; gap:12px; margin-top:12px;}
   .volrow-l{flex:0 0 auto; font-size:13px; font-weight:600; letter-spacing:.04em;
@@ -804,7 +818,12 @@ body.flat-mode .flatbadge{display:inline-block;}
 </style>
 </head>
 <body>
-<div id="dim-veil" aria-hidden="true"></div>
+<div id="dim-veil" aria-hidden="true">
+  <div id="standby-face">
+    <div id="standby-time">--:--</div>
+    <div id="standby-hint">Tap to wake</div>
+  </div>
+</div>
 
 <!-- 2 · HOME -->
 <section id="home" class="screen" aria-label="Home">
@@ -1045,7 +1064,7 @@ body.flat-mode .flatbadge{display:inline-block;}
 </nav>
 <div id="light-panel" aria-label="Screen light">
   <button id="tp-light" aria-label="Screen light: Max">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
     <span id="tp-light-lbl">Max</span>
   </button>
 </div>
@@ -1944,6 +1963,15 @@ body.flat-mode .flatbadge{display:inline-block;}
       });
       left.appendChild(b);
     });
+    // Light / power card, right under News in the same left column.
+    var lb = document.createElement("button");
+    lb.className = "hcard hcard-sm hcard-light"; lb.id = "home-light";
+    lb.innerHTML = '<span class="hc-glow"></span>' +
+      '<span class="hc-k">Light</span>' +
+      '<span class="hc-t" id="home-light-t">Max</span>' +
+      '<span class="hc-s">Tap to cycle</span>';
+    lb.addEventListener("click", function(){ cycleLight(); });
+    left.appendChild(lb);
     if (left.children.length) box.appendChild(left);
     if (big){
       var bb = document.createElement("button"); bb.className = "hcard hcard-big";
@@ -2182,7 +2210,25 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (lbl) lbl.textContent = LIGHT_NAMES[settings.light] || "Max";
     var tp = $("tp-light");
     if (tp){ tp.classList.toggle("on", settings.light !== "max"); tp.setAttribute("data-light", settings.light); tp.setAttribute("aria-label", "Screen light: " + (LIGHT_NAMES[settings.light] || "Max")); }
+    var hl = $("home-light-t");
+    if (hl) hl.textContent = LIGHT_NAMES[settings.light] || "Max";
     applyLight();
+  }
+  var standbyTimer = 0;
+  function tickStandbyClock(){
+    var el = $("standby-time");
+    if (!el) return;
+    var d = new Date();
+    var hh = d.getHours(), mm = d.getMinutes();
+    el.textContent = (hh % 12 === 0 ? 12 : hh % 12) + ":" + (mm < 10 ? "0" + mm : mm);
+  }
+  function startStandbyClock(){
+    tickStandbyClock();
+    if (standbyTimer) return;
+    standbyTimer = setInterval(tickStandbyClock, 1000);
+  }
+  function stopStandbyClock(){
+    if (standbyTimer){ clearInterval(standbyTimer); standbyTimer = 0; }
   }
   function applyLight(){
     var veil = $("dim-veil");
@@ -2190,7 +2236,9 @@ body.flat-mode .flatbadge{display:inline-block;}
     var a = LIGHT_LEVELS[settings.light];
     veil.style.opacity = (a === undefined ? 0 : a);
     veil.style.pointerEvents = (settings.light === "off") ? "auto" : "none";
-    document.body.classList.toggle("standby", settings.light === "off");
+    var on = settings.light === "off";
+    document.body.classList.toggle("standby", on);
+    if (on) startStandbyClock(); else stopStandbyClock();
   }
   function setLight(level){
     if (!(level in LIGHT_LEVELS)) level = "max";
@@ -2204,10 +2252,11 @@ body.flat-mode .flatbadge{display:inline-block;}
     setLight(LIGHT_ORDER[(i + 1) % LIGHT_ORDER.length]);
   }
   function muteForStandby(){
-    try { audio.pause(); } catch(e){}
-    try { video.pause(); videoEng.pause(); } catch(e){}
+    try { audio.pause(); audio.muted = true; } catch(e){}
+    try { video.pause(); video.muted = true; videoEng.pause(); videoEng.muted = true; } catch(e){}
   }
   function unmuteForStandby(){
+    try { audio.muted = false; video.muted = false; videoEng.muted = false; } catch(e){}
     if (!state.channel) return;
     try {
       if (state.channel.video){ var el = videoActive(state.channel); if (el && el.paused) el.play().catch(function(){}); }
@@ -2776,6 +2825,10 @@ body.flat-mode .flatbadge{display:inline-block;}
     video.pause(); video.removeAttribute("src"); video.load();
     videoEng.pause(); videoEng.removeAttribute("src"); videoEng.load();
     volApply(c);
+    // standby is on: a new channel must not start making noise again
+    if (settings.light === "off"){
+      try { audio.muted = true; video.muted = true; videoEng.muted = true; } catch(e){}
+    }
 
     // Twitch: an iframe player in the embed slot.
     if (c.twitch){
