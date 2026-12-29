@@ -1401,3 +1401,27 @@ Verified in Chromium at 1194: All → 25 tiles incl. TheBurntPeanut_247;
 Twitch chip → 1 tile; News + Opinion → 0 Peanut tiles; 0 page errors.
 
 Build stamp rs-2026-12-29-18. `node --check` OK.
+
+## Build -19 (rs-2026-12-29-19) — volume sliders actually drive gain; TV to 200%
+
+**The report:** TV still "super quiet even at 100% in settings".
+
+**Cause — two layers:**
+1. The slider only set `element.volume` (max 1.0). 100% was not louder than the
+   old full volume; the only lift was the +3.5 dB `WATCH_TRIM`. Not enough.
+2. The gain node was set to `volGainFor(c)` and never multiplied by the slider.
+
+**Fix:** `applyUserVolume()` now multiplies the gain node by the slider
+(`volGainFor(c) * userVol(...)`), so 100% is gain×1 on top of the trim and the
+slider can push past the element ceiling. `userVol()` clamps to 2.0; the TV
+slider max is now **200** (`tvVol` load validation 0–200), hint text says push
+to 200% if still quiet. Element `.volume` still gets the 0–1 share for the
+unprocessed channels (no-CORS, Twitch iframes untouched). Limiter stays at −1 dB
+ahead of the gain node so the loud end compresses instead of clipping.
+`volApply` re-applies `volGainFor * userVol` on channel switch so the slider is
+not lost when the next channel wires.
+
+Verified in Chromium: at 80% TV gain 3.54; slider → 200% → gain 8.85 (2.5×,
++8 dB), label reads 200%; 0 page errors. `node --check` OK.
+
+Build stamp rs-2026-12-29-19.
