@@ -370,20 +370,24 @@ async function handlePlutoProxy(url) {
 // ranked here — just the boundary the point falls in.
 const APD_AREA = "https://abqgis01.cabq.gov/arcgis/rest/services/ABQData/APD/MapServer/1/query";
 
-async function handleApdArea(url) {
-  const lat = parseFloat(url.searchParams.get("lat"));
-  const lon = parseFloat(url.searchParams.get("lon"));
-  if (!isFinite(lat) || !isFinite(lon)) return json({ error: "lat and lon required" }, 400);
+async function apdAreaFor(lat, lon) {
   const q = new URLSearchParams({
     geometry: lon + "," + lat, geometryType: "esriGeometryPoint", inSR: "4326",
     spatialRel: "esriSpatialRelIntersects", outFields: "AreaCommand",
     returnGeometry: "false", f: "json",
   });
+  const r = await fetch(APD_AREA + "?" + q.toString(), { headers: { "user-agent": "Mozilla/5.0" } });
+  const d = await r.json();
+  const f = (d.features || [])[0];
+  return f && f.attributes ? f.attributes.AreaCommand : null;
+}
+
+async function handleApdArea(url) {
+  const lat = parseFloat(url.searchParams.get("lat"));
+  const lon = parseFloat(url.searchParams.get("lon"));
+  if (!isFinite(lat) || !isFinite(lon)) return json({ error: "lat and lon required" }, 400);
   try {
-    const r = await fetch(APD_AREA + "?" + q.toString(), { headers: { "user-agent": "Mozilla/5.0" } });
-    const d = await r.json();
-    const f = (d.features || [])[0];
-    const area = f && f.attributes ? f.attributes.AreaCommand : null;
+    const area = await apdAreaFor(lat, lon);
     return json({
       area: area,
       // the city's own crime-data hub (authoritative, and always current)
@@ -492,9 +496,99 @@ async function handleEvents(url) {
   return json({ ok: true, city, count: out.length, items: out });
 }
 
+/* ── 7 · Area: place name + state crime context ────────────────────── */
+// The safety card used to be an Albuquerque-only template with fixed
+// numbers. This resolves the device's actual place (Census geocoder, no
+// key) and, for the state, the FBI Crime Data Explorer's monthly rates,
+// summed into an annual rate per 100,000. The numbers only change monthly,
+// so the result is cached per state for 12 h (the FBI API's shared DEMO
+// key allows ~30 calls/hour).
+const CENSUS_GEO = "https://geocoding.geo.census.gov/geocoder/geographies/coordinates";
+const FBI_CDE = "https://api.usa.gov/crime/fbi/cde/summarized/state";
+const fbiCache = {};
+
+async function censusArea(lat, lon) {
+  const q = new URLSearchParams({
+    x: String(lon), y: String(lat),
+    benchmark: "Public_AR_Current", vintage: "Current_Current",
+    layers: "States,Counties,Incorporated Places", format: "json",
+  });
+  const r = await fetch(CENSUS_GEO + "?" + q.toString(),
+    { headers: { "user-agent": "rideshare-app/1.0" } });
+  if (!r.ok) throw new Error("census " + r.status);
+  const d = await r.json();
+  const g = (d.result && d.result.geographies) || {};
+  const st = (g.States || [])[0] || {};
+  const co = (g.Counties || [])[0] || {};
+  const pl = (g["Incorporated Places"] || [])[0] || {};
+  return {
+    state: st.NAME || "", abbr: st.STUSAB || "",
+    county: co.BASENAME || "",
+    place: pl.BASENAME || "",
+  };
+}
+
+// FBI answers per month, per 100,000: an annual rate is the sum of 12.
+function sumYear(series, year) {
+  let total = 0, n = 0;
+  for (const [m, v] of Object.entries(series || {})) {
+    if (m.endsWith("-" + year)) { total += v; n++; }
+  }
+  return n === 12 ? total : null;
+}
+
+async function fbiRates(abbr, key) {
+  const hit = fbiCache[abbr];
+  const now = Date.now();
+  if (hit && now - hit.t < 12 * 3600 * 1000) return hit.data;
+
+  const out = { year: 0, violent: null, property: null, homicide: null,
+                usViolent: null, usProperty: null, usHomicide: null };
+  const slugs = [["violent-crime", "violent"], ["property-crime", "property"], ["homicide", "homicide"]];
+  let year = 0;
+  for (const [slug, field] of slugs) {
+    let done = false;
+    for (const y of [2025, 2024, 2023]) {
+      const u = FBI_CDE + "/" + abbr + "/" + slug + "?from=01-" + y + "&to=12-" + y + "&API_KEY=" + key;
+      const r = await fetch(u, { headers: { "user-agent": "rideshare-app/1.0" } });
+      if (r.status === 429) throw new Error("fbi rate limited");
+      if (!r.ok) throw new Error("fbi " + r.status);
+      const d = await r.json();
+      const rates = (d && d.offenses && d.offenses.rates) || {};
+      const stateKeys = Object.keys(rates).filter(k => / Offenses$/.test(k) && k !== "United States Offenses");
+      const sv = sumYear(stateKeys.length ? rates[stateKeys[0]] : null, y);
+      const uv = sumYear(rates["United States Offenses"], y);
+      if (sv != null && uv != null) {
+        out[field] = sv; out["us" + field.charAt(0).toUpperCase() + field.slice(1)] = uv;
+        if (!year) year = y;
+        done = true;
+        break;
+      }
+    }
+    if (!done) return null;   // no complete year for this state
+  }
+  out.year = year;
+  fbiCache[abbr] = { t: now, data: out };
+  return out;
+}
+
+async function handleArea(url, env) {
+  const lat = parseFloat(url.searchParams.get("lat"));
+  const lon = parseFloat(url.searchParams.get("lon"));
+  if (!isFinite(lat) || !isFinite(lon)) return json({ error: "lat and lon required" }, 400);
+  let area;
+  try { area = await censusArea(lat, lon); }
+  catch (e) { return json({ error: String(e && e.message || e) }, 502); }
+  let apd = null;
+  if (area.abbr === "NM") { try { apd = await apdAreaFor(lat, lon); } catch (e) {} }
+  let stats = null;
+  try { stats = await fbiRates(area.abbr, (env && env.USAGOV_KEY) || "DEMO_KEY"); } catch (e) {}
+  return json({ ...area, apd, stats });
+}
+
 /* ── Router ─────────────────────────────────────────────────────────── */
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS });
@@ -508,8 +602,9 @@ export default {
         case "/apd/area":     return await handleApdArea(url);
         case "/news":         return await handleNews(url);
         case "/events":       return await handleEvents(url);
+        case "/area":         return await handleArea(url, env);
         case "/":
-          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy", "apd/area", "news", "events"] });
+          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy", "apd/area", "news", "events", "area"] });
         default:
           return json({ error: "not found" }, 404);
       }

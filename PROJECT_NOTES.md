@@ -1337,3 +1337,43 @@ Verified in Chromium at 1194: 10 taps mid-screen → no reset (player still on L
 Lofi); wordmark triple-tap → home + LITT Live Yacht Rock (the new default); full-screen
 hotspot 120×100 (was 1194×834), centre triple-tap → stays in theatre, top-left triple-tap
 → exits and resets to home. 0 page errors. Build stamp rs-2026-12-29-16.
+
+## Build -17 (rs-2026-12-29-17) — Safety card follows the device; Worker /area
+
+The safety card was an Albuquerque-only template with fixed numbers ("1,013 violent",
+"3,956 property", "72 murders", population 559,192). It now loads from the device's
+actual position.
+
+**Worker `GET /area?lat=&lon=`** (deployed, version cecb87b0):
+- Census geocoder (`geocoding.geo.census.gov`, no key) → state / state abbr / county /
+  incorporated place.
+- FBI Crime Data Explorer `summarized/state/<abbr>/<slug>` for violent-crime,
+  property-crime, homicide, monthly rates per 100,000 — an annual rate is the sum of 12.
+  Picks the newest year with all 12 months (2025 in testing), plus the US rate for the
+  same year.
+- Result cached per state for 12 h (`fbiCache`) — the USA.gov key allows ~10 calls per
+  window (DEMO_KEY is shared and was 429ing by the end of testing; a real key can be
+  set as the `USAGOV_KEY` secret).
+- NM only: also returns the APD `AreaCommand` (reuses the extracted `apdAreaFor`).
+- `apd/area` was refactored to share `apdAreaFor()` — same response shape as before.
+
+**App** (`app.html`): `paintSafety()` now renders from `AREA` (kicker "Albuquerque, NM",
+title "APD Valley Area Command" in NM or "Staying safe in <place>" elsewhere, three
+figures = state violent/property/homicide for the year, body says the state is the
+smallest area the FBI publishes for every state and gives the national rate + ratio,
+source line). QR chips: NM keeps APD / Crime data / Non-emergency; other states get
+"FBI crime data" + "Local police". `loadSafetyAt(lat, lon)` is called from
+`onPosition` next to `loadDiscoverAt`, keyed on 0.1° so it reloads when you change area.
+`APD_AREA_NAME` is gone; `openSafetyQr()` unchanged.
+
+Verified:
+- `/area?lat=35.0844&lon=-106.6504` → NM / Bernalillo / Albuquerque, apd "Valley",
+  stats 2025: 650 violent, 2,363 property, 9 homicide, US 330 / 1,552 / 4.35.
+- `/area?lat=39.7392&lon=-104.9903` → CO / Denver / Denver, apd null,
+  stats 2025: 442 / 2,238 / 4.
+- Chromium at 1194: Albuquerque → "APD Valley Area Command", 650 / 2,363 / 9;
+  Denver → "Staying safe in Denver", 442 / 2,238 / 4, chips FBI crime data + Local police.
+  Light + dark screenshots OK, 0 overflow, 0 page errors. Before any fix the card shows
+  the "once the device has a location fix…" copy.
+
+Build stamp rs-2026-12-29-17.

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-16">
+<meta name="build" content="rs-2026-12-29-17">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -3723,6 +3723,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     // Discover follows the device too: refresh whenever we have moved a
     // decent way (the guard inside is a 2-decimal key, ~1 km).
     loadDiscoverAt(lat, lon);
+    // The safety card follows the device as well (place + state crime figures).
+    loadSafetyAt(lat, lon);
   }
 
   function startTrip(){
@@ -3878,47 +3880,89 @@ body.flat-mode .flatbadge{display:inline-block;}
   }
 
   // ── Safety card (Discover) ──────────────────────────────────────
-  // Neutral by design: it shows the APD area command you are in, links the
-  // city's own live crime data, and gives practical advice. It does not score
-  // or rank neighbourhoods — the city publishes the numbers directly.
-  var APD_AREA_NAME = "";
+  // Follows the device: /area resolves the place (Census geocoder) and the
+  // state's FBI rates (Crime Data Explorer, annualised from the monthly
+  // per-100k series). City-level figures aren't in that feed — the state is
+  // the honest unit, and the card says "statewide" so nobody reads it as
+  // neighbourhood-level. In New Mexico it also adds the APD area command.
+  var AREA = null, AREA_KEY = "", AREA_LOADING = false;
+
+  function areaKeyFor(lat, lon){ return lat.toFixed(1) + "," + lon.toFixed(1); }
+
+  function fmtRate(n){ return n == null ? "—" : Math.round(n).toLocaleString(); }
+  function plural(n, w){ return fmtRate(n) + " " + w; }
+
   function paintSafety(){
     var el = $("safety-card");
     if (!el) return;
-    var area = APD_AREA_NAME;
+    var a = AREA || {};
+    var st = a.stats || null;
+    var place = a.place || a.county || "";
+    var state = a.state || "";
+    var kicker = place ? place + (state && state !== place ? ", " + a.abbr : "") : (state || "Nearby");
+    var title;
+    if (a.apd) title = "APD " + esc(a.apd) + " Area Command";
+    else if (place) title = "Staying safe in " + esc(place);
+    else title = "Stay aware, stay safe";
+
+    var figs = "";
+    var body = "";
+    var src  = "";
+    if (st && st.violent != null){
+      var ratio = st.usViolent ? (st.violent / st.usViolent) : null;
+      figs = '<div class="sf-figs">' +
+        '<div class="sf-fig"><b>' + fmtRate(st.violent) + '</b><span>violent crimes per 100,000 — ' +
+          esc(state) + ' statewide (' + st.year + ')</span></div>' +
+        '<div class="sf-fig"><b>' + fmtRate(st.property) + '</b><span>property crimes per 100,000</span></div>' +
+        '<div class="sf-fig"><b>' + fmtRate(st.homicide) + '</b><span>homicides per 100,000</span></div>' +
+        '</div>';
+      body = '<p>FBI figures for ' + esc(state) + ' as a whole — the state is the smallest area the ' +
+        'FBI publishes for every state. The national violent rate is ' + fmtRate(st.usViolent) +
+        ' per 100,000' +
+        (ratio ? '; ' + esc(state) + ' is ' + ratio.toFixed(1) + '&times; that.' : '.') +
+        ' Most of any city is quiet; risk concentrates in a few pockets, mainly after dark.</p>';
+      src = '<p class="sf-src">Source: <a href="https://www.usa.gov/crime" target="_blank" rel="noopener">' +
+        'FBI Crime Data Explorer</a> · ' + esc(state) + ' figures for ' + st.year + ' · ' +
+        'US comparison the same year</p>';
+    } else if (state){
+      body = '<p>FBI figures for ' + esc(state) + ' are unavailable right now.</p>';
+    } else {
+      body = '<p>Once the device has a location fix this card shows the FBI’s crime figures for the ' +
+        'state you are in, and the local police area if the city publishes one.</p>';
+    }
+
     el.innerHTML =
       '<div class="sf-head"><span class="sf-badge">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
         'stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 5-3.5 7.5-7 9-3.5-1.5-7-4-7-9V6l7-3z"/>' +
         '<path d="M9 12l2 2 4-4"/></svg></span><div>' +
-        '<div class="sf-k">Albuquerque</div>' +
-        '<div class="sf-t">' + (area ? 'APD ' + esc(area) + ' Area Command' : 'Stay aware, stay safe') + '</div>' +
+        '<div class="sf-k">' + esc(kicker) + '</div>' +
+        '<div class="sf-t">' + title + '</div>' +
       '</div></div>' +
-      '<div class="sf-figs">' +
-        '<div class="sf-fig"><b>1,013</b><span>violent crimes per 100,000 residents (2025)</span></div>' +
-        '<div class="sf-fig"><b>3,956</b><span>property crimes per 100,000 (2025)</span></div>' +
-        '<div class="sf-fig"><b>72</b><span>murders in 2025, down about 30% on 2024</span></div>' +
-      '</div>' +
-      '<p>Those are the FBI figures for the city as a whole (Albuquerque Police Department, ' +
-      'population 559,192). They are well above the national averages — about 3.1&times; the US ' +
-      'violent rate — but violent crime has fallen three years running: 27% since 2022. Most ' +
-      'of the city is quiet; the risk concentrates in a few pockets, mainly after dark.</p>' +
+      figs + body +
       '<p>Uber and Lyft rides are tracked and recorded, which is part of why they are among the ' +
       'safer ways across town. Ride with the doors locked, share your trip with someone you ' +
       'trust, and when you get out at night check the address and the door number before you ' +
       'step away from the car.</p>' +
-      '<p class="sf-src">Source: <a href="https://www.usa.gov/crime" target="_blank" rel="noopener">' +
-        'FBI Crime Data Explorer</a> · APD figures reported for 2025</p>' +
+      src +
       '<div class="sf-qrs" id="sf-qrs"></div>';
-    // Tap one of these and the code opens in the same sheet the Discover spots
-    // use — nothing navigates the car tablet away from the screen.
-    var qrs = [
-      ["APD", "https://www.cabq.gov/police", "Opens the Albuquerque Police Department site."],
-      ["Crime data", "https://data.cabq.gov/publicsafety/policeincidents/", "Opens the city's own police incident data."],
-      ["Non-emergency", "https://www.cabq.gov/police/contact-us", "Opens APD's contact page and non-emergency line."]
-    ];
+
+    var qrs = [];
+    if (a.apd){
+      qrs = [
+        ["APD", "https://www.cabq.gov/police", "Opens the Albuquerque Police Department site."],
+        ["Crime data", "https://data.cabq.gov/publicsafety/policeincidents/", "Opens the city's own police incident data."],
+        ["Non-emergency", "https://www.cabq.gov/police/contact-us", "Opens APD's contact page and non-emergency line."]
+      ];
+    } else if (state){
+      qrs = [
+        ["FBI crime data", "https://cde.ucr.cjis.gov/", "Opens the FBI Crime Data Explorer."],
+        ["Local police", "https://www.google.com/maps/search/?api=1&query=" +
+          encodeURIComponent("police station " + place), "Finds the local police department."]
+      ];
+    }
     var qbox = el.querySelector("#sf-qrs");
-    if (qbox){
+    if (qbox && qrs.length){
       qrs.forEach(function(q){
         var b = document.createElement("button"); b.className = "sf-chip";
         b.innerHTML = '<span class="sf-chip-ico">' +
@@ -3931,14 +3975,21 @@ body.flat-mode .flatbadge{display:inline-block;}
         qbox.appendChild(b);
       });
     }
-    if (typeof trip !== "undefined" && trip.last){
-      fetch(WORKER_BASE + "/apd/area?lat=" + trip.last.lat + "&lon=" + trip.last.lon, {cache: "no-store"})
-        .then(function(r){ return r.json(); })
-        .then(function(d){
-          if (d && d.area && d.area !== APD_AREA_NAME){ APD_AREA_NAME = d.area; paintSafety(); }
-        }).catch(function(){});
-    }
   }
+
+  function loadSafetyAt(lat, lon){
+    var key = areaKeyFor(lat, lon);
+    if (key === AREA_KEY || AREA_LOADING) return;
+    AREA_KEY = key; AREA_LOADING = true;
+    fetch(WORKER_BASE + "/area?lat=" + lat + "&lon=" + lon, {cache: "no-store"})
+      .then(function(r){ if (!r.ok) throw new Error("area " + r.status); return r.json(); })
+      .then(function(d){
+        AREA_LOADING = false;
+        if (d && (d.state || d.place)){ AREA = d; paintSafety(); }
+      })
+      .catch(function(){ AREA_LOADING = false; AREA_KEY = ""; });
+  }
+
   // ── Discover: live, 15 miles around wherever the tablet is ─────────
   // The old list was hand-picked for Albuquerque. Now: once we have a GPS fix
   // (or a remembered one), Overpass returns museums, attractions, viewpoints,
