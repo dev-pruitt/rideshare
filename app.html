@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-24">
+<meta name="build" content="rs-2026-12-29-25">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -773,33 +773,29 @@ body.flat-mode .flatbadge{display:inline-block;}
   #dim-veil{position:fixed; inset:0; background:#000; opacity:0; z-index:9000;
     pointer-events:none; transition:opacity .18s ease; -webkit-tap-highlight-color:transparent;}
   body.standby #dim-veil{pointer-events:auto;}
-  .passdock{display:flex; flex-direction:column; gap:10px; margin-top:14px;
-    padding-top:12px; border-top:1px solid var(--line);}
-  .passrow{display:flex; align-items:center; gap:12px;}
-  .passlab{flex:0 0 62px; font-size:13px; font-weight:600; letter-spacing:.04em;
+  /* ── Light / power control: rail (regular) + top-right (full screen) ── */
+  .volrow{display:flex; align-items:center; gap:12px; margin-top:12px;}
+  .volrow-l{flex:0 0 auto; font-size:13px; font-weight:600; letter-spacing:.04em;
     text-transform:uppercase; color:var(--ink-dim);}
-  .passval{flex:0 0 46px; text-align:right; font-variant-numeric:tabular-nums;
+  .volrow-v{flex:0 0 46px; text-align:right; font-variant-numeric:tabular-nums;
     font-size:13px; color:var(--ink-dim);}
   #vol-pass{flex:1 1 auto; min-width:0; accent-color:var(--accent);}
-  .passseg button{min-width:52px; padding:0 10px; height:34px; font-size:13px;}
-  body[data-theme="light"] .passdock{border-top-color:var(--line);}
-  /* The meta block forces white type in theater, which leaks into .seg.
-     Seed the dock from the theme tokens instead, then re-assert them. */
-  .passdock .passseg{display:flex; gap:6px; background:var(--surface-2);
-    padding:4px; border-radius:14px;}
-  .passdock .passseg button{padding:8px 12px; border-radius:10px; font-size:13px;
-    font-weight:650; color:var(--ink-dim); background:none;}
-  .passdock .passseg button.on{background:var(--ink); color:var(--invert);}
-  .passdock .passlab, .passdock .passval{color:var(--ink-dim);}
-  body.theater .passdock .passlab, body.theater .passdock .passval{color:var(--ink-dim);}
-  body.theater .passdock .passseg button{color:var(--ink-dim);}
-  body.theater .passdock .passseg button.on{color:var(--invert);}
-  /* light theme: --ink-dim (#5c626e) on the light panel is only 3.4:1 at
-     this size; the solid ink (#111214) is ~17:1. */
-  body[data-theme="light"] .passdock .passlab,
-  body[data-theme="light"] .passdock .passval{color:var(--ink);}
-  body[data-theme="light"] .passdock .passseg button{color:var(--ink);}
-  body[data-theme="light"] .passdock .passseg button.on{background:var(--ink); color:var(--invert);}
+  body.theater .volrow-l, body.theater .volrow-v{color:rgba(255,255,255,.78);}
+  body[data-theme="light"] .volrow-l, body[data-theme="light"] .volrow-v{color:var(--ink);}
+  #rail{position:relative;}
+  #rail-power{margin-top:auto;}          /* pinned to the bottom of the rail */
+  #rail-power svg{width:22px; height:22px;}
+  #rail-power .lbl{text-transform:capitalize;}
+  #rail-power.on{color:var(--accent);}
+  #theater-panel{position:fixed; top:0; right:0; z-index:60; display:none;
+    padding:calc(var(--safe-top) + 12px) 18px 0 0;}
+  body.theater #theater-panel{display:block;}
+  #tp-light{width:44px; height:44px; border-radius:22px; display:grid; place-items:center;
+    background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22);
+    color:#fff; -webkit-backdrop-filter:blur(18px) saturate(1.5);
+    backdrop-filter:blur(18px) saturate(1.5);}
+  #tp-light svg{width:20px; height:20px;}
+  body.standby #rail-power, body.standby #tp-light{color:var(--accent);}
 </style>
 </head>
 <body>
@@ -882,21 +878,10 @@ body.flat-mode .flatbadge{display:inline-block;}
         <button class="btn" id="pl-pause">Pause</button>
         <button class="btn" id="pl-theater">Full screen</button>
       </div>
-      <div class="passdock" id="passdock">
-        <div class="passrow">
-          <span class="passlab">Volume</span>
-          <input type="range" id="vol-pass" min="0" max="100" step="5" value="80" aria-label="Passenger volume">
-          <span class="passval" id="vol-pass-val">80%</span>
-        </div>
-        <div class="passrow passrow-light">
-          <span class="passlab">Light</span>
-          <div class="passseg">
-            <button data-light="max">Max</button>
-            <button data-light="medium">Medium</button>
-            <button data-light="low">Low</button>
-            <button data-light="off">Off</button>
-          </div>
-        </div>
+      <div class="volrow" id="volrow">
+        <span class="volrow-l">Volume</span>
+        <input type="range" id="vol-pass" min="0" max="100" step="5" value="80" aria-label="Volume">
+        <span class="volrow-v" id="vol-pass-val">80%</span>
       </div>
     </div>
 
@@ -1052,7 +1037,16 @@ body.flat-mode .flatbadge{display:inline-block;}
   <button class="railbtn" data-nav="discover"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="lbl">Discover</span></button>
   <button class="railbtn" data-nav="weather"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg><span class="lbl">Weather</span></button>
   <button class="railbtn" data-nav="about"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5"/></svg><span class="lbl">About</span></button>
+  <button class="railbtn" id="rail-power" aria-label="Screen light">
+    <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg>
+    <span class="lbl" id="rail-power-lbl">Light</span>
+  </button>
 </nav>
+<div id="theater-panel" aria-label="Passenger controls">
+  <button id="tp-light" aria-label="Screen light">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg>
+  </button>
+</div>
 
 <!-- SETTINGS (driver-only overlay) -->
 <div id="settings" role="dialog" aria-modal="true" aria-label="Settings">
@@ -2165,22 +2159,28 @@ body.flat-mode .flatbadge{display:inline-block;}
   }
   bindVolSlider("vol-master", "vol-master-val", "masterVol");
 
-  // ── Passenger controls (back seat): volume + light ────────────────
+  // ── Passenger light / power (back seat) ───────────────────────────
   // Driver sets the ceiling in Settings; the passenger can only go up to it.
   // "Off" is standby: audio stops and a dark veil covers the screen.
+  // The control lives in the RAIL on regular screens and top-right in full
+  // screen. One tap cycles Max -> Medium -> Low -> Off -> Max.
   var LIGHT_LEVELS = { max: 0, medium: 0.35, low: 0.65, off: 1 };
+  var LIGHT_ORDER  = ["max", "medium", "low", "off"];
+  var LIGHT_NAMES  = { max: "Max", medium: "Medium", low: "Low", off: "Off" };
+  function lightIndex(){ var i = LIGHT_ORDER.indexOf(settings.light); return i < 0 ? 0 : i; }
   function syncPassengerUi(){
-    var pv = $("vol-pass"), pvv = $("vol-pass-val");
     var ceiling = Math.max(0, Math.min(100, settings.masterVol));
-    if (pv){
-      pv.max = String(ceiling);
-      if (Number(pv.value) > ceiling) pv.value = String(ceiling);
-      pv.value = String(Math.min(ceiling, Math.max(0, settings.passengerVol)));
-    }
-    if (pvv) pvv.textContent = Math.min(ceiling, Math.max(0, settings.passengerVol)) + "%";
-    Array.prototype.forEach.call(document.querySelectorAll("[data-light]"), function(b){
-      b.classList.toggle("on", (b.getAttribute("data-light") || "max") === settings.light);
-    });
+    var lvl = Math.min(ceiling, Math.max(0, settings.passengerVol));
+    // volume slider reflects the stored level, capped by the driver ceiling
+    var pv = $("vol-pass"), pvv = $("vol-pass-val");
+    if (pv){ pv.max = String(ceiling); pv.value = String(lvl); }
+    if (pvv) pvv.textContent = lvl + "%";
+    var lbl = $("rail-power-lbl");
+    if (lbl) lbl.textContent = LIGHT_NAMES[settings.light] || "Light";
+    var rp = $("rail-power");
+    if (rp){ rp.classList.toggle("on", settings.light !== "max"); rp.setAttribute("data-light", settings.light); }
+    var tp = $("tp-light");
+    if (tp){ tp.classList.toggle("on", settings.light !== "max"); tp.setAttribute("data-light", settings.light); tp.setAttribute("aria-label", "Screen light: " + (LIGHT_NAMES[settings.light] || "Max")); }
     applyLight();
   }
   function applyLight(){
@@ -2198,10 +2198,13 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (level === "off"){ muteForStandby(); } else { unmuteForStandby(); }
     saveSettings(); syncPassengerUi();
   }
+  function cycleLight(){
+    var i = lightIndex();
+    setLight(LIGHT_ORDER[(i + 1) % LIGHT_ORDER.length]);
+  }
   function muteForStandby(){
     try { audio.pause(); } catch(e){}
     try { video.pause(); videoEng.pause(); } catch(e){}
-    if (state.channel && state.channel.twitch){ try { /* embeds can't be paused simply */ } catch(e){} }
   }
   function unmuteForStandby(){
     if (!state.channel) return;
@@ -2211,15 +2214,15 @@ body.flat-mode .flatbadge{display:inline-block;}
     } catch(e){}
   }
   (function(){
+    // volume slider (player screen + full screen alike)
     var pv = $("vol-pass");
     if (pv) pv.addEventListener("input", function(){
       var ceiling = Math.max(0, Math.min(100, settings.masterVol));
       settings.passengerVol = Math.max(0, Math.min(ceiling, parseInt(pv.value, 10) || 0));
       saveSettings(); applyUserVolume(); syncPassengerUi();
     });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-light]"), function(b){
-      b.addEventListener("click", function(e){ e.stopPropagation(); setLight(b.getAttribute("data-light")); });
-    });
+    var rp = $("rail-power"); if (rp) rp.addEventListener("click", function(e){ e.stopPropagation(); cycleLight(); });
+    var tp = $("tp-light");   if (tp) tp.addEventListener("click", function(e){ e.stopPropagation(); cycleLight(); });
     var veil = $("dim-veil");
     if (veil) veil.addEventListener("click", function(){ if (settings.light === "off") setLight("max"); });
   })();
