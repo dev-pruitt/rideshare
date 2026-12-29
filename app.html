@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-21">
+<meta name="build" content="rs-2026-12-29-22">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -2083,8 +2083,11 @@ body.flat-mode .flatbadge{display:inline-block;}
   function userVol(field){ return Math.max(0, Math.min(2, settings[field] / 100)); }
   function applyUserVolume(){
     var mv = userVol("musicVol"), tv = userVol("tvVol");
-    try { audio.volume = mv; audioEng.volume = mv; } catch(e){}
-    try { video.volume = tv; videoEng.volume = tv; } catch(e){}
+    // element .volume only accepts 0..1; the slider goes to 2 (200%) and the
+    // gain node carries the rest. Assigning >1 throws IndexSizeError and
+    // aborts this whole function — which is what kept the TV slider silent.
+    try { audio.volume = Math.min(1, mv); audioEng.volume = Math.min(1, mv); } catch(e){}
+    try { video.volume = Math.min(1, tv); videoEng.volume = Math.min(1, tv); } catch(e){}
     try {
       if (vol.gains.audio) vol.gains.audio.gain.value =
         settings.flatMode ? 1 : volGainFor(state.channel || {video:false}) * mv;

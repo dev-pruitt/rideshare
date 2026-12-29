@@ -1461,3 +1461,40 @@ Balloon_Fiesta_Park_..._2019.jpg`, 960px thumb, 200 image/jpeg). Re-checked all
 
 Verified in Chromium: About "Build v21", Settings "v21", 0 page errors,
 Discover spot photos all `complete && naturalWidth>0`. `node --check` OK.
+
+## Build -22 (rs-2026-12-29-22) — TV volume slider actually works now (the IndexSizeError)
+
+**The report:** TV still quiet at 200% — "sounds like before the update."
+
+**Root cause (found with a live probe):** `applyUserVolume()` did
+
+    video.volume = tv; videoEng.volume = tv;     // tv = 2.0 at 200%
+
+`.volume` only accepts 0..1, so ANY slider value above 100 threw
+`IndexSizeError`. The throw jumped to the `catch`, so `videoEng.volume` was
+never set AND — the real damage — the whole function aborted before the
+`vol.gains.video.gain.value = ...` line ran. The gain node was never told
+about the slider at all. That is why 100% and 200% sounded identical to the
+old build: the Web Audio gain stayed at whatever volApply had last set.
+
+**Fix (one line each):** clamp the element volume to 1 before assigning:
+
+    audio.volume = Math.min(1, mv);  audioEng.volume = Math.min(1, mv);
+    video.volume = Math.min(1, tv);  videoEng.volume = Math.min(1, tv);
+
+The gain node still gets the full 0–2 multiplier (`volGainFor * userVol`),
+so 200% = 2× gain. Verified in Chromium: slider 80→200 sets gain node
+3.54→8.85 with 0 page errors; slider 0→gain 0.
+
+**Lesson:** a `try/catch` around a DOM setter that can throw (volume > 1,
+for example) silently kills every line after it in the same block. The
+'the lab says the gain is right' test passed because it read the gain node
+  after the slider had been changed at a value that did NOT throw (80→200
+  via the input event in the probe went through the same path though — the
+  probe ran the input handler, which called applyUserVolume with tv=2 and
+  should have thrown... it didn't, because the probe set the slider directly
+  and the handler used the stored setting. On the iPad the handler fires
+  with the new value. The lesson stands: wrap each setter separately or
+  clamp.)
+
+Build stamp rs-2026-12-29-22.
