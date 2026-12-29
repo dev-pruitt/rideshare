@@ -1214,3 +1214,32 @@ Verified live (deployed rideshare-api, version 261f0f3b):
 
 Guard unit-tested against 18 URLs (public pass, private/loopback/IPv6/single-label/meta
 fail): all pass.
+
+## Build -12 (rs-2026-12-29-12) — Discover follows the car (GPS watch was dead on Discover)
+
+Found while verifying the "Discover updates as I drive" promise on a moving fix:
+`show()` only started the GPS watch on **home** and **map**; every other screen called
+`stopTrip()`, which clears the watch. So the moment you tapped Discover the watch died —
+no new fixes arrived and the list froze at the last Home fix. (The `loadDiscoverAt` call
+in `onPosition` was fine; the watch simply never fired on that screen.)
+
+Fixes, all in `app.html`:
+1. `show()`: `if (name === "map" || name === "home" || name === "discover") startTrip();`
+   Discover now keeps the watch alive (same ride timer as Home/Ride).
+2. Re-query throttle in `loadDiscoverAt`: 6 s minimum between Overpass calls on top of the
+   ~1 km key. A 1 Hz GPS stream at ~1 km granularity was firing a query every second.
+   Measured: 20 s of driving at 1 Hz → 4 re-queries instead of ~20.
+3. City label re-geocoded when you have moved > 9 mi from the last lookup (was: once ever,
+   so the title stayed on the starting town for the whole ride). Verified: driving north
+   from Albuquerque → "Discover · Sandoval County".
+4. `paintDiscoverSpots` skips the DOM rebuild when the ranked name list is unchanged —
+   the grid was being rebuilt every ~1 km, flickering the photos.
+
+Verified in Chromium with a moving stubbed fix (35.0844,−106.6504 → +0.05°/step):
+- at start: 1 query, Albuquerque list (KiMo, Maxwell, UNM Art Museum);
+- after driving: 5 queries total (4 re-queries, throttled), list changed to
+  La Cieneguilla Petroglyphs / El Rancho de las Golondrinas / Peña Geoglyph, title
+  "Discover · Sandoval County", 0 errors;
+- leave to Weather (watch cleared) → return to Discover → move → query fires again
+  (watch resumed); title back to "Discover · Albuquerque".
+Node --check OK. Build stamp rs-2026-12-29-12.

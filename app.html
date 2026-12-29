@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-11">
+<meta name="build" content="rs-2026-12-29-12">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -1666,7 +1666,9 @@ body.flat-mode .flatbadge{display:inline-block;}
     document.body.classList.toggle("video-mode", name === "player" && !!(state.channel && (state.channel.video || state.channel.twitch)));
     if (name === "player" && state.channel) state.kind = state.channel.category === "tv" ? "tv" : "music";
     if (name === "home"){ tickClock(); renderHome(); if (!weatherData) fetchWeather(); loadHomeHeadline(); }
-    if (name === "map" || name === "home") startTrip(); else stopTrip();
+    // Discover needs the same GPS stream: without it the watch is cleared on
+    // entry and the list freezes at the last Home fix.
+    if (name === "map" || name === "home" || name === "discover") startTrip(); else stopTrip();
     // The map is created while a screen is hidden (home also starts the trip),
     // so Leaflet measures a 0x0 container and draws almost nothing. Re-measure
     // every time the Ride screen becomes visible.
@@ -4050,11 +4052,17 @@ body.flat-mode .flatbadge{display:inline-block;}
 
   function paintDiscoverSpots(spots){
     var grid = $("spot-grid"); if (!grid) return;
-    grid.innerHTML = "";
     if (!spots || !spots.length){
       // nothing came back: fall back to the curated list so the screen is never empty
+      grid.innerHTML = "";
       fillSpots(); return;
     }
+    // Same spots in the same order → leave the DOM alone. Without this the
+    // grid was rebuilt every ~1 km, which flickers the photos as you drive.
+    var top = spots.map(function(x){ return x.name; }).join("|");
+    if (top === discoverTop) return;
+    discoverTop = top;
+    grid.innerHTML = "";
     spots.forEach(function(sp){
       var b = document.createElement("button"); b.className = "spot glass-card";
       b.innerHTML = spotCardHtml(sp);
@@ -4066,21 +4074,37 @@ body.flat-mode .flatbadge{display:inline-block;}
       " spots within 15 miles of here · closest and most notable first";
   }
 
+  var discoverCityAt = null, discoverStamp = 0, discoverTop = "";
   function loadDiscoverAt(lat, lon){
     if (discoverLoading) return;
     var key = lat.toFixed(2) + "," + lon.toFixed(2);
     if (key === discoverKey) return;
+    // The GPS stream ticks every second; only re-query when we have really
+    // moved (the 2-dp key is ~1 km) and at most once every 6 s — otherwise a
+    // slow crawl re-fires Overpass continuously.
+    var nowT = Date.now();
+    if (nowT - discoverStamp < 6000) return;
+    discoverStamp = nowT;
     discoverLoading = true;
     discoverKey = key;
-    // reverse geocode the city once per location (best effort, silent)
-    if (!discoverCity){
+    // Reverse-geocode the city: once at the start, and again only after
+    // driving ~15 km (~0.15 deg) — otherwise the title stays stuck on the
+    // town you started in for the whole ride.
+    var movedFromCity = !discoverCityAt ||
+      haversineMiles(discoverCityAt, {lat:lat, lon:lon}) > 9;
+    if (!discoverCity || movedFromCity){
+      discoverCityAt = {lat:lat, lon:lon};
       fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&lat=" + lat + "&lon=" + lon,
             {cache:"no-store", headers:{"Accept":"application/json"}})
         .then(function(r){ return r.json(); })
         .then(function(d){
           var a = (d && d.address) || {};
-          discoverCity = a.city || a.town || a.village || a.county || "";
-          if (discoverCity) $("discover-title").textContent = "Discover · " + discoverCity;
+          var c = a.city || a.town || a.village || a.county || "";
+          if (c && c !== discoverCity){
+            discoverCity = c;
+            $("discover-title").textContent = "Discover · " + discoverCity;
+            discoverTop = "";          // title changed — allow a repaint
+          }
         }).catch(function(){});
     }
     discoverQuery(lat, lon).then(function(d){
