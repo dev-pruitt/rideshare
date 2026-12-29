@@ -1620,3 +1620,65 @@ items 1–6). Two things shipped:
 - Ride-2 magnet-noise remains unattributed. Unaffected by this build.
 - WATCH_TRIM still needs a re-measure in the car at the new single-volume
   ladder (old 10/14/18 → expect ~26/28/30).
+
+## Build -25 (rs-2026-12-29-25) — light/power in the rail + top-right; volume row
+
+**The dock is gone.** Devin: "light feature needs to be on the left bar or in
+the top right as a /liquid-glass power button. vol can live there if we make
+one for tv as well."
+
+### What shipped
+
+- **Light/power button** — `#rail-power`, last item in the rail (pinned to the
+  bottom by `margin-top:auto`), and `#tp-light`, a 44px round glass-ish button
+  top-right fixed in full-screen (shown by `body.theater #theater-panel`).
+  One tap cycles **Max → Medium → Low → Off → Max** (`cycleLight()`), label
+  under the rail button reads the current level ("Max"/"Medium"/"Low"/"Off").
+  Same state (`settings.light`) drives both buttons and the `#dim-veil`.
+- **Volume** — `#vol-pass` slider + % readout now in `#volrow` on the player
+  screen, under the controls row. Shows in the regular player AND in full
+  screen (it's inside `.meta`), and is the same control for music and TV —
+  there is only one volume since build -23 (`masterVol` ceiling +
+  `passengerVol` level, `userVol()` = min of the two, clamped to 1).
+  `vol-pass` max is set from the ceiling; the slider writes `passengerVol`.
+- `syncPassengerUi()` now also paints the volume row (value + % label) and the
+  rail/theater light buttons; still called from openSettings(), every control
+  change, and at boot.
+- Off = standby as before: pauses audio + both video, veil at opacity 1 takes
+  the taps, tapping the veil wakes to Max.
+
+### Known light-theme issue (pre-existing, NOT introduced here)
+
+Light theme rail: `.railbtn` colour is `--ink-dim` (#5c626e) on the rail's
+rgba(255,255,255,.82) over #f4f5f7 → **2.61:1**. Every rail button has this
+(the light theme's `--ink-dim` is too light for the rail), so the new power
+button matches the other eight. Fix belongs in the light-theme rail token, not
+in this build. Dark theme is 7.37:1.
+
+### Not done / open
+
+- **/liquid-glass skill could not be used.** The skill exists on disk
+  (~/.claude/skills/liquid-glass/SKILL.md) but the agent's skill list does not
+  offer it — `use_skill` returns "Unknown skill". Its own rule #4 requires
+  React 19 + Tailwind v4 + an `@/` alias, and this app is one vanilla
+  app.html, so the components can't be installed as-is anyway. The buttons use
+  the app's own glass treatment (rgba white + backdrop-filter blur) instead.
+  If real liquid glass is wanted it is a framework decision, not a swap.
+- The TV grid didn't render its Pluto cards in the local test session (the
+  pchips render but no `.card` rows), so full-screen theater could not be
+  entered through the UI in that test; `body.theater` was toggled directly to
+  verify the top-right button (44px, top 34, right 1176 of 1194 viewport).
+  This looks like a local/test-session issue, not a build -25 change — recheck
+  on the iPad.
+- Ride-2 magnet-noise still unattributed. WATCH_TRIM still needs a car
+  re-measure at the new ladder.
+
+### Files touched
+
+app.html: `<style>` passenger-controls block (replaced the `.passdock`
+rules with the rail/theater `.volrow` + `#rail-power` + `#theater-panel`
+rules), `#rail` got `#rail-power` at the end, `#theater-panel` added after
+`</nav>`, the `.passdock` markup removed from the player, `#volrow` added
+under the player `.controls`, and the JS passenger block rewritten
+(`LIGHT_ORDER`, `LIGHT_NAMES`, `lightIndex()`, `cycleLight()`,
+`syncPassengerUi()` + volume row sync, `vol-pass` input handler).
