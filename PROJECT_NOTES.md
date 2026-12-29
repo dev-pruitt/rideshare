@@ -1756,3 +1756,31 @@ idle like a dim clock and mention to tap to re activate the screen."
   issue for the rail buttons — untouched.
 - The TV grid didn't render its Pluto cards in the local Chromium session
   (pchips only) — recheck on the iPad.
+
+## Build -29 (rs-2026-12-29-29) — home light card is half height; pill back except Home
+
+Devin: "the pill was fine everywhere else. It was just the home screen, it
+living in that random spot did not make sense. The home button should be the
+same links/width as the Watch/News cards, but half as tall."
+
+- **Floating pill restored** on every screen, with its label sync and click
+  handler re-added (they were deleted along with the pill in the interim edit).
+  New rule hides it on Home: `body.home-screen #light-panel{display:none;}` —
+  the `home-screen` body class from -27 drives it.
+- **Home light card**: same width as Watch/News (242px in the left column),
+  HALF the height. First attempt (`flex:0.5` then `0.39`) lost to the later
+  `.hc-col .hcard-sm{flex:0.78}` rule; fixed with `.hc-col .hcard-light` at
+  **flex-grow 0.25** — tuned empirically in the browser (0.25 → 137/137/71,
+  ratio 0.52; closest to half). Comment in the CSS explains the specificity.
+- Verified in Chromium: pill hidden on Home, visible + working on Music/News/
+  theater (cycles Max->Medium->Low->Off, veil + wake); light card 137/137/71;
+  console clean.
+
+### Still open
+
+- Ride-2 magnet-noise remains unattributed. WATCH_TRIM still needs a car
+  re-measure at the new ladder.
+- Light-theme rail contrast (2.6:1 on `--ink-dim`) is still a pre-existing
+  issue for the rail buttons — untouched.
+- The TV grid didn't render its Pluto cards in the local Chromium session
+  (pchips only) — recheck on the iPad.
