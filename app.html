@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-17">
+<meta name="build" content="rs-2026-12-29-18">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -2511,6 +2511,13 @@ body.flat-mode .flatbadge{display:inline-block;}
   }
   // Compute the effective gain for a channel: map value, or the Pluto floor
   // boost when an unmapped tv channel plays, or 1 for anything else.
+  // Watch runs ~half the loudness of music at the same slider value (measured
+  // in the car: 50% music ≈ 100% Watch). Multiply every TV gain by this so the
+  // two sliders land on the same perceived level. +3.5 dB. The limiter after
+  // the gain node catches any peaks this pushes over −1 dBFS.
+  // (Unprocessed channels — Twitch, no-CORS hosts, curated video rows — never
+  // reach this function: volApply returns before wiring them.)
+  var WATCH_TRIM = 1.5;
   function volGainFor(c){
     var gm = window.GAIN_MAP || {};
     var db = 0;
@@ -2518,9 +2525,9 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (c.pluto){
       var id = String(c.id || "").replace(/^pluto-/, "");
       db = (gm.tv && gm.tv[id] !== undefined) ? gm.tv[id] : 8;   // unmapped tv: median Pluto lift
-    } else {
-      db = (gm.music && gm.music[c.id] !== undefined) ? gm.music[c.id] : 0;
+      return volLinear(db) * WATCH_TRIM;
     }
+    db = (gm.music && gm.music[c.id] !== undefined) ? gm.music[c.id] : 0;
     return volLinear(db);
   }
   // Mode switch: FLAT parks gain at 1 and the limiter at 0 dBFS (no reduction);
@@ -3040,13 +3047,20 @@ body.flat-mode .flatbadge{display:inline-block;}
     };
   }
 
+  // Twitch streams are not Pluto rows, so they carry their own chip.
+  var TWITCH_TAG = "Twitch";
   var plutoCat = "All", plutoShown = 24;
   var PLUTO_PAGE = 24;
 
+  function twitchRows(){
+    return (window.CHANNELS || []).filter(function(c){ return c.twitch; });
+  }
+
   function plutoFiltered(){
     if (!plutoCache) return [];
-    return plutoCat === "All" ? plutoCache
-      : plutoCache.filter(function(c){ return c.note === plutoCat; });
+    if (plutoCat === "All") return plutoCache;
+    if (plutoCat === TWITCH_TAG) return [];      // filled in from twitchRows()
+    return plutoCache.filter(function(c){ return c.note === plutoCat; });
   }
 
   function plutoRender(){
@@ -3060,15 +3074,19 @@ body.flat-mode .flatbadge{display:inline-block;}
     var block = document.createElement("div"); block.id = "pluto-block";
     block.style.gridColumn = "1/-1";
 
-    // chip row: All + every category, by size
+    // chip row: All + Twitch (if any) + every Pluto category, by size
     var cats = {};
     plutoCache.forEach(function(c){ var k = c.note || "Other"; cats[k] = (cats[k]||0)+1; });
     var names = Object.keys(cats).sort(function(a,b){ return cats[b]-cats[a]; });
+    var twitch = twitchRows();
+    var allCount = plutoCache.length + twitch.length;
     var chips = document.createElement("div"); chips.className = "pchips";
-    ["All"].concat(names).forEach(function(t){
+    ["All", TWITCH_TAG].concat(names).forEach(function(t){
+      if (t === TWITCH_TAG && !twitch.length) return;
       var b = document.createElement("button");
       b.className = "chip" + (t === plutoCat ? " on" : "");
-      b.textContent = t === "All" ? "All (" + plutoCache.length + ")" : t;
+      b.textContent = t === "All" ? "All (" + allCount + ")"
+        : t === TWITCH_TAG ? "Twitch (" + twitch.length + ")" : t;
       b.addEventListener("click", function(){
         plutoCat = t; plutoShown = PLUTO_PAGE; plutoRender();
       });
@@ -3105,7 +3123,21 @@ body.flat-mode .flatbadge{display:inline-block;}
     }
 
     var list = plutoFiltered();
-    var twitch = (window.CHANNELS || []).filter(function(c){ return c.twitch; });
+
+    // The Twitch stream is an ordinary option: it sits alphabetically among the
+    // Pluto channels rather than being pinned to the top. It only appears under
+    // All and its own Twitch chip — never inside another category's filter.
+    var grid = document.createElement("div"); grid.className = "tv-grid";
+    var shown = list.slice(0, plutoShown).slice();
+    if (plutoCat === TWITCH_TAG){
+      shown = twitch.slice(0, plutoShown);
+    } else if (plutoCat === "All"){
+      twitch.forEach(function(t){
+        var at = 0;
+        while (at < shown.length && (shown[at].name || "").toLowerCase() < (t.name || "").toLowerCase()) at++;
+        shown.splice(at, 0, t);
+      });
+    }
 
     // ── 16:9 tiles in the streaming-service style ──
     function tvTile(c, live){
@@ -3152,24 +3184,18 @@ body.flat-mode .flatbadge{display:inline-block;}
       return b;
     }
 
-    var grid = document.createElement("div"); grid.className = "tv-grid";
-    // The Twitch stream is an ordinary option: it sits alphabetically among the
-    // Pluto channels rather than being pinned to the top.
-    var shown = list.slice(0, plutoShown).slice();
-    twitch.forEach(function(t){
-      var at = 0;
-      while (at < shown.length && (shown[at].name || "").toLowerCase() < (t.name || "").toLowerCase()) at++;
-      shown.splice(at, 0, t);
-    });
     shown.forEach(function(c){
       grid.appendChild(tvTile(c, !!c.twitch));
     });
     block.appendChild(grid);
 
-    if (list.length > plutoShown){
+    var shownCount = shown.length;
+    var totalCount = plutoCat === "All" ? allCount
+      : plutoCat === TWITCH_TAG ? twitch.length : list.length;
+    if (totalCount > shownCount){
       var more = document.createElement("div"); more.className = "morerow";
       var mb = document.createElement("button"); mb.className = "morebtn";
-      mb.textContent = "Show more · " + (list.length - plutoShown) + " left";
+      mb.textContent = "Show more · " + (totalCount - shownCount) + " left";
       mb.addEventListener("click", function(){ plutoShown += PLUTO_PAGE; plutoRender(); });
       more.appendChild(mb);
       block.appendChild(more);
