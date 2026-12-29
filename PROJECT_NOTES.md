@@ -934,3 +934,29 @@ its in-session calls were failing with a tool-name routing error before reaching
 
 To re-auth again if it ever expires: start the PKCE flow (client_secret.json, redirect
 localhost:8899), consent in the signed-in Chrome, exchange code, write the ADC JSON.
+
+## Phase 1b — Pluto silent: the video path had the same CORS trap (build rs-2026-12-28-5)
+
+Devin: "what about the audio issues we had with pluto — did you fix them?" Answer: not
+fully. Phase 1 fixed the CORS zeroes on the AUDIO element (music) only. The video path
+still wired the shared `<video>` into Web Audio without CORS mode.
+
+**Proven live:** clicking a Pluto tile → console: `MediaElementAudioSource outputs zeroes
+due to CORS access restrictions for https://api.rideshare.t64.org/pluto/proxy?id=…`
+(`video.crossOrigin` null). Controlled experiment, same Pluto stream, two video elements:
+no crossOrigin → analyser peak 0 (silent); crossOrigin="anonymous" → peak 0.16.
+The Worker sends `access-control-allow-origin: *`, so CORS mode is safe for Pluto.
+
+**Fix (mirrors the audio split):** `videoEng` — a second `<video class="video">` created at
+boot with `crossOrigin="anonymous"`, inserted after #video so the existing `.video` CSS
+(theater, 16:9, video-mode) applies. `videoActive(c)` picks videoEng when volCanProcess(c)
+is true (Pluto), else the plain #video (non-CORS curated channels, Twitch hides both).
+All state checks (rail playing dot, card isLive, pause button, ended->next) use videoActive.
+playChannel: both elements torn down; the chosen one is the only one shown; hls attaches to it.
+stopAll tears both down. videoEng gets its own playing/waiting/error/ended listeners.
+
+**Verified (build -5 local):** Pluto on videoEng: paused false, ready 4, state Playing,
+zero CORS console warnings; analyser on the real graph peak 0.085 (was 0). Switch
+Pluto → music → Pluto: element display toggles correct, no stuck video. Theater 1280x720
+on videoEng. Pause→Play button works. Curated video channels all volCanProcess=false →
+still play on the plain element (unchanged). node --check OK.

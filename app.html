@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-28-4">
+<meta name="build" content="rs-2026-12-28-5">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -1450,7 +1450,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       var dest = b.getAttribute("data-nav");
       b.classList.toggle("on", state.screen === navTarget(dest));
       var playing = state.channel && state.channel.category === dest &&
-                    ((state.channel.video && !video.paused) || (!state.channel.video && !audioActive(state.channel).paused));
+                    ((state.channel.video && !videoActive(state.channel).paused) || (!state.channel.video && !audioActive(state.channel).paused));
       b.classList.toggle("playing", !!playing);
       var vis = dest === "home" ? true : (settings.show[dest] !== false);
       b.classList.toggle("hidden", !vis);
@@ -2079,7 +2079,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     list.forEach(function(c){
       var b = document.createElement("button");
       var isLive = state.channel && state.channel.id === c.id &&
-                   (c.video && !video.paused) || (!c.video && !audioActive(c).paused);
+                   (c.video && !videoActive(c).paused) || (!c.video && !audioActive(c).paused);
       b.className = "card" + (state.channel && state.channel.id === c.id ? " playing" : "");
       b.innerHTML =
         '<span class="dot" style="background:' + (c.accent || "#06c167") + ';color:' + inkOn(c.accent || "#06c167") + '">' + esc(c.short || "♪") + '</span>' +
@@ -2107,6 +2107,21 @@ body.flat-mode .flatbadge{display:inline-block;}
   audioEng.crossOrigin = "anonymous";
   document.body.appendChild(audioEng);
   function audioActive(c){ return (c && volCanProcess(c)) ? audioEng : audio; }
+  // Same rule for video. Pluto plays through the Worker — cross-origin to
+  // this page, but the Worker answers Access-Control-Allow-Origin: *. The
+  // visible <video> has no crossOrigin, so wiring it into Web Audio outputs
+  // zeroes (console: MediaElementAudioSource outputs zeroes ...). The engine
+  // gets its own <video>, same class so the CSS matches, crossOrigin set;
+  // channels it cannot process keep the visible plain element unchanged.
+  var videoEng = document.createElement("video");
+  videoEng.className = "video";
+  videoEng.id = "videoEng";
+  videoEng.setAttribute("playsinline", "");
+  videoEng.playsInline = true;
+  videoEng.referrerPolicy = "no-referrer";
+  videoEng.crossOrigin = "anonymous";
+  video.parentNode.insertBefore(videoEng, video.nextSibling);
+  function videoActive(c){ return (c && c.video && volCanProcess(c)) ? videoEng : video; }
 
   // ── Loudness engine (Web Audio gain + limiter) ────────────────────
   // Channels arrive at wildly different volumes (measured: music -8..-22 LUFS,
@@ -2207,7 +2222,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   };
   // Called from playChannel once the channel is known. Safe to call every time.
   function volApply(c){
-    var el = c.video ? video : audioEng;
+    var el = c.video ? videoActive(c) : audioEng;
     var key = c.video ? "video" : "audio";
     // switching kinds means the OTHER element is idle; reset its gain to passthrough
     var idleKey = c.video ? "audio" : "video";
@@ -2241,10 +2256,20 @@ body.flat-mode .flatbadge{display:inline-block;}
     for (var k = 0; k < list.length; k++) if (list[k].id === state.channel.id) { i = k; break; }
     if (i >= 0) playChannel(list[(i + 1) % list.length]);
   });
+  videoEng.addEventListener("ended", function(){
+    if (!state.channel || !state.channel.video) return;
+    var list = window.CHANNELS.filter(function(c){ return c.category === state.channel.category; });
+    var i = -1;
+    for (var k = 0; k < list.length; k++) if (list[k].id === state.channel.id) { i = k; break; }
+    if (i >= 0) playChannel(list[(i + 1) % list.length]);
+  });
 
   video.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
   video.addEventListener("waiting",  function(){ $("pl-state").textContent = "Buffering…"; });
   video.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
+  videoEng.addEventListener("playing", function(){ $("pl-state").textContent = "Playing"; });
+  videoEng.addEventListener("waiting", function(){ $("pl-state").textContent = "Buffering…"; });
+  videoEng.addEventListener("error",   function(){ $("pl-state").textContent = "Channel unavailable"; });
   audio.addEventListener("playing",  function(){ $("pl-state").textContent = "Playing"; });
   audio.addEventListener("error",    function(){ $("pl-state").textContent = "Channel unavailable"; });
   audioEng.addEventListener("playing", function(){ $("pl-state").textContent = "Playing"; });
@@ -2297,12 +2322,14 @@ body.flat-mode .flatbadge{display:inline-block;}
     audio.pause(); audio.removeAttribute("src"); audio.load();
     audioEng.pause(); audioEng.removeAttribute("src"); audioEng.load();
     video.pause(); video.removeAttribute("src"); video.load();
+    videoEng.pause(); videoEng.removeAttribute("src"); videoEng.load();
     volApply(c);
 
     // Twitch: an iframe player in the embed slot.
     if (c.twitch){
       $("art-glyph").style.display = "none";
       video.style.display = "none";
+      videoEng.style.display = "none";
       $("embedwrap").style.display = "block";
       $("pl-label").textContent = "Now watching";
       $("pl-name").textContent = c.name;
@@ -2324,27 +2351,30 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (c.video){
       $("art-glyph").style.display = "none";
       $("embedwrap").style.display = "none";
-      video.style.display = "block";
+      var vel = videoActive(c);
+      video.style.display = (vel === video) ? "block" : "none";
+      videoEng.style.display = (vel === videoEng) ? "block" : "none";
       if (/\.m3u8(\?|$)/i.test(c.url) && window.Hls && window.Hls.isSupported()){
         hls = new window.Hls({lowLatencyMode:false});
         hls.loadSource(c.url);
-        hls.attachMedia(video);
+        hls.attachMedia(vel);
         hls.on(window.Hls.Events.MANIFEST_PARSED, function(){
-          video.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
+          vel.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
         });
         hls.on(window.Hls.Events.ERROR, function(_, d){
           if (!d || !d.fatal) return;
           hlsFatalRecover(c, d);
         });
-      } else if (video.canPlayType("application/vnd.apple.mpegurl")){
-        video.src = c.url;
-        video.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
+      } else if (vel.canPlayType("application/vnd.apple.mpegurl")){
+        vel.src = c.url;
+        vel.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
       } else {
-        video.src = c.url;
-        video.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
+        vel.src = c.url;
+        vel.play().catch(function(){ $("pl-state").textContent = "Tap to start"; });
       }
     } else {
       video.style.display = "none";
+      videoEng.style.display = "none";
       $("embedwrap").style.display = "none";
       $("art-glyph").style.display = "block";
       var ael = volCanProcess(c) ? audioEng : audio;
@@ -2443,7 +2473,7 @@ body.flat-mode .flatbadge{display:inline-block;}
 
   function togglePause(){
     if (!state.channel) return;
-    var el = state.channel.video ? video : audioActive(state.channel);
+    var el = state.channel.video ? videoActive(state.channel) : audioActive(state.channel);
     if (el.paused){ el.play().catch(function(){}); $("pl-pause").textContent = "Pause"; }
     else { el.pause(); $("pl-pause").textContent = "Play"; $("pl-state").textContent = "Paused"; }
   }
@@ -2459,6 +2489,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch(e){}
     try { audioEng.pause(); audioEng.removeAttribute("src"); audioEng.load(); } catch(e){}
     try { video.pause(); video.removeAttribute("src"); video.load(); } catch(e){}
+    try { videoEng.pause(); videoEng.removeAttribute("src"); videoEng.load(); } catch(e){}
     state.channel = null;
   }
 
