@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-31">
+<meta name="build" content="rs-2026-12-29-32">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -272,7 +272,9 @@
      Its own padding is small and centered — the default .hcard padding
      (clamp ~19px top and bottom) would crush the text in a half-height card. */
   .hc-col .hcard-light{flex:0.3 1 0; justify-content:center; padding:8px 18px;}
-  .hcard-light .hc-k{white-space:nowrap;}
+  .hcard-light .hc-k{white-space:nowrap; display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .hcard-light .hc-emoji{font-size:clamp(16px,1.6vw,22px); letter-spacing:0;
+    margin-left:auto; filter:saturate(1.1);}
   .hc-col .hcard-light .hc-s{display:none;}   /* no room at half height */
   /* The shared .hc-t is a -webkit-box with line-clamp, which collapses the
      text box inside a short flex item — force a normal block here. Higher
@@ -1307,9 +1309,9 @@ body.flat-mode .flatbadge{display:inline-block;}
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
-<script src="channels.js?v=10"></script>
+<script src="channels.js?v=11"></script>
 <script src="pluto.js?v=3"></script>
-<script src="gain.js?v=2"></script>
+<script src="gain.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -1500,7 +1502,14 @@ body.flat-mode .flatbadge{display:inline-block;}
         { name: "Frontier Restaurant",       kind: "Food",        icon: "🥪", blurb: "Green chile and cinnamon rolls since 1951",            q: "Frontier Restaurant Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Frontier_Restaurant_in_ABQ.jpg/960px-Frontier_Restaurant_in_ABQ.jpg" },
         { name: "Sadie's Restaurant",        kind: "Food",        icon: "🌶️", blurb: "New Mexican comfort food — the salsa is famous",      q: "Sadie's Restaurant Albuquerque" },
         { name: "Duke City Bicycles",        kind: "Shopping",    icon: "🚲", blurb: "Bike shop on the way to the Bosque trail",             q: "Duke City Bicycles Albuquerque" },
-        { name: "University of New Mexico",  kind: "Culture",     icon: "🎓", blurb: "Campus, duck pond and the UNM Art Museum",             q: "University of New Mexico" }
+        { name: "University of New Mexico",  kind: "Culture",     icon: "🎓", blurb: "Campus, duck pond and the UNM Art Museum",             q: "University of New Mexico" },
+        { name: "KiMo Theatre", kind: "Historic", icon: "🎭", blurb: "Art-deco Pueblo Revival movie palace on Central, 1927", q: "KiMo Theatre Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/KiMo_Albuquerque.jpg/960px-KiMo_Albuquerque.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+        { name: "ABQ Uptown", kind: "Shopping", icon: "🛍️", blurb: "Open-air shops and dining at Louisiana & Indian School", q: "ABQ Uptown Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/ABQ_Uptown_corner.jpg/960px-ABQ_Uptown_corner.jpg" },
+        { name: "International Balloon Museum", kind: "Museum", icon: "🎈", blurb: "Where the balloon story lives — gondolas, sims, full baskets", q: "International Balloon Museum Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Albuquerque_balloon_museum.jpg/960px-Albuquerque_balloon_museum.jpg" },
+        { name: "Central Ave Neon Row", kind: "Historic", icon: "🌇", blurb: "Route 66 neon — motel marquees and the Lobo sign at dusk", q: "Central Avenue Albuquerque Route 66 neon", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/2013%2C_West_End%2C_Central_Avenue%2C_Albuquerque%2C_Route_66_-_panoramio.jpg/960px-2013%2C_West_End%2C_Central_Avenue%2C_Albuquerque%2C_Route_66_-_panoramio.jpg" },
+        { name: "Old Town Plaza Park", kind: "Historic", icon: "🌳", blurb: "Walled garden plaza at the heart of Old Town, 1706", q: "Old Town Plaza Park Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Albuquerque_Old_Town_Plaza_Park.jpg/960px-Albuquerque_Old_Town_Plaza_Park.jpg" },
+        { name: "Albuquerque Little Theatre", kind: "Culture", icon: "🎬", blurb: "Community stage running since 1936, near Old Town", q: "Albuquerque Little Theatre Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Albuquerque_Little_Theatre%2C_Albuquerque_NM.jpg/960px-Albuquerque_Little_Theatre%2C_Albuquerque_NM.jpg" },
+        { name: "Twisters South Valley", kind: "Pop culture", icon: "🍟", blurb: "Another Breaking Bad pollos spot — Isleta Blvd classic", q: "Twisters Isleta Blvd Albuquerque South Valley", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Twisters%2C_Isleta_Blvd%2C_South_Valley_NM.jpg/960px-Twisters%2C_Isleta_Blvd%2C_South_Valley_NM.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" }
       ]
     }
   };
@@ -1982,7 +1991,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     var lb = document.createElement("button");
     lb.className = "hcard hcard-sm hcard-light"; lb.id = "home-light";
     lb.innerHTML = '<span class="hc-glow"></span>' +
-      '<span class="hc-k">Light</span>' +
+      '<span class="hc-k">Light<span class="hc-emoji" id="home-light-e">☀️</span></span>' +
       '<span class="hc-t" id="home-light-t">Max</span>' +
       '<span class="hc-s">Tap to cycle</span>';
     lb.addEventListener("click", function(){ cycleLight(); });
@@ -2488,6 +2497,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     stopAll(); stopTrip(); resetMapState();
     closeSettings();
     closePlace();
+    if (settings.light !== "max") setLight("max");   // a new rider gets a lit screen
     show(RESET_SCREEN);
     var def = null;
     for (var i = 0; i < window.CHANNELS.length; i++){
