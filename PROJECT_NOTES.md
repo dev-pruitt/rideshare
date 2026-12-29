@@ -1948,7 +1948,7 @@ right blank side; RP stations not playing — remove them.
 
 Devin: "add mock up images of the app onto the website."
 
-**What shipped.** Eight real captures of the running app, taken at the iPad 11"
+**What shipped.** Nine real captures of the running app, taken at the iPad 11"
 landscape size (1194×834) with Chrome headless via CDP, then downscaled to
 1000px-wide WebP in `shots/web/` (9 files, ~364 KB total — small enough for
 GitHub Pages).
