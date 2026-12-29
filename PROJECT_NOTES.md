@@ -960,3 +960,41 @@ zero CORS console warnings; analyser on the real graph peak 0.085 (was 0). Switc
 Pluto → music → Pluto: element display toggles correct, no stuck video. Theater 1280x720
 on videoEng. Pause→Play button works. Curated video channels all volCanProcess=false →
 still play on the plain element (unchanged). node --check OK.
+
+## Ride map fixes — blank map, no pan, no places (build rs-2026-12-28-6)
+
+Devin: "the ride map does not allow the user to move the map around to find other locations
+nor have we populated the map to show what is visible near the rider."
+
+### Four bugs found (measured in a stubbed-GPS Playwright run)
+
+1. **Map was a blank grey box.** `initMap()` runs from `startTrip()` — which fires on
+   `show("home")` at boot, while the Ride screen is `display:none`. Leaflet measured a
+   **0×0** container: 2 tiles, canvas 0×0, no place dots. A window resize magically fixed it
+   (32 tiles, 895×709 canvas) — proof. **Fix:** `show("map")` now calls
+   `map.invalidateSize()` + `schedulePlacesForView()` 50 ms later, every time the screen is
+   shown.
+2. **Map snapped back on every GPS tick.** `onPosition()` called `map.panTo()` unconditionally,
+   so a drag was undone within a second (measured: drag → transform 290px, 2.5 s later → 0).
+   **Fix:** `mapFollow` flag — true until `dragstart`, then the car no longer owns the view;
+   a **Recenter** button appears (hidden again on click). `mapFollow` resets in `resetMapState`.
+3. **Nothing to move the map with.** `zoomControl:false` meant no zoom buttons at all.
+   **Fix:** a `.mapctl` stack on the map (top-right): **+ / − / Recenter**, theme tokens
+   (`--surface-2`, `--ink`, `--line`), blur backdrop.
+4. **Places only ever loaded once, for the car's position.** `placesFetched` latched at the
+   first fix and `loadPlacesFor` used a fixed 1200 m radius. **Fix:** `moveend` →
+   `refreshPlacesForView()` (350 ms debounce, keyed on centre+zoom): re-queries Overpass at
+   the **map centre** with a radius derived from the viewport (`viewRadiusMeters`, 400 m–6 km).
+   `fetchPlaces(lat, lon, radius)` / `loadPlacesAt(lat, lon, radius)`; `loadPlacesFor` keeps
+   the 1200 m first load.
+
+### Also fixed — "Map data not yet available" when zooming in
+Esri's Canvas basemaps stop at **z16**; z17–19 return a grey "no data" tile (verified: 200 but
+2521 bytes at z17-19 vs ~15 KB at z16). `maxNativeZoom: 16` on the tile layers makes Leaflet
+upscale z16 instead; `maxZoom: 17` on the map caps it (was 19).
+
+### Verified (build -6, stubbed GPS, 1194×834)
+landed: 32 tiles, canvas 895×709, 30 places, 8 chips, controls present. Drag → pane stays
+(no snap-back), Recenter shows → click → recentred & hidden. Zoom + works, no z17 tiles
+requested (noData 0). Pan far → place names change (Sunrise Bank… → The Apothecary…), list
+14, Overpass refetched. node --check OK.

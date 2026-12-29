@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-28-5">
+<meta name="build" content="rs-2026-12-28-6">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -428,6 +428,17 @@ body.flat-mode .flatbadge{display:inline-block;}
   #map .mapbox{flex:1; min-width:0; border-radius:22px; overflow:hidden; position:relative;
     border:1px solid var(--line); background:var(--map-bg);}
   #map #leaflet{position:absolute; inset:0;}
+  /* map controls: zoom +/- and a recenter button that appears once the
+     rider pans away from the car. */
+  #map .mapctl{position:absolute; right:12px; top:12px; z-index:900; display:flex;
+    flex-direction:column; gap:8px;}
+  #map .mapctl button{width:42px; height:42px; border-radius:12px; display:grid;
+    place-items:center; font-size:20px; font-weight:700; line-height:1;
+    background:var(--surface-2); color:var(--ink); border:1px solid var(--line);
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); cursor:pointer;}
+  #map .mapctl button:active{background:var(--surface-3);}
+  #map .mapctl #map-recenter{display:none; font-size:13px; font-weight:600;}
+  #map .mapctl #map-recenter.show{display:grid;}
   #map .kpi{padding:16px 18px; border-radius:18px; background:var(--surface);
     border:1px solid var(--line);}
   #map .kpi-n{font-size:clamp(34px,4.4vw,58px); font-weight:750; letter-spacing:-.03em;
@@ -818,7 +829,13 @@ body.flat-mode .flatbadge{display:inline-block;}
     <div class="kpi-note" id="trip-note">Waiting for GPS…</div>
   </div>
   <div class="mapwrap">
-    <div class="mapbox"><div id="leaflet"></div></div>
+    <div class="mapbox"><div id="leaflet"></div>
+      <div class="mapctl" aria-label="Map controls">
+        <button id="map-zoomin" aria-label="Zoom in">+</button>
+        <button id="map-zoomout" aria-label="Zoom out">−</button>
+        <button id="map-recenter" aria-label="Recenter on the car">Recenter</button>
+      </div>
+    </div>
     <div class="places">
       <h3>Places nearby</h3>
       <div class="categories" id="pchips" style="padding:0 0 10px;"></div>
@@ -1438,6 +1455,10 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (name === "player" && state.channel) state.kind = state.channel.category === "tv" ? "tv" : "music";
     if (name === "home"){ tickClock(); renderHome(); if (!weatherData) fetchWeather(); loadHomeHeadline(); }
     if (name === "map" || name === "home") startTrip(); else stopTrip();
+    // The map is created while a screen is hidden (home also starts the trip),
+    // so Leaflet measures a 0x0 container and draws almost nothing. Re-measure
+    // every time the Ride screen becomes visible.
+    if (name === "map") setTimeout(function(){ if (map) map.invalidateSize(); schedulePlacesForView(); }, 50);
     if (name === "weather") startWeather(); else stopWeather();
     if (name === "news") startNews(); else stopNews();
     renderNav();
@@ -2815,6 +2836,9 @@ body.flat-mode .flatbadge{display:inline-block;}
   var trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0, stillSince: 0 };
   var map = null, meMarker = null, trailLine = null, placeMarkers = [];
   var placesFetched = false, lastPlaces = null;
+  // The map follows the car until the rider drags it, then stays put (and a
+  // Recenter button appears). GPS ticks must never yank the view back mid-pan.
+  var mapFollow = true, lastPos = null, placesTimer = 0, placesKey = "";
 
   function haversineMiles(a, b){
     var R = 3958.8;
@@ -2853,17 +2877,64 @@ body.flat-mode .flatbadge{display:inline-block;}
     mapTileLayers.forEach(function(l){ map.removeLayer(l); });
     mapTileLayers = [];
     var t = MAP_TILES[mapThemeName()];
-    var opts = { maxZoom: 19, attribution: "Tiles &copy; Esri &copy; OpenStreetMap contributors" };
+    // Esri's Canvas basemaps stop at z16: z17+ returns a grey "Map data not
+    // yet available" tile. maxNativeZoom makes Leaflet upscale z16 instead.
+    var opts = { maxZoom: 19, maxNativeZoom: 16, attribution: "Tiles &copy; Esri &copy; OpenStreetMap contributors" };
     mapTileLayers.push(L.tileLayer(t.base, opts).addTo(map));
     mapTileLayers.push(L.tileLayer(t.labels, opts).addTo(map));
   }
 
   function initMap(){
     if (map || !window.L) return;
-    map = L.map("leaflet", { zoomControl: false, attributionControl: true, preferCanvas: true })
+    map = L.map("leaflet", { zoomControl: false, attributionControl: true, preferCanvas: true, maxZoom: 17 })
       .setView([35.0844, -106.6504], 15);
     buildMapTiles();
     trailLine = L.polyline([], {color: getComputedStyle(document.body).getPropertyValue('--accent') || "#06c167", weight: 5, opacity: .95, lineJoin: "round"}).addTo(map);
+
+    // A deliberate pan or zoom stops the auto-follow (the car no longer
+    // owns the view) and brings up Recenter.
+    function userMoved(){
+      mapFollow = false;
+      $("map-recenter").classList.add("show");
+    }
+    map.on("dragstart", userMoved);
+    map.on("zoomstart", function(){ /* only a user zoom counts, not our own setView */ });
+    // Any settled move (drag, zoom, or our own pan) re-reads what is on screen
+    // and refreshes the places list for the visible area.
+    map.on("moveend", function(){ schedulePlacesForView(); });
+
+    $("map-zoomin").addEventListener("click", function(){ map.zoomIn(); });
+    $("map-zoomout").addEventListener("click", function(){ map.zoomOut(); });
+    $("map-recenter").addEventListener("click", function(){
+      mapFollow = true;
+      $("map-recenter").classList.remove("show");
+      if (lastPos) map.setView([lastPos.lat, lastPos.lon], 16);
+    });
+  }
+
+  // ── Places for whatever the map is looking at ──────────────────────
+  // Radius follows the viewport, so panning to a different part of town
+  // shows the places there, not the ones near the car.
+  function viewRadiusMeters(){
+    if (!map) return 1200;
+    var b = map.getBounds();
+    var c = b.getCenter();
+    var corner = b.getNorthEast();
+    var mi = haversineMiles({lat:c.lat, lon:c.lng}, {lat:corner.lat, lon:corner.lng});
+    return Math.max(400, Math.min(6000, Math.round(mi * 1609.34)));
+  }
+  function schedulePlacesForView(){
+    if (!map || state.screen !== "map") return;
+    clearTimeout(placesTimer);
+    placesTimer = setTimeout(refreshPlacesForView, 350);
+  }
+  function refreshPlacesForView(){
+    if (!map || state.screen !== "map") return;
+    var c = map.getCenter();
+    var key = c.lat.toFixed(3) + "," + c.lng.toFixed(3) + "@" + map.getZoom();
+    if (key === placesKey) return;         // nothing moved enough to care
+    placesKey = key;
+    loadPlacesAt(c.lat, c.lng, viewRadiusMeters());
   }
   function updateMyMarker(lat, lon){
     if (!map) return;
@@ -2953,8 +3024,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     });
     return out + ");out body 60;";
   }
-  function fetchPlaces(lat, lon){
-    var q = overpassQuery(lat, lon, 1200);
+  function fetchPlaces(lat, lon, radius){
+    var q = overpassQuery(lat, lon, radius || 1200);
     function tryHost(i){
       if (i >= OVERPASS.length) return Promise.reject(new Error("no overpass host"));
       var url = OVERPASS[i] + "?data=" + encodeURIComponent(q);
@@ -3044,8 +3115,8 @@ body.flat-mode .flatbadge{display:inline-block;}
       el.appendChild(b);
     });
   }
-  function loadPlacesFor(lat, lon){
-    fetchPlaces(lat, lon).then(function(nodes){
+  function loadPlacesAt(lat, lon, radius){
+    fetchPlaces(lat, lon, radius).then(function(nodes){
       lastPlaces = placeList(nodes, {lat: lat, lon: lon});
       // the Sunport is pinned onto the list (deduped if OSM returned it too)
       if (!lastPlaces.some(function(p){ return /sunport|airport/i.test(p.name); })){
@@ -3058,6 +3129,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       renderPlaceChips(); renderPlaces();
     }).catch(function(){ $("plist").innerHTML = '<div class="trip-note">Places unavailable right now.</div>'; });
   }
+  function loadPlacesFor(lat, lon){ loadPlacesAt(lat, lon, 1200); }
 
   // ── Place card + QR ──────────────────────────────────────────────
   function mapsUrlFor(p){
@@ -3278,13 +3350,17 @@ body.flat-mode .flatbadge{display:inline-block;}
     var tws = $("tw-speed"); if (tws) tws.textContent = Math.round(trip.speed);
     $("trip-dist").textContent = trip.miles.toFixed(1);
     $("trip-note").textContent = "";
+    lastPos = { lat: lat, lon: lon };
     if (map){
       updateMyMarker(lat, lon);
       trailLine.setLatLngs(trip.trail.map(function(q){ return [q.lat, q.lon]; }));
-      if (!trip.trail.length || trip.trail.length === 1) map.setView([lat, lon], 16);
-      else map.panTo([lat, lon], {animate: true});
+      // Only follow the car while the rider has not taken the map over.
+      if (mapFollow){
+        if (!trip.trail.length || trip.trail.length === 1) map.setView([lat, lon], 16);
+        else map.panTo([lat, lon], {animate: true});
+      }
     }
-    if (!placesFetched && state.screen === "map"){ placesFetched = true; loadPlacesFor(lat, lon); }
+    if (!placesFetched && state.screen === "map"){ placesFetched = true; loadPlacesFor(lat, lon); placesKey = lat.toFixed(3) + "," + lon.toFixed(3) + "@" + (map ? map.getZoom() : 16); }
   }
 
   function startTrip(){
@@ -3339,6 +3415,8 @@ body.flat-mode .flatbadge{display:inline-block;}
   function resetMapState(){
     trip = { watch: null, trail: [], t0: 0, last: null, miles: 0, speed: 0, timer: 0, stillSince: 0 };
     placesFetched = false; placesFilter = "All"; lastPlaces = null;
+    mapFollow = true; placesKey = ""; clearTimeout(placesTimer);
+    var rc = $("map-recenter"); if (rc) rc.classList.remove("show");
     if (trailLine) trailLine.setLatLngs([]);
     clearPlaceMarkers();
     $("pchips").innerHTML = ""; $("plist").innerHTML = "";
