@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-18">
+<meta name="build" content="rs-2026-12-29-19">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -1038,8 +1038,8 @@ body.flat-mode .flatbadge{display:inline-block;}
       </div>
       <div class="row col">
         <div class="lab">TV volume <span class="volval" id="vol-tv-val">80%</span></div>
-        <input type="range" id="vol-tv" min="0" max="100" step="5" value="80" aria-label="TV volume">
-        <div class="hint">Applies to Watch and Pluto channels. Default 80%.</div>
+        <input type="range" id="vol-tv" min="0" max="200" step="5" value="80" aria-label="TV volume">
+        <div class="hint">Applies to Watch and Pluto channels. Default 80% — push to 200% if it is still quiet.</div>
       </div>
     </div>
 
@@ -1459,7 +1459,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       if (typeof saved.topSpace === "number" && saved.topSpace >= 0 && saved.topSpace <= 120) settings.topSpace = saved.topSpace;
       if (saved.flatMode === true) settings.flatMode = true;
       if (typeof saved.musicVol === "number" && saved.musicVol >= 0 && saved.musicVol <= 100) settings.musicVol = saved.musicVol;
-      if (typeof saved.tvVol === "number" && saved.tvVol >= 0 && saved.tvVol <= 100) settings.tvVol = saved.tvVol;
+      if (typeof saved.tvVol === "number" && saved.tvVol >= 0 && saved.tvVol <= 200) settings.tvVol = saved.tvVol;
       if (typeof saved.duResetDay === "number" && saved.duResetDay >= 1 && saved.duResetDay <= 28) settings.duResetDay = saved.duResetDay;
     }
   } catch(e){}
@@ -2072,14 +2072,21 @@ body.flat-mode .flatbadge{display:inline-block;}
     stillWarned = 0;
   });
   // ── Volume: music and TV sliders ────────────────────────────────────
-  // Both engine elements (CORS Web Audio) and the plain ones obey the
-  // element's own .volume, so one function covers every channel kind.
-  // Twitch is an iframe and has no volume hook — left alone.
+  // Slider value drives the Web Audio gain multiplier for processed channels
+  // (so 100% can go louder than the element's own 1.0 ceiling). Unprocessed
+  // channels (no CORS, Twitch iframes) get the element .volume as before.
+  // Twitch has no hook — left alone either way.
+  function userVol(field){ return Math.max(0, Math.min(2, settings[field] / 100)); }
   function applyUserVolume(){
-    var mv = Math.max(0, Math.min(1, settings.musicVol / 100));
-    var tv = Math.max(0, Math.min(1, settings.tvVol / 100));
+    var mv = userVol("musicVol"), tv = userVol("tvVol");
     try { audio.volume = mv; audioEng.volume = mv; } catch(e){}
     try { video.volume = tv; videoEng.volume = tv; } catch(e){}
+    try {
+      if (vol.gains.audio) vol.gains.audio.gain.value =
+        settings.flatMode ? 1 : volGainFor(state.channel || {video:false}) * mv;
+      if (vol.gains.video) vol.gains.video.gain.value =
+        settings.flatMode ? 1 : volGainFor(state.channel || {video:true}) * tv;
+    } catch(e){}
   }
   function bindVolSlider(id, valId, field){
     var el = $(id);
@@ -2509,14 +2516,11 @@ body.flat-mode .flatbadge{display:inline-block;}
       return false;
     }
   }
-  // Compute the effective gain for a channel: map value, or the Pluto floor
-  // boost when an unmapped tv channel plays, or 1 for anything else.
-  // Watch runs ~half the loudness of music at the same slider value (measured
-  // in the car: 50% music ≈ 100% Watch). Multiply every TV gain by this so the
-  // two sliders land on the same perceived level. +3.5 dB. The limiter after
-  // the gain node catches any peaks this pushes over −1 dBFS.
-  // (Unprocessed channels — Twitch, no-CORS hosts, curated video rows — never
-  // reach this function: volApply returns before wiring them.)
+  // Compute the effective gain for a channel: the measured gain-map value
+  // (music or Pluto), or 1 for anything else. User volume is applied on top
+  // in applyUserVolume() (slider 0–100 → 0–1 multiplier).
+  // TV runs ~half the loudness of music at the same slider value (measured in
+  // the car: 50% music ≈ 100% Watch), so TV channels get a 1.5× (+3.5 dB) trim.
   var WATCH_TRIM = 1.5;
   function volGainFor(c){
     var gm = window.GAIN_MAP || {};
@@ -2559,7 +2563,8 @@ body.flat-mode .flatbadge{display:inline-block;}
         vol.gains[key] = g;
       } catch(e){ return; }
     }
-    try { vol.gains[key].gain.value = settings.flatMode ? 1 : volGainFor(c); } catch(e){}
+    var uv = c.video ? userVol("tvVol") : userVol("musicVol");
+    try { vol.gains[key].gain.value = settings.flatMode ? 1 : volGainFor(c) * uv; } catch(e){}
   }
   // iOS suspends AudioContext until a user gesture resumes it.
   document.addEventListener("pointerdown", function(){
