@@ -2024,3 +2024,48 @@ guide), every `/shots/web/*.webp` referenced by a page exists in the repo,
 gallery selectors (`shot-main`, `shot-cap`, `#screens`) fully gone. Live
 deploy confirmed: hero-art + showcase + how-settings serve on `/`, 5
 `.fig-ipad` blocks on the guide, `settings.webp` 200.
+
+## Adding all LITT Live stations (2026-12-29)
+
+Devin: "add all the stations from littlive.com to the radio."
+
+**What shipped.** 36 new music channels from LITT Live (the Dash Radio white-label
+at littlive.com) — channels.js goes 67 → 103. Both pre-existing LITT rows
+(`lofi-chill`, `yacht-rock`) were left untouched, so the station engine treats
+them as the same family.
+
+**Where the data came from.** littlive.com has no JSON API (`/api/stations` 404s),
+but the /stations page embeds its entire catalog in a react-router streamed
+payload: CSV-style `"token","token",...` records of the shape
+`,"SID","Name","slug","Desc","logoA","logoB","dasURL","littURL",[...now-playing...]`.
+Parsed with a sequential tokenizer (/tmp/ex13.py logic), deduped by stream port.
+39 unique stations → 36 new after dropping the 2 already present.
+`LITT Xtreme` is a separate object-form record (`"station_id"...,"stream_url"...`)
+in the same payload.
+
+**Streams.** Every station is a direct MP3 (128 kbps) at one of two hosts:
+`das-sa39.cdnstream1.com/NNNN_128` and `littlive-live-a.cdnstream1.com/NNNN_128`,
+plus `apnews.cdnstream1.com/apnews` and `radiocustoms.cdnstream1.com/shaqfu`
+(AP News + Shaq Fu, not added — talk/news/explicit-radio don't fit the music grid).
+Spot-checked HTTP 200 `audio/mpeg` on 5584, 6212, 11561, 6066, 5595.
+OPTIONS probed both hosts with Origin `https://rideshare.t64.org`: both echo the
+origin back (`Access-Control-Allow-Origin: https://rideshare.t64.org`), so the
+Web Audio gain engine stays wired on every new channel. ids: `litt-<slug>`,
+tag `LITT` (Latin/Decades/EDM where clearer), logos from
+`dashradio-files.s3.amazonaws.com`.
+
+**Not added, deliberate:**
+- AP News + Shaq Fu (talk/explicit, wrong for the passenger grid).
+- 4 premium-twin URLs (10614/10650/11562/10646) — duplicates of main stations.
+
+**Gotchas for next time.** The payload has NO trailing commas between row objects
+(the gen script emitted `}` `\n` `{` and node --check caught it — always check
+generated rows against the real file). A few descriptions were missing in the
+payload, so the back-walk picked up neighboring tokens; fixed by hand for
+`litt-70s/80s/90s/60s/theculture/hiphopx`, whose notes are now hand-written.
+Mojibake in some source descriptions (`â` artifacts) normalized to ASCII.
+
+**Deploy.** `channels.js?v=12`, build rs-2026-12-29-38. Verified live: app.html
+cache-busted fetch returns v=12 and 103 rows. Untouched: worker/, gain.js (all
+new ids absent from the map default to 0 = no trim; LOUDNESS spot-check
+recommended on first drive for the loudest LITT channels — hip-hop/dance lean hot).
