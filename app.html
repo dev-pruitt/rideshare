@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-20">
+<meta name="build" content="rs-2026-12-29-21">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -1421,7 +1421,7 @@ body.flat-mode .flatbadge{display:inline-block;}
         { name: "Kirtland AFB & Museum",     kind: "Historic",    icon: "✈️", blurb: "Aviation and Space Museum — free, huge",              q: "National Museum of Nuclear Science and History Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/NukeMusem.jpg/960px-NukeMusem.jpg" },
         { name: "Civic Plaza & Library",     kind: "Downtown",    icon: "📚", blurb: "Central library, plaza murals and the Alvarado",       q: "Albuquerque Civic Plaza", img: "https://upload.wikimedia.org/wikipedia/commons/e/ea/Abqdowntown_%28cropped%29.jpg" },
         { name: "Nob Hill & Central Ave",    kind: "Shopping",    icon: "🛍️", blurb: "Route 66 shops, coffee and neon signs",               q: "Nob Hill Albuquerque Central Avenue", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Nob_Hill_street_fair_Albuquerque.JPG/960px-Nob_Hill_street_fair_Albuquerque.JPG" },
-        { name: "Balloon Fiesta Park",       kind: "Outdoors",    icon: "🎈", blurb: "The balloon field — huge at dawn, quiet in the day",   q: "Balloon Fiesta Park Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Hot_Air_Balloons_%2C_Albuquerque%2C_Ektachrome_by_Scott_Williams.jpg/960px-Hot_Air_Balloons_%2C_Albuquerque%2C_Ektachrome_by_Scott_Williams.jpg" },
+        { name: "Balloon Fiesta Park",       kind: "Outdoors",    icon: "🎈", blurb: "The balloon field — huge at dawn, quiet in the day",   q: "Balloon Fiesta Park Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/International_Balloon_Fiesta_at_the_Balloon_Fiesta_Park_in_Albuquerque_N.M.%2C_October%2C_2019.jpg/960px-International_Balloon_Fiesta_at_the_Balloon_Fiesta_Park_in_Albuquerque_N.M.%2C_October%2C_2019.jpg" },
         { name: "Casa Rondena Winery",       kind: "Drinks",      icon: "🍷", blurb: "North Valley winery with a gorgeous patio",           q: "Casa Rondena Winery" },
         { name: "Marble Brewery",            kind: "Drinks",      icon: "🍺", blurb: "Downtown taproom and patio on 1st St",                q: "Marble Brewery Albuquerque" },
         { name: "Frontier Restaurant",       kind: "Food",        icon: "🥪", blurb: "Green chile and cinnamon rolls since 1951",            q: "Frontier Restaurant Albuquerque", img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Frontier_Restaurant_in_ABQ.jpg/960px-Frontier_Restaurant_in_ABQ.jpg" },
@@ -1985,8 +1985,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     $("vol-tv").value = String(settings.tvVol);
     $("vol-music-val").textContent = settings.musicVol + "%";
     $("vol-tv-val").textContent = settings.tvVol + "%";
-    $("set-sync-note").textContent = "Checks for a newer build now and reloads if there is one. Current: " + (BUILD_STAMP || "—");
-    var sb = $("set-build"); if (sb) sb.textContent = BUILD_STAMP || "rs-—";
+    $("set-sync-note").textContent = "Checks for a newer build now and reloads if there is one. Current: " + BUILD_VER;
+    var sb = $("set-build"); if (sb) sb.textContent = "v" + BUILD_VER;
     // data usage: reset-day options (1–28) + current period numbers
     var dsel = $("du-reset-day");
     if (dsel && !dsel.children.length){
@@ -3855,7 +3855,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       bx.appendChild(s);
     });
     bx.style.display = PROFILE.badges.length ? "" : "none";
-    var ab = $("about-build"); if (ab) ab.textContent = "Build " + (BUILD_STAMP || "—");
+    var ab = $("about-build"); if (ab) ab.textContent = "Build v" + BUILD_VER;
   }
 
   // ── Spotlights + Discover ────────────────────────────────────────
@@ -4435,6 +4435,10 @@ body.flat-mode .flatbadge{display:inline-block;}
   // (visibilitychange) or the page regains focus, fetch the page bypassing the
   // HTTP cache and compare the build stamp. If it changed, reload once.
   var BUILD_STAMP = (document.querySelector('meta[name="build"]') || {}).content || "";
+  // Build stamp is rs-YYYY-MM-DD-N; the readable version is N (e.g. "20").
+  // (People expect a version like "20.2" — the stamp itself stays date-ordered
+  // so the stale-build guard compares strings correctly.)
+  var BUILD_VER = (BUILD_STAMP.match(/-(\d+)$/) || [])[1] || BUILD_STAMP || "—";
   var buildChecked = 0;
   function checkForNewBuild(){
     if (!BUILD_STAMP) return;

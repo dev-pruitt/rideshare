@@ -1440,3 +1440,24 @@ Two places show the stamp, so a rider-side check is one glance:
 
 Verified in Chromium: About shows "Build rs-2026-12-29-20" visible; Settings
 subtitle shows "rs-2026-12-29-20"; 0 page errors; node --check OK.
+
+## Build -21 (rs-2026-12-29-21) — readable version label ("v21"); Balloon Fiesta photo fixed
+
+**Version label.** Devin: "i was thinking more of version 20.2, idk what or how to
+read the current setup." The stamp stays `rs-YYYY-MM-DD-N` (the stale-build guard
+compares strings; keeping it date-ordered is what makes that work), and the UI now
+shows the short version: `BUILD_VER` = the trailing N from the stamp. Settings
+subtitle reads **v21**, About reads **Build v21**. So: `rs-2026-12-29-21` = v21.
+The `-N` is a counter across days (it is not reset per day, so 21 today means the
+21st build), and *nothing* is a dot-release yet — if a second fix ships same-day
+it just becomes v22. If a real `20.2`-style scheme is wanted, say so and I'll
+switch the stamp to `YYYY.MMDD.N`.
+
+**Balloon Fiesta Park photo was a dead Wikimedia URL (404)** → the app's
+onerror fallback showed the 🎈 icon. Replaced the `img` in the ALBUQUERQUE spot
+row with a verified-good Commons file (`International_Balloon_Fiesta_at_the_
+Balloon_Fiesta_Park_..._2019.jpg`, 960px thumb, 200 image/jpeg). Re-checked all
+14 spot photo URLs with curl — every one returns 200 now.
+
+Verified in Chromium: About "Build v21", Settings "v21", 0 page errors,
+Discover spot photos all `complete && naturalWidth>0`. `node --check` OK.
