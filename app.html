@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-12">
+<meta name="build" content="rs-2026-12-29-13">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -4121,9 +4121,10 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (eventsLoaded) return; eventsLoaded = true;
     var grid = $("event-grid");
     grid.innerHTML = '<div class="spot glass-card"><div class="sp-blurb">Loading local events…</div></div>';
-    var cityQ = encodeURIComponent((discoverCity || spotCity.city || "Albuquerque") + " events festival concert");
-    var feed = "https://news.google.com/rss/search?q=" + cityQ + "&hl=en-US&gl=US&ceid=US:en";
-    fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed), {cache:"no-store"})
+    // The Worker fetches Bing News RSS itself and returns trimmed JSON — the
+    // old route through api.rss2json.com 429'd when it got hot.
+    var cityQ = encodeURIComponent(discoverCity || spotCity.city || "Albuquerque");
+    fetch(WORKER_BASE + "/events?city=" + cityQ, {cache:"no-store"})
       .then(function(r){ return r.json(); })
       .then(function(d){
         var items = (d && d.items) ? d.items.slice(0, 8) : [];
@@ -4150,7 +4151,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   }
 
   // ── News (Albuquerque / New Mexico headlines) ─────────────────────
-  // Google News RSS via rss2json — the same route the events feed uses.
+  // Worker /news — KRQE + KOB 4 feeds, trimmed server-side.
   // Tapping a story opens the QR sheet so the story opens on the
   // passenger's phone instead of navigating the car tablet away.
   var newsLoaded = false, newsTimer = null;

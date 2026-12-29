@@ -1243,3 +1243,34 @@ Verified in Chromium with a moving stubbed fix (35.0844,−106.6504 → +0.05°/
 - leave to Weather (watch cleared) → return to Discover → move → query fires again
   (watch resumed); title back to "Discover · Albuquerque".
 Node --check OK. Build stamp rs-2026-12-29-12.
+
+## Build -13 (rs-2026-12-29-13) — Discover events move to Worker /events (last third-party relay gone)
+
+The Discover "What's happening" list was the last thing going through `api.rss2json.com`,
+which 429s when hot. Now it is a Worker route, same shape as `/news`.
+
+**Worker `GET /events?city=<name>`** (deployed, version 07d097d3):
+- fetches Bing News RSS with the city query server-side
+  (`bing.com/news/search?q=<city>+events+festival+concert&format=RSS`),
+  parses `<item>` blocks, decodes entities, sorts newest-first;
+- title filter `EVENTS_KEEP` keeps event-ish headlines; if nothing matches a quiet
+  week it falls back to the unfiltered list so the screen is never empty; slice 12;
+- city param sanitised to `[A-Za-z .'-]`, 60 chars, default Albuquerque.
+  Hostile input is stripped, not echoed into the feed.
+- Google News RSS is **not** usable from the Worker (it times out from Cloudflare's
+  egress — `/health` probe returns AbortError), which is why Bing is the source.
+  Note Bing RSS answers 206 for range probes — that is why `/health` shows `ok:false`
+  while the body is fine (200/206 both accepted in the handler).
+
+**App** (`app.html`): `loadEvents()` now `fetch(WORKER_BASE + "/events?city=" + city)`.
+No `rss2json` left in the app (only a comment mentioning the old route). The News
+screen comment corrected (it already used Worker `/news`).
+
+Verified live:
+- `/events?city=Albuquerque` → 200, 5 event headlines (Holiday music…, Bands of
+  Enchantment, Festival Flamenco, Lil Jon Party in the Park); `?city=Denver` → 11;
+  no city → default Albuquerque; hostile city → sanitised, 0 items, 200.
+- Chromium at 1194: Discover renders 2 event cards (variable per week), 24 OSM spots,
+  `/events` → 200, zero rss2json calls, 0 page errors.
+
+Build stamp rs-2026-12-29-13; node --check OK on app script and worker.

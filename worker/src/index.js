@@ -450,6 +450,48 @@ async function handleNews(url) {
   return json({ ok: true, count: items.length, items: items.slice(0, 30) });
 }
 
+/* ── 6 · Local events (Bing News RSS → JSON) ────────────────────────── */
+// The Discover screen's "What's happening" list used to go through
+// api.rss2json.com, a third-party relay that 429s under load. This is the
+// same shape as /news: fetch the feed here, trim to the fields the app
+// renders, return JSON. Bing News RSS answers 200 with an XML body (it
+// returns 206 for range requests, which is why /health marks it !ok).
+//
+// Query is a city name; the city comes from the app's reverse geocode.
+// No allowlist needed — it is a search query, not a URL.
+const EVENTS_KEEP = /event|festival|concert|show|live|tour|parade|market|fair|fest|comedy|theater|theatre|screening|party|exhibit|museum|art|music|dance|game|race|walk|run|open mic|holiday|christmas|halloween|community|free/i;
+
+async function handleEvents(url) {
+  const city = (url.searchParams.get("city") || "").replace(/[^A-Za-z .'-]/g, "").trim().slice(0, 60) || "Albuquerque";
+  const q = encodeURIComponent(city + " events festival concert");
+  const feed = "https://www.bing.com/news/search?q=" + q + "&format=RSS";
+  let items = [];
+  try {
+    const r = await fetch(feed, {
+      headers: { "user-agent": "Mozilla/5.0", "accept": "application/rss+xml, application/xml" },
+    });
+    if (r.ok || r.status === 206) {
+      const xml = await r.text();
+      const blocks = xml.split("<item>").slice(1);
+      for (const b of blocks) {
+        const pick = (tag) => {
+          const m = b.match(new RegExp("<" + tag + ">(.*?)</" + tag + ">", "s"));
+          return m ? m[1].replace(/<!\[CDATA\[(.*?)\]\]>/gs, "$1").trim() : "";
+        };
+        const title = decodeEntities(pick("title"));
+        if (!title) continue;
+        items.push({ title, link: pick("link"), pubDate: pick("pubDate") });
+      }
+    }
+  } catch (e) { /* feed down → empty list, the app shows its empty state */ }
+  // Newest first; keep what looks like an event, but never return nothing if
+  // the filter is too strict for a quiet week.
+  items.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+  const looksEvent = items.filter((it) => EVENTS_KEEP.test(it.title));
+  const out = (looksEvent.length ? looksEvent : items).slice(0, 12);
+  return json({ ok: true, city, count: out.length, items: out });
+}
+
 /* ── Router ─────────────────────────────────────────────────────────── */
 export default {
   async fetch(request) {
@@ -465,8 +507,9 @@ export default {
         case "/pluto/proxy":  return await handlePlutoProxy(url);
         case "/apd/area":     return await handleApdArea(url);
         case "/news":         return await handleNews(url);
+        case "/events":       return await handleEvents(url);
         case "/":
-          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy", "apd/area", "news"] });
+          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy", "apd/area", "news", "events"] });
         default:
           return json({ error: "not found" }, 404);
       }
