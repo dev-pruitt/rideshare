@@ -1819,3 +1819,46 @@ clamped child, not just a smaller font.
   issue for the rail buttons — untouched.
 - The TV grid didn't render its Pluto cards in the local Chromium session
   (pchips only) — recheck on the iPad.
+
+## Build -31 — music playback errors diagnosed; five stations moved off http
+
+Devin: "find out why the music was making an error when playing — check Cloudflare."
+
+### What was checked and cleared
+
+- **Worker healthy.** `wrangler tail` on rideshare-api: every request
+  `outcome: ok`, zero exceptions. `/health` sweep of all 54 music URLs:
+  53/54 return 200/206 with an audio content-type. Cloudflare was not
+  the fault. (The only `ok:false` was oldies2/amperwave returning a
+  transient 503 to the probe — the browser plays it fine, verified.)
+- Full browser sweep of the 54 music streams on the live https origin:
+  49 play clean on the CORS engine element; the 5 "failures" are the
+  three NO_CORS hosts (their CORS *probe* logs an error but the app's
+  fallback path plays them — noise, not failure) plus two stations that
+  played on retry.
+
+### Root cause of the passenger-visible error
+
+Five `.977` (streamtheworld) music rows used plain `http://` URLs on the
+https site — mixed content. Chrome auto-upgrades them to https (console
+warning, still plays), but **Safari/iPad does not upgrade subresource
+audio reliably** → `ERR_FAILED` → "Channel unavailable". Stations:
+hitz977, mix977, country977, oldies977, smoothjazz.
+
+### Fix
+
+- `channels.js`: the five URLs `http://` → `https://` (same hosts,
+  verified each returns 206 audio/mpeg over https). `channels.js?v=9`.
+- `app.html`: cache-buster v8 → v9, build stamp bump.
+- Verified locally (8788): all five `canplay` with the crossOrigin
+  engine element; zero mixed-content warnings in the console.
+
+### Also found (not yet fixed)
+
+- 4 music rows are missing from `GAIN_MAP.music`: `yacht-rock` (the
+  default station!), `lazeta`, `wfmu`, `wnyc`. `volCanProcess()` returns
+  false for anything unmapped, so these play RAW on the plain element —
+  audible but not loudness-matched. Regenerate `gain.js` with
+  tools/gen-gain-map.py to include them.
+- The CORS console errors from the NO_CORS probe could be silenced by
+  probing before wiring, cosmetic only.
