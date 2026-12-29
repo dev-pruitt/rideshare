@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-29">
+<meta name="build" content="rs-2026-12-29-30">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -268,9 +268,17 @@
      them in the same left column. */
   .hc-col .hcard-sm{flex:0.78 1 0; min-height:0;}
   /* The light card is the same width as Watch/News but HALF their height.
-     Must out-specify .hc-col .hcard-sm (same specificity, later rule wins) */
-  .hc-col .hcard-light{flex:0.25 1 0; justify-content:center;}
+     Must out-specify .hc-col .hcard-sm (same specificity, later rule wins).
+     Its own padding is small and centered — the default .hcard padding
+     (clamp ~19px top and bottom) would crush the text in a half-height card. */
+  .hc-col .hcard-light{flex:0.3 1 0; justify-content:center; padding:8px 18px;}
   .hcard-light .hc-k{white-space:nowrap;}
+  .hc-col .hcard-light .hc-s{display:none;}   /* no room at half height */
+  /* The shared .hc-t is a -webkit-box with line-clamp, which collapses the
+     text box inside a short flex item — force a normal block here. Higher
+     specificity than the later .hcard .hc-t rule. */
+  .hc-col .hcard-light .hc-t{display:block; -webkit-line-clamp:unset;
+    overflow:visible; margin-top:2px; font-size:20px; line-height:1.15;}
   .hcard .hc-artscrim{position:absolute; inset:0; pointer-events:none; z-index:1;
     background:linear-gradient(to top, rgba(0,0,0,.72) 8%, rgba(0,0,0,.28) 55%, rgba(0,0,0,.02) 100%);}
   .hcard.has-art .hc-k{color:rgba(255,255,255,.78);}
