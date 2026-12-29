@@ -1377,3 +1377,27 @@ Verified:
   the "once the device has a location fix…" copy.
 
 Build stamp rs-2026-12-29-17.
+
+## Build -18 (rs-2026-12-29-18) — Watch +3.5 dB; Twitch gets its own chip
+
+**Loudness test in the car: 50% music = 100% Watch.** The two sliders were not
+comparable — Watch needed the music slider's output at full scale to match.
+`volGainFor()` now multiplies every Pluto gain by `WATCH_TRIM = 1.5` (+3.5 dB)
+before the limiter, so 50% music ≈ 50% Watch. Curated video rows are not wired
+through the engine (no entry in gain.js music/tv), so they already pass through
+at 1.0 and were left alone — Twitch iframes cannot be touched at all.
+
+**Burnt Peanut in every category.** The Twitch row is a `channels.js` row, not a
+Pluto row, and `plutoRender()` bundled it into `shown` on every chip — the splice
+ran for whatever category was selected, so it showed up inside News + Opinion,
+Reality, etc. Now:
+- `twitchRows()` / `TWITCH_TAG = "Twitch"` — one source for the Twitch rows.
+- New chip **Twitch (1)** sits second, right after `All (476)`.
+- `plutoFiltered()` returns `[]` for the Twitch chip; that chip fills from
+  `twitchRows()` instead.
+- The alphabetic splice only runs on the `All` chip.
+- `Show more` counts the right pool per chip (All = Pluto + Twitch; Twitch = 1).
+Verified in Chromium at 1194: All → 25 tiles incl. TheBurntPeanut_247;
+Twitch chip → 1 tile; News + Opinion → 0 Peanut tiles; 0 page errors.
+
+Build stamp rs-2026-12-29-18. `node --check` OK.
