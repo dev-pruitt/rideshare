@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-22">
+<meta name="build" content="rs-2026-12-29-23">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -1035,14 +1035,9 @@ body.flat-mode .flatbadge{display:inline-block;}
     <div class="sec">
       <h3>Sound</h3>
       <div class="row col">
-        <div class="lab">Music volume <span class="volval" id="vol-music-val">80%</span></div>
-        <input type="range" id="vol-music" min="0" max="100" step="5" value="80" aria-label="Music volume">
-        <div class="hint">Applies to every music station. Default 80%.</div>
-      </div>
-      <div class="row col">
-        <div class="lab">TV volume <span class="volval" id="vol-tv-val">80%</span></div>
-        <input type="range" id="vol-tv" min="0" max="200" step="5" value="80" aria-label="TV volume">
-        <div class="hint">Applies to Watch and Pluto channels. Default 80% — push to 200% if it is still quiet.</div>
+        <div class="lab">Volume <span class="volval" id="vol-master-val">80%</span></div>
+        <input type="range" id="vol-master" min="0" max="100" step="5" value="80" aria-label="Volume">
+        <div class="hint">One volume for music and TV — they are level-matched, so no more chasing one against the other.</div>
       </div>
     </div>
 
@@ -1446,8 +1441,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     homeBg: "auto",        // "auto" = weather + theme; or a named colour from HOME_BG
     stillResetMin: 0,      // minutes of no movement before the ride timer resets; 0 = off
     flatMode: false,       // volume master switch: ON = raw streams, no gain map
-    musicVol: 80,          // % — music stations (default 80)
-    tvVol: 80,             // % — Watch / Pluto channels (default 80)
+    masterVol: 80,         // % — ONE volume for everything (music + TV)
     duResetDay: 1          // day of month the data-usage report rolls over
   };
   try {
@@ -1461,8 +1455,10 @@ body.flat-mode .flatbadge{display:inline-block;}
       if (typeof saved.stillResetMin === "number") settings.stillResetMin = saved.stillResetMin;
       if (typeof saved.topSpace === "number" && saved.topSpace >= 0 && saved.topSpace <= 120) settings.topSpace = saved.topSpace;
       if (saved.flatMode === true) settings.flatMode = true;
-      if (typeof saved.musicVol === "number" && saved.musicVol >= 0 && saved.musicVol <= 100) settings.musicVol = saved.musicVol;
-      if (typeof saved.tvVol === "number" && saved.tvVol >= 0 && saved.tvVol <= 200) settings.tvVol = saved.tvVol;
+      // migration: musicVol/tvVol (build <=22) -> one masterVol. Takes the
+      // music value when present; clamps to 100 (the 200% state is gone).
+      if (typeof saved.masterVol === "number" && saved.masterVol >= 0 && saved.masterVol <= 100) settings.masterVol = saved.masterVol;
+      else if (typeof saved.musicVol === "number" && saved.musicVol >= 0 && saved.musicVol <= 100) settings.masterVol = saved.musicVol;
       if (typeof saved.duResetDay === "number" && saved.duResetDay >= 1 && saved.duResetDay <= 28) settings.duResetDay = saved.duResetDay;
     }
   } catch(e){}
@@ -1981,10 +1977,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     $("topspace-sel").value = String(settings.topSpace || 0);
     $("homebg-sel").value = settings.homeBg || "auto";
     $("still-sel").value = String(settings.stillResetMin || 0);
-    $("vol-music").value = String(settings.musicVol);
-    $("vol-tv").value = String(settings.tvVol);
-    $("vol-music-val").textContent = settings.musicVol + "%";
-    $("vol-tv-val").textContent = settings.tvVol + "%";
+    $("vol-master").value = String(settings.masterVol);
+    $("vol-master-val").textContent = settings.masterVol + "%";
     $("set-sync-note").textContent = "Checks for a newer build now and reloads if there is one. Current: " + BUILD_VER;
     var sb = $("set-build"); if (sb) sb.textContent = "v" + BUILD_VER;
     // data usage: reset-day options (1–28) + current period numbers
@@ -2080,9 +2074,12 @@ body.flat-mode .flatbadge{display:inline-block;}
   // (so 100% can go louder than the element's own 1.0 ceiling). Unprocessed
   // channels (no CORS, Twitch iframes) get the element .volume as before.
   // Twitch has no hook — left alone either way.
-  function userVol(field){ return Math.max(0, Math.min(2, settings[field] / 100)); }
+  // ONE volume. Capped at 1.0: the 200% state was two attenuators fighting
+  // each other and it made the TV path 2x gain (clipping). Nothing multiplies
+  // past unity any more.
+  function userVol(){ return Math.max(0, Math.min(1, settings.masterVol / 100)); }
   function applyUserVolume(){
-    var mv = userVol("musicVol"), tv = userVol("tvVol");
+    var mv = userVol(), tv = mv;
     // element .volume only accepts 0..1; the slider goes to 2 (200%) and the
     // gain node carries the rest. Assigning >1 throws IndexSizeError and
     // aborts this whole function — which is what kept the TV slider silent.
@@ -2103,8 +2100,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       saveSettings(); applyUserVolume();
     });
   }
-  bindVolSlider("vol-music", "vol-music-val", "musicVol");
-  bindVolSlider("vol-tv", "vol-tv-val", "tvVol");
+  bindVolSlider("vol-master", "vol-master-val", "masterVol");
 
   // ── Force sync: check for a new build now, ignore the 60 s throttle ──
   $("set-sync").addEventListener("click", function(){
@@ -2570,7 +2566,7 @@ body.flat-mode .flatbadge{display:inline-block;}
         vol.gains[key] = g;
       } catch(e){ return; }
     }
-    var uv = c.video ? userVol("tvVol") : userVol("musicVol");
+    var uv = userVol();
     try { vol.gains[key].gain.value = settings.flatMode ? 1 : volGainFor(c) * uv; } catch(e){}
   }
   // iOS suspends AudioContext until a user gesture resumes it.
