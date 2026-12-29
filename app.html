@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-34">
+<meta name="build" content="rs-2026-12-29-37">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -271,10 +271,13 @@
      Must out-specify .hc-col .hcard-sm (same specificity, later rule wins).
      Its own padding is small and centered — the default .hcard padding
      (clamp ~19px top and bottom) would crush the text in a half-height card. */
-  .hc-col .hcard-light{flex:0.3 1 0; justify-content:center; padding:8px 18px;}
-  .hcard-light .hc-k{white-space:nowrap; display:flex; align-items:center; justify-content:space-between; gap:8px;}
-  .hcard-light .hc-svg{width:clamp(28px,2.8vw,38px); height:clamp(28px,2.8vw,38px);
-    margin-left:auto; flex:none; color:var(--ink-dim);}
+  .hc-col .hcard-light{flex:0.3 1 0; justify-content:center; padding:8px clamp(46px,4.4vw,62px) 8px 18px;}   /* big right pad keeps text clear of the sun */
+  .hcard-light .hc-k{white-space:nowrap;}
+  /* Sun floats at the card's vertical center on the right — out of the text
+     flow, so the kicker/label stack keeps its own rhythm. */
+  .hcard-light .hc-svg{position:absolute; right:clamp(12px,1.4vw,18px); top:50%;
+    transform:translateY(-50%); width:clamp(28px,2.8vw,38px); height:clamp(28px,2.8vw,38px);
+    flex:none; color:var(--ink-dim); pointer-events:none;}
   body[data-theme="light"] .hcard-light .hc-svg{color:var(--ink-dim);}
   .hc-col .hcard-light .hc-s{display:none;}   /* no room at half height */
   /* The shared .hc-t is a -webkit-box with line-clamp, which collapses the
@@ -1992,7 +1995,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     var lb = document.createElement("button");
     lb.className = "hcard hcard-sm hcard-light"; lb.id = "home-light";
     lb.innerHTML = '<span class="hc-glow"></span>' +
-      '<span class="hc-k">Light<svg class="hc-svg" id="home-light-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span>' +
+      '<svg class="hc-svg" id="home-light-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>' +
+      '<span class="hc-k">Light</span>' +
       '<span class="hc-t" id="home-light-t">Max</span>' +
       '<span class="hc-s">Tap to cycle</span>';
     lb.addEventListener("click", function(){ cycleLight(); });
