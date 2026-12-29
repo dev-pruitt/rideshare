@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-23">
+<meta name="build" content="rs-2026-12-29-24">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -769,9 +769,41 @@ body.flat-mode .flatbadge{display:inline-block;}
     .greet{flex:0 0 auto;}
   }
   @media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important;} }
+  /* ── Passenger controls (back seat) ─────────────────────────────── */
+  #dim-veil{position:fixed; inset:0; background:#000; opacity:0; z-index:9000;
+    pointer-events:none; transition:opacity .18s ease; -webkit-tap-highlight-color:transparent;}
+  body.standby #dim-veil{pointer-events:auto;}
+  .passdock{display:flex; flex-direction:column; gap:10px; margin-top:14px;
+    padding-top:12px; border-top:1px solid var(--line);}
+  .passrow{display:flex; align-items:center; gap:12px;}
+  .passlab{flex:0 0 62px; font-size:13px; font-weight:600; letter-spacing:.04em;
+    text-transform:uppercase; color:var(--ink-dim);}
+  .passval{flex:0 0 46px; text-align:right; font-variant-numeric:tabular-nums;
+    font-size:13px; color:var(--ink-dim);}
+  #vol-pass{flex:1 1 auto; min-width:0; accent-color:var(--accent);}
+  .passseg button{min-width:52px; padding:0 10px; height:34px; font-size:13px;}
+  body[data-theme="light"] .passdock{border-top-color:var(--line);}
+  /* The meta block forces white type in theater, which leaks into .seg.
+     Seed the dock from the theme tokens instead, then re-assert them. */
+  .passdock .passseg{display:flex; gap:6px; background:var(--surface-2);
+    padding:4px; border-radius:14px;}
+  .passdock .passseg button{padding:8px 12px; border-radius:10px; font-size:13px;
+    font-weight:650; color:var(--ink-dim); background:none;}
+  .passdock .passseg button.on{background:var(--ink); color:var(--invert);}
+  .passdock .passlab, .passdock .passval{color:var(--ink-dim);}
+  body.theater .passdock .passlab, body.theater .passdock .passval{color:var(--ink-dim);}
+  body.theater .passdock .passseg button{color:var(--ink-dim);}
+  body.theater .passdock .passseg button.on{color:var(--invert);}
+  /* light theme: --ink-dim (#5c626e) on the light panel is only 3.4:1 at
+     this size; the solid ink (#111214) is ~17:1. */
+  body[data-theme="light"] .passdock .passlab,
+  body[data-theme="light"] .passdock .passval{color:var(--ink);}
+  body[data-theme="light"] .passdock .passseg button{color:var(--ink);}
+  body[data-theme="light"] .passdock .passseg button.on{background:var(--ink); color:var(--invert);}
 </style>
 </head>
 <body>
+<div id="dim-veil" aria-hidden="true"></div>
 
 <!-- 2 · HOME -->
 <section id="home" class="screen" aria-label="Home">
@@ -849,6 +881,22 @@ body.flat-mode .flatbadge{display:inline-block;}
         <button class="btn primary" id="pl-change">Change channel</button>
         <button class="btn" id="pl-pause">Pause</button>
         <button class="btn" id="pl-theater">Full screen</button>
+      </div>
+      <div class="passdock" id="passdock">
+        <div class="passrow">
+          <span class="passlab">Volume</span>
+          <input type="range" id="vol-pass" min="0" max="100" step="5" value="80" aria-label="Passenger volume">
+          <span class="passval" id="vol-pass-val">80%</span>
+        </div>
+        <div class="passrow passrow-light">
+          <span class="passlab">Light</span>
+          <div class="passseg">
+            <button data-light="max">Max</button>
+            <button data-light="medium">Medium</button>
+            <button data-light="low">Low</button>
+            <button data-light="off">Off</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1035,9 +1083,9 @@ body.flat-mode .flatbadge{display:inline-block;}
     <div class="sec">
       <h3>Sound</h3>
       <div class="row col">
-        <div class="lab">Volume <span class="volval" id="vol-master-val">80%</span></div>
-        <input type="range" id="vol-master" min="0" max="100" step="5" value="80" aria-label="Volume">
-        <div class="hint">One volume for music and TV — they are level-matched, so no more chasing one against the other.</div>
+        <div class="lab">Master volume (ceiling) <span class="volval" id="vol-master-val">100%</span></div>
+        <input type="range" id="vol-master" min="0" max="100" step="5" value="100" aria-label="Master volume ceiling">
+        <div class="hint">Driver only. The loudest the back seat can go — the passenger control cannot pass it. Music and TV are level-matched, so one number covers both.</div>
       </div>
     </div>
 
@@ -1441,7 +1489,10 @@ body.flat-mode .flatbadge{display:inline-block;}
     homeBg: "auto",        // "auto" = weather + theme; or a named colour from HOME_BG
     stillResetMin: 0,      // minutes of no movement before the ride timer resets; 0 = off
     flatMode: false,       // volume master switch: ON = raw streams, no gain map
-    masterVol: 80,         // % — ONE volume for everything (music + TV)
+    masterVol: 100,        // % — CEILING (driver-only). Max the passenger can reach.
+    passengerVol: 80,      // % — the live level, set by the back-seat control
+    light: "max",          // "max" | "medium" | "low" | "off"  (passenger control)
+    standby: false,        // true while "Off" is active (audio killed, screen dark)
     duResetDay: 1          // day of month the data-usage report rolls over
   };
   try {
@@ -1459,6 +1510,11 @@ body.flat-mode .flatbadge{display:inline-block;}
       // music value when present; clamps to 100 (the 200% state is gone).
       if (typeof saved.masterVol === "number" && saved.masterVol >= 0 && saved.masterVol <= 100) settings.masterVol = saved.masterVol;
       else if (typeof saved.musicVol === "number" && saved.musicVol >= 0 && saved.musicVol <= 100) settings.masterVol = saved.musicVol;
+      if (typeof saved.passengerVol === "number" && saved.passengerVol >= 0 && saved.passengerVol <= 100) settings.passengerVol = saved.passengerVol;
+      if (saved.light === "max" || saved.light === "medium" || saved.light === "low" || saved.light === "off") settings.light = saved.light;
+      if (saved.standby === true) settings.standby = true;
+      // never let a stored passenger level sit above the ceiling
+      if (settings.passengerVol > settings.masterVol) settings.passengerVol = settings.masterVol;
       if (typeof saved.duResetDay === "number" && saved.duResetDay >= 1 && saved.duResetDay <= 28) settings.duResetDay = saved.duResetDay;
     }
   } catch(e){}
@@ -1979,6 +2035,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     $("still-sel").value = String(settings.stillResetMin || 0);
     $("vol-master").value = String(settings.masterVol);
     $("vol-master-val").textContent = settings.masterVol + "%";
+    syncPassengerUi();
     $("set-sync-note").textContent = "Checks for a newer build now and reloads if there is one. Current: " + BUILD_VER;
     var sb = $("set-build"); if (sb) sb.textContent = "v" + BUILD_VER;
     // data usage: reset-day options (1–28) + current period numbers
@@ -2077,7 +2134,11 @@ body.flat-mode .flatbadge{display:inline-block;}
   // ONE volume. Capped at 1.0: the 200% state was two attenuators fighting
   // each other and it made the TV path 2x gain (clipping). Nothing multiplies
   // past unity any more.
-  function userVol(){ return Math.max(0, Math.min(1, settings.masterVol / 100)); }
+  function userVol(){
+    var cap = Math.max(0, Math.min(100, settings.masterVol));
+    var lvl = Math.max(0, Math.min(100, settings.passengerVol));
+    return Math.max(0, Math.min(1, Math.min(cap, lvl) / 100));
+  }
   function applyUserVolume(){
     var mv = userVol(), tv = mv;
     // element .volume only accepts 0..1; the slider goes to 2 (200%) and the
@@ -2097,10 +2158,71 @@ body.flat-mode .flatbadge{display:inline-block;}
     el.addEventListener("input", function(){
       settings[field] = parseInt(el.value, 10) || 0;
       $(valId).textContent = settings[field] + "%";
-      saveSettings(); applyUserVolume();
+      // moving the ceiling re-clamps the passenger control too
+      if (field === "masterVol" && settings.passengerVol > settings.masterVol) settings.passengerVol = settings.masterVol;
+      saveSettings(); applyUserVolume(); syncPassengerUi();
     });
   }
   bindVolSlider("vol-master", "vol-master-val", "masterVol");
+
+  // ── Passenger controls (back seat): volume + light ────────────────
+  // Driver sets the ceiling in Settings; the passenger can only go up to it.
+  // "Off" is standby: audio stops and a dark veil covers the screen.
+  var LIGHT_LEVELS = { max: 0, medium: 0.35, low: 0.65, off: 1 };
+  function syncPassengerUi(){
+    var pv = $("vol-pass"), pvv = $("vol-pass-val");
+    var ceiling = Math.max(0, Math.min(100, settings.masterVol));
+    if (pv){
+      pv.max = String(ceiling);
+      if (Number(pv.value) > ceiling) pv.value = String(ceiling);
+      pv.value = String(Math.min(ceiling, Math.max(0, settings.passengerVol)));
+    }
+    if (pvv) pvv.textContent = Math.min(ceiling, Math.max(0, settings.passengerVol)) + "%";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-light]"), function(b){
+      b.classList.toggle("on", (b.getAttribute("data-light") || "max") === settings.light);
+    });
+    applyLight();
+  }
+  function applyLight(){
+    var veil = $("dim-veil");
+    if (!veil) return;
+    var a = LIGHT_LEVELS[settings.light];
+    veil.style.opacity = (a === undefined ? 0 : a);
+    veil.style.pointerEvents = (settings.light === "off") ? "auto" : "none";
+    document.body.classList.toggle("standby", settings.light === "off");
+  }
+  function setLight(level){
+    if (!(level in LIGHT_LEVELS)) level = "max";
+    settings.light = level;
+    settings.standby = (level === "off");
+    if (level === "off"){ muteForStandby(); } else { unmuteForStandby(); }
+    saveSettings(); syncPassengerUi();
+  }
+  function muteForStandby(){
+    try { audio.pause(); } catch(e){}
+    try { video.pause(); videoEng.pause(); } catch(e){}
+    if (state.channel && state.channel.twitch){ try { /* embeds can't be paused simply */ } catch(e){} }
+  }
+  function unmuteForStandby(){
+    if (!state.channel) return;
+    try {
+      if (state.channel.video){ var el = videoActive(state.channel); if (el && el.paused) el.play().catch(function(){}); }
+      else { if (audio.paused) audio.play().catch(function(){}); }
+    } catch(e){}
+  }
+  (function(){
+    var pv = $("vol-pass");
+    if (pv) pv.addEventListener("input", function(){
+      var ceiling = Math.max(0, Math.min(100, settings.masterVol));
+      settings.passengerVol = Math.max(0, Math.min(ceiling, parseInt(pv.value, 10) || 0));
+      saveSettings(); applyUserVolume(); syncPassengerUi();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-light]"), function(b){
+      b.addEventListener("click", function(e){ e.stopPropagation(); setLight(b.getAttribute("data-light")); });
+    });
+    var veil = $("dim-veil");
+    if (veil) veil.addEventListener("click", function(){ if (settings.light === "off") setLight("max"); });
+  })();
 
   // ── Force sync: check for a new build now, ignore the 60 s throttle ──
   $("set-sync").addEventListener("click", function(){
@@ -4478,6 +4600,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   paintThemeSeg();
   applyFlatMode();
   applyUserVolume();
+  syncPassengerUi();   // paint the dock + veil from the stored light/volume
   show("home");
 })();
 </script>
