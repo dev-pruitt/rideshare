@@ -1715,3 +1715,44 @@ way.)
   issue for the rail buttons — untouched.
 - The TV grid didn't render its Pluto cards in the local Chromium session
   (pchips only) — recheck on the iPad.
+
+## Build -28 (rs-2026-12-29-28) — light card on Home, sun icon, standby clock
+
+Devin: "i dont like the home screen placment lets place it under the news and
+make the width of the watch and news smaller to fit it ... change the icon to
+a sun and when it gets to the lowest setting everything mutes ... stand by
+idle like a dim clock and mention to tap to re activate the screen."
+
+- **Home: the light control is now a card in the left column, under News**
+  (`#home-light`, class `hcard hcard-sm hcard-light`, label "Light", value
+  "Max"/"Medium"/"Low"/"Off", sub "Tap to cycle"). Built in `renderHome()`
+  right after the Watch and News cards. Watch/News cards are shorter:
+  `.hc-col .hcard-sm{flex:0.78 1 0}` and `.hcard-light{flex:0.62 1 0}` so all
+  three stack in the column (242px wide, 115px each, no overflow).
+  `syncPassengerUi()` keeps `#home-light-t` in step with `settings.light`.
+- **Icon: sun, not the power glyph** — `#tp-light` is a circle + 8 rays.
+  The floating top-right pill is otherwise unchanged (still on every screen
+  except Home's card now carries it; the pill on Home was moved down the
+  page in -27 and is still there).
+- **Off (lowest) mutes everything**: `muteForStandby()` now also sets
+  `.muted = true` on audio/video/videoEng. `playChannel()` re-applies
+  `muted` if a channel is changed while standby is on (a new channel must
+  not start making noise). Waking clears the mute and resumes.
+- **Standby = dim clock**: `#dim-veil` now centers `#standby-face` — a big
+  dim clock (`#standby-time`, 1s `setInterval` started by `applyLight()` when
+  light === "off", stopped otherwise) plus `#standby-hint` "Tap to wake".
+  Colour `rgba(255,255,255,.55)` on black = 6.3:1 (was .30 = 2.5:1, too dim
+  to read — bumped after measuring). Tapping the veil still wakes to Max.
+- Verified in Chromium: light card present + in the left column below News;
+  cycle Max->Medium->Low->Off; clock shows + hint reads "Tap to wake";
+  standby mutes audio (muted true) and waking clears it; sun icon is 1 circle
+  + 8 rays; console clean.
+
+### Still open
+
+- Ride-2 magnet-noise remains unattributed. WATCH_TRIM still needs a car
+  re-measure at the new ladder.
+- Light-theme rail contrast (2.6:1 on `--ink-dim`) is still a pre-existing
+  issue for the rail buttons — untouched.
+- The TV grid didn't render its Pluto cards in the local Chromium session
+  (pchips only) — recheck on the iPad.
