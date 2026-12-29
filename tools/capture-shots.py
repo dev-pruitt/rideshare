@@ -138,6 +138,8 @@ SCREENS = [
     ("news", "news", None),
     ("weather", "weather", None),
     ("about", "about", None),
+    # the driver-only sheet: opened by a long-press on the wordmark
+    ("settings", "__settings__", None),
 ]
 
 
@@ -201,7 +203,14 @@ def main():
     js("document.querySelector('.railbtn[data-nav=\"home\"]').click()", 2.0)
 
     for name, nav, _ in SCREENS:
-        if name == "player":
+        if nav == "__settings__":
+            js("document.querySelector('.railbtn[data-nav=\"home\"]').click()", 1.5)
+            # long-press the wordmark: pointerdown, wait past the 1200 ms timer
+            js("(()=>{const w=document.getElementById('wordmark');"
+               "w.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));"
+               "return !!w;})()", 2.0)
+            js("document.getElementById('settings').classList.contains('open')", 0.4)
+        elif name == "player":
             # go to the Music grid and open the first channel
             js("document.querySelector('.railbtn[data-nav=\"music\"]').click()", 1.2)
             js("(()=>{const c=document.querySelector('#grid .card');if(c)c.click();return !!c;})()", 2.0)

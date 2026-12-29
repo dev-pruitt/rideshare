@@ -93,36 +93,64 @@
   summary{cursor:pointer; font-weight:650; font-size:16px}
   details p{color:var(--dim); margin:12px 0 0}
 
-  /* screens gallery */
-  .shots{display:grid; grid-template-columns:minmax(0,1fr); gap:26px}
-  .shots>*{min-width:0}
-  .ipad{position:relative; margin:0 auto; width:100%; max-width:980px; border-radius:26px;
+  /* hero: copy left, screen right */
+  header.hero .wrap{display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+    gap:clamp(24px,4vw,56px); align-items:center}
+  header.hero .wrap > *{min-width:0}
+  @media (max-width:880px){
+    header.hero .wrap{grid-template-columns:minmax(0,1fr)}
+  }
+
+  /* the iPad frame */
+  .ipad{position:relative; margin:0 auto; width:100%; border-radius:26px;
     background:linear-gradient(#1c1d20,#0a0a0c); padding:18px; border:1px solid rgba(255,255,255,.16);
     box-shadow:0 40px 90px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.05)}
   .ipad::after{content:""; position:absolute; left:50%; bottom:5px; transform:translateX(-50%);
     width:60px; height:4px; border-radius:2px; background:rgba(255,255,255,.16)}
   .ipad img{display:block; width:100%; height:auto; border-radius:12px; background:#000}
-  .shot-cap{margin:0; text-align:center; color:var(--dim); font-size:14px; min-height:22px}
-  .thumbs{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; width:100%; max-width:980px; margin:0 auto}
-  .thumb{position:relative; padding:0; border:1px solid var(--line); border-radius:14px; overflow:hidden;
-    background:var(--panel); cursor:pointer; transition:border-color .15s, transform .15s}
-  .thumb img{display:block; width:100%; height:auto; opacity:.72; transition:opacity .15s}
-  .thumb span{position:absolute; left:8px; bottom:8px; font-size:11px; letter-spacing:.16em;
-    text-transform:uppercase; font-weight:700; color:var(--ink);
-    background:rgba(0,0,0,.62); padding:4px 8px; border-radius:999px}
-  .thumb:hover img{opacity:1}
-  .thumb:hover{border-color:rgba(255,255,255,.4); transform:translateY(-2px)}
-  .thumb[aria-pressed="true"]{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent)}
-  .thumb[aria-pressed="true"] img{opacity:1}
   @media (max-width:640px){
     .ipad{padding:10px; border-radius:18px}
     .ipad::after{display:none}
-    .thumbs{grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:8px}
-    .thumb span{font-size:10px; padding:3px 6px; left:6px; bottom:6px}
   }
 
-  .final{text-align:center}
-  .final .sub{margin:0 auto}
+  /* feature showcase: screen + copy, alternating sides */
+  .showcase{display:grid; gap:clamp(48px,7vh,88px); margin-top:44px}
+  .show{display:grid; grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);
+    gap:clamp(22px,4vw,56px); align-items:center}
+  .show > *{min-width:0}
+  .show:nth-child(even) .show-art{order:2}
+  .show .kicker{display:block; letter-spacing:.28em; text-transform:uppercase; font-size:11px;
+    color:var(--accent); font-weight:700; margin-bottom:10px}
+  .show h3{font-size:clamp(22px,2.6vw,32px); letter-spacing:-.02em; line-height:1.12; margin:0 0 12px}
+  .show p{margin:0; color:var(--dim); font-size:clamp(15px,1.5vw,17px)}
+  .show p .fact{color:var(--accent); font-weight:700}
+  @media (max-width:860px){
+    .show{grid-template-columns:minmax(0,1fr); gap:18px}
+    .show:nth-child(even) .show-art{order:0}
+  }
+
+  /* settings close-up under the steps */
+  .how-settings{display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+    gap:clamp(22px,4vw,56px); align-items:center; margin-top:clamp(40px,6vh,64px)}
+  .how-settings > *{min-width:0}
+  .how-settings .kicker{display:block; letter-spacing:.28em; text-transform:uppercase;
+    font-size:11px; color:var(--accent); font-weight:700; margin-bottom:10px}
+  .how-settings h3{font-size:clamp(22px,2.6vw,32px); letter-spacing:-.02em; margin:0 0 12px}
+  .how-settings p{margin:0; color:var(--dim); font-size:clamp(15px,1.5vw,17px)}
+  @media (max-width:860px){
+    .how-settings{grid-template-columns:minmax(0,1fr); gap:18px}
+  }
+
+  .final{text-align:left}
+  .final-grid{display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+    gap:clamp(24px,4vw,56px); align-items:center}
+  .final-grid > *{min-width:0}
+  .final .sub{margin:0}
+  .final .cta-row{margin-top:26px}
+  @media (max-width:860px){
+    .final-grid{grid-template-columns:minmax(0,1fr); gap:18px}
+    .final-art{order:2}
+  }
   footer{border-top:1px solid var(--line); padding:34px 0 60px; color:var(--dim); font-size:13.5px}
   footer .wrap{display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap}
   footer a{color:var(--dim)}
@@ -134,7 +162,6 @@
   <div class="wrap">
     <a class="wordmark" href="/">Back&nbsp;Seat</a>
     <div class="links">
-      <a href="#screens">Screens</a>
       <a href="#features">Features</a>
       <a href="/how-it-works.html">How it works</a>
       <a href="/faq.html">FAQ</a>
@@ -147,122 +174,109 @@
 
 <header class="hero">
   <div class="wrap">
-    <span class="eyebrow">For rideshare drivers</span>
-    <h1>Your back seat,<br>running <em>itself</em>.</h1>
-    <p class="sub">Back Seat is a passenger screen for one iPad in your car. Riders pick their own
-      music or TV — you never have to DJ, negotiate the aux, or sell ad slots to fill the silence.</p>
-    <div class="cta-row">
-      <a class="btn" href="/app.html">Open the app</a>
-      <a class="btn ghost" href="/guide.html">Set it up in your car</a>
+    <div class="hero-copy">
+      <span class="eyebrow">For rideshare drivers</span>
+      <h1>Your back seat,<br>running <em>itself</em>.</h1>
+      <p class="sub">Back Seat is a passenger screen for one iPad in your car. Riders pick their own
+        music or TV — you never have to DJ, negotiate the aux, or sell ad slots to fill the silence.</p>
+      <div class="cta-row">
+        <a class="btn" href="/app.html">Open the app</a>
+        <a class="btn ghost" href="/guide.html">Set it up in your car</a>
+      </div>
+      <div class="pill">● Free · no accounts · runs in Safari on an iPad you already own</div>
     </div>
-    <div class="pill">● Free · no accounts · runs in Safari on an iPad you already own</div>
+    <div class="hero-art">
+      <div class="ipad"><img src="/shots/web/home.webp" alt="The Back Seat home screen on an iPad"
+        width="1000" height="698" loading="eager" decoding="async"></div>
+    </div>
   </div>
 </header>
-
-<section id="screens">
-  <div class="wrap">
-    <h2>What the rider sees</h2>
-    <p class="lead">Every screen below is the real app, captured on an iPad-sized display. Tap a
-      thumbnail to bring it up.</p>
-    <div class="shots">
-      <div class="ipad"><img id="shot-main" src="/shots/web/home.webp" alt="Back Seat home screen"
-        width="1000" height="698" loading="lazy" decoding="async"></div>
-      <p class="shot-cap" id="shot-cap">Home — greeting, trip tracker, weather, local news and a hero card.</p>
-      <div class="thumbs" role="group" aria-label="App screens">
-        <button class="thumb" type="button" aria-pressed="true" data-shot="/shots/web/home.webp"
-          data-cap="Home — greeting, trip tracker, weather, local news and a hero card.">
-          <img src="/shots/web/home.webp" alt="Home screen" width="1000" height="698" loading="lazy" decoding="async">
-          <span>Home</span></button>
-        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/music.webp"
-          data-cap="Music — 55 hand-picked stations plus open radio directories.">
-          <img src="/shots/web/music.webp" alt="Music screen" width="1000" height="698" loading="lazy" decoding="async">
-          <span>Music</span></button>
-        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/player.webp"
-          data-cap="Now playing — the player for whichever station or channel the rider picked.">
-          <img src="/shots/web/player.webp" alt="Player screen" width="1000" height="698" loading="lazy" decoding="async">
-          <span>Player</span></button>
-        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/watch.webp"
-          data-cap="Watch — live TV and video, with 17 curated channels and 100+ Pluto TV channels.">
-          <img src="/shots/web/watch.webp" alt="Watch screen" width="1000" height="698" loading="lazy" decoding="async">
-          <span>Watch</span></button>
-        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/map.webp"
-          data-cap="Ride — time on trip, miles and speed, with a live map and nearby places.">
-          <img src="/shots/web/map.webp" alt="Ride screen" width="1000" height="698" loading="lazy" decoding="async">
-          <span>Ride</span></button>
-        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/discover.webp"
-          data-cap="Discover — places pulled live from OpenStreetMap within 15 miles of the car.">
-          <img src="/shots/web/discover.webp" alt="Discover screen" width="1000" height="698" loading="lazy" decoding="async">
-          <span>Discover</span></button>
-        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/weather.webp"
-          data-cap="Weather — current conditions and the forecast for wherever the car is.">
-          <img src="/shots/web/weather.webp" alt="Weather screen" width="1000" height="698" loading="lazy" decoding="async">
-          <span>Weather</span></button>
-        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/news.webp"
-          data-cap="News — headlines filtered to the local area, handed off to the rider's phone.">
-          <img src="/shots/web/news.webp" alt="News screen" width="1000" height="698" loading="lazy" decoding="async">
-          <span>News</span></button>
-        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/about.webp"
-          data-cap="About — the driver's own page: name, bio, ratings and badges.">
-          <img src="/shots/web/about.webp" alt="About screen" width="1000" height="698" loading="lazy" decoding="async">
-          <span>About</span></button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<script>
-(function(){
-  var main = document.getElementById('shot-main');
-  var cap = document.getElementById('shot-cap');
-  var thumbs = Array.prototype.slice.call(document.querySelectorAll('.thumb'));
-  if (!main || !thumbs.length) return;
-  thumbs.forEach(function(t){
-    t.addEventListener('click', function(){
-      main.src = t.getAttribute('data-shot');
-      cap.textContent = t.getAttribute('data-cap');
-      thumbs.forEach(function(o){ o.setAttribute('aria-pressed', o === t ? 'true' : 'false'); });
-    });
-  });
-  // keyboard: arrow keys move between thumbnails
-  thumbs.forEach(function(t, i){
-    t.addEventListener('keydown', function(e){
-      var n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1;
-      if (n < 0) return;
-      e.preventDefault();
-      var t2 = thumbs[(n + thumbs.length) % thumbs.length];
-      t2.focus(); t2.click();
-    });
-  });
-})();
-</script>
 
 <section id="features">
   <div class="wrap">
     <h2>Built for the 20 minutes that matter</h2>
     <p class="lead">Everything a rider touches, and everything a driver controls, in one screen.</p>
-    <div class="grid">
-      <div class="card"><div class="ic">🎵</div><h3>Music without the aux cable</h3>
-        <p><span class="fact">50 hand-picked stations</span> across pop, hip-hop, country, jazz and
-        more — plus thousands more on tap from open radio directories. The stream plays through
-        your car's Bluetooth, like the car stereo itself. (Stations carry their own ads; the app
-        sells none.)</p></div>
-      <div class="card"><div class="ic">📺</div><h3>Watch: live TV &amp; video</h3>
-        <p><span class="fact">17 curated channels</span>, <span class="fact">100+ Pluto TV live
-        channels</span> streamed straight through, and a YouTube tag — each category auto-advances,
-        lean-back style.</p></div>
-      <div class="card"><div class="ic">🚗</div><h3>Trip tracker</h3>
-        <p>Miles, minutes and live speed on the home screen — riders watch the ride unfold without
-        asking "how much longer?"</p></div>
-      <div class="card"><div class="ic">📍</div><h3>Nearby places, handed to their phone</h3>
-        <p>It works wherever you drive: spots are pulled live from OpenStreetMap within 15 miles of
-        the car — museums, landmarks, parks and viewpoints — closest and most notable first, with
-        a live map and real opening hours. One tap makes a QR code; the rider scans it and
-        navigates on <em>their</em> phone. Yours stays on the mount.</p></div>
-      <div class="card"><div class="ic">🌤️</div><h3>Weather &amp; local headlines</h3>
-        <p>Current conditions on arrival screens, and local news filtered to your area.</p></div>
-      <div class="card"><div class="ic">🎙️</div><h3>Your story, your screen</h3>
-        <p>An About page riders actually see — write your own greeting, tips and house rules.
-        Driver-only settings hide behind a long-press so passengers can't touch them.</p></div>
+
+    <div class="showcase">
+
+      <div class="show">
+        <div class="show-art"><div class="ipad">
+          <img src="/shots/web/music.webp" alt="Music screen — a grid of station tiles"
+            width="1000" height="698" loading="lazy" decoding="async"></div></div>
+        <div class="show-copy">
+          <span class="kicker">Music</span>
+          <h3>Without the aux cable</h3>
+          <p><span class="fact">55 hand-picked stations</span> across pop, hip-hop, country, jazz
+            and more — plus thousands more on tap from open radio directories. The stream plays
+            through your car's Bluetooth, like the car stereo itself. (Stations carry their own
+            ads; the app sells none.)</p>
+        </div>
+      </div>
+
+      <div class="show">
+        <div class="show-art"><div class="ipad">
+          <img src="/shots/web/watch.webp" alt="Watch screen — live TV channels"
+            width="1000" height="698" loading="lazy" decoding="async"></div></div>
+        <div class="show-copy">
+          <span class="kicker">Watch</span>
+          <h3>Live TV &amp; video</h3>
+          <p><span class="fact">17 curated channels</span>, <span class="fact">100+ Pluto TV
+            live channels</span> streamed straight through, and a YouTube tag — each category
+            auto-advances, lean-back style.</p>
+        </div>
+      </div>
+
+      <div class="show">
+        <div class="show-art"><div class="ipad">
+          <img src="/shots/web/map.webp" alt="Ride screen — trip tracker and live map"
+            width="1000" height="698" loading="lazy" decoding="async"></div></div>
+        <div class="show-copy">
+          <span class="kicker">Ride</span>
+          <h3>Trip tracker</h3>
+          <p>Miles, minutes and live speed on the home screen — riders watch the ride unfold
+            without asking "how much longer?" The Ride screen adds a live map, so there is
+            something to look at besides the back of your head.</p>
+        </div>
+      </div>
+
+      <div class="show">
+        <div class="show-art"><div class="ipad">
+          <img src="/shots/web/discover.webp" alt="Discover screen — nearby places from OpenStreetMap"
+            width="1000" height="698" loading="lazy" decoding="async"></div></div>
+        <div class="show-copy">
+          <span class="kicker">Discover</span>
+          <h3>Nearby places, handed to their phone</h3>
+          <p>It works wherever you drive: spots are pulled live from OpenStreetMap within 15 miles
+            of the car — museums, landmarks, parks and viewpoints — closest and most notable first,
+            with real opening hours. One tap makes a QR code; the rider scans it and navigates on
+            <em>their</em> phone. Yours stays on the mount.</p>
+        </div>
+      </div>
+
+      <div class="show">
+        <div class="show-art"><div class="ipad">
+          <img src="/shots/web/weather.webp" alt="Weather screen — current conditions and forecast"
+            width="1000" height="698" loading="lazy" decoding="async"></div></div>
+        <div class="show-copy">
+          <span class="kicker">Weather &amp; news</span>
+          <h3>Weather and local headlines</h3>
+          <p>Current conditions and the forecast for wherever the car is, plus local news filtered
+            to your area — the headlines riders would otherwise be reading on their own phones.</p>
+        </div>
+      </div>
+
+      <div class="show">
+        <div class="show-art"><div class="ipad">
+          <img src="/shots/web/about.webp" alt="About screen — the driver's own page"
+            width="1000" height="698" loading="lazy" decoding="async"></div></div>
+        <div class="show-copy">
+          <span class="kicker">About</span>
+          <h3>Your story, your screen</h3>
+          <p>An About page riders actually see — write your own greeting, tips and house rules.
+            Driver-only settings hide behind a long-press so passengers can't touch them.</p>
+        </div>
+      </div>
+
     </div>
   </div>
 </section>
@@ -281,6 +295,19 @@
       <li><h3>Drive</h3><p>Riders tap a channel; the app returns to its home screen on idle.
         A triple-tap on the wordmark wipes the session between rides.</p></li>
     </ol>
+
+    <div class="how-settings">
+      <div class="how-settings-copy">
+        <span class="kicker">Step 3, up close</span>
+        <h3>Driver-only settings</h3>
+        <p>Long-press the wordmark and this sheet slides over everything the rider can reach.
+          Platform badge, which screens exist, volume ceiling, idle timer, your About-me page —
+          all of it lives here, and it closes the moment a ride starts.</p>
+      </div>
+      <div class="how-settings-art"><div class="ipad">
+        <img src="/shots/web/settings.webp" alt="The driver-only settings sheet"
+          width="1000" height="698" loading="lazy" decoding="async"></div></div>
+    </div>
   </div>
 </section>
 
@@ -323,13 +350,18 @@
 </section>
 
 <section class="final">
-  <div class="wrap">
-    <h2>Give your passengers a better 20 minutes.</h2>
-    <p class="sub">Open the app on your iPad, install it to the Home Screen, and take your first
-      equipped ride.</p>
-    <div class="cta-row" style="justify-content:center">
-      <a class="btn" href="/app.html">Open the app</a>
-      <a class="btn ghost" href="/guide.html">Read the driver's guide</a>
+  <div class="wrap final-grid">
+    <div class="final-art"><div class="ipad">
+      <img src="/shots/web/player.webp" alt="The player — a station playing with rider volume controls"
+        width="1000" height="698" loading="lazy" decoding="async"></div></div>
+    <div class="final-copy">
+      <h2>Give your passengers a better 20 minutes.</h2>
+      <p class="sub">They tap a channel and it plays. Open the app on your iPad, install it to the
+        Home Screen, and take your first equipped ride.</p>
+      <div class="cta-row">
+        <a class="btn" href="/app.html">Open the app</a>
+        <a class="btn ghost" href="/guide.html">Read the driver's guide</a>
+      </div>
     </div>
   </div>
 </section>
