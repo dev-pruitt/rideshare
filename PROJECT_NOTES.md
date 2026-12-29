@@ -1138,3 +1138,48 @@ Four things from the backlog, all in one pass. `app.html` + the four site pages.
      tokens were needed.
 
 Build stamp rs-2026-12-29-9. `node --check` on the extracted script, `channels.js`, `pluto.js` OK.
+
+## Build -10 (rs-2026-12-29-10) — stress test of the -9 surface
+
+Ran the code-stress-test-suite against the four -9 changes. Three real defects found and
+fixed; the rest held.
+
+**Fixed:**
+1. **Corrupt `rs.datausage.v1` rendered `NaN B` and `Since Invalid Date`.** `du.music =
+   duSaved.music || 0` passed a negative number / string through, so `duFmt(-1e9)` printed
+   `-1000000000 B` and `new Date("x")` printed Invalid Date. Added `duNum()` (finite, >= 0
+   else 0) for all four fields, a non-finite guard in `duFmt`, and a date guard in
+   `duPaint` that rebuilds `periodStart` if it is unparseable. Verified: seeded garbage
+   (`periodStart:"x", music:-1e9, tv:null, other:"abc"`) → `248 KB`, `0 B`, `Since Dec 1`.
+2. **No timeout on Discover's Overpass fetch → `discoverLoading` could wedge true.**
+   `discoverQuery` had no AbortController; a host that accepts and hangs would leave
+   `discoverLoading = true` forever and every later GPS tick returns early at the
+   `if (discoverLoading) return` guard — Discover frozen on the fallback list until reload.
+   Added a 12 s AbortController per host (same pattern the map uses). Verified with a
+   first-call-hangs stub: aborted at 12 s → second host answered → `Second Try Museum`.
+3. **Malformed Overpass elements could throw inside the render pass.** `discoverSpotsFrom`
+   assumed `el.tags` is an object and `t.name` a string; `tags:null` / numeric names threw
+   (`DISCOVER_JUNK.test(123)` → coerce works but `.trim()` on a number did not). Added
+   `Array.isArray(elements)` guard, `typeof el === "object"` guard, `tags` type guard, and
+   `String(...).trim()` for the name. Verified: nulls, numeric tags, way-with-center,
+   missing coords → 0 errors, falls back to the curated list.
+
+**Held (no defect):**
+- Worker `/pluto/proxy` allowlist: `evil.example` → 403, `127.0.0.1` → 403, no args → 400.
+- `/health` 61 urls → 400 "too many urls"; weird input → 200 with `ok:false`; `/apd/area`
+  garbage → 400; unknown path → 404; OPTIONS → 204 with CORS.
+- Note: `/health` and `/nowplaying` accept ANY url (they still fetch it server-side) — the
+  SSRF surface is a 403 from the metadata IP, but the request is made. Low risk (read-only
+  probe, no body returned beyond status/type). Worth an allowlist if it ever matters.
+- XSS: hostile `<img onerror>` and `"><script>` in profile fields and in OSM `name` both
+  render escaped (0 injected imgs/scripts, no alert). `esc()` covers all 4 `innerHTML`
+  sinks that interpolate external data.
+- Rapid nav (40 clicks) leaves exactly one `.screen.active`; 12 rapid tile clicks leave
+  2 video + 2 audio elements (the engines), no buildup.
+- Corrupt `rs.settings.v1` (topSpace 1e9, vols out of range, duResetDay 99) → 22px,
+  defaults, no errors. Quota-exhausted localStorage → `saveSettings` swallows, app alive.
+- Every screen at 760 px and 320 px → 0 overflow. Data-usage grid stays 4-up at 760.
+- Profile `maxlength` (40 / 60 / 420) holds under UI typing; only programmatic `.value`
+  bypassed it (not reachable by a user).
+
+Build stamp rs-2026-12-29-10. node --check OK.

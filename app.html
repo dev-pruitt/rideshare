@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-9">
+<meta name="build" content="rs-2026-12-29-10">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -1471,11 +1471,15 @@ body.flat-mode .flatbadge{display:inline-block;}
   var DU_KEY = "rs.datausage.v1";
   var DU_BPS = { music: 16000, tv: 130000 };   // bytes per second
   var du = { periodStart: 0, music: 0, tv: 0, other: 0 };
+  function duNum(v){
+    // corrupt/typo'd storage was rendering "NaN B" and "Invalid Date"
+    return (typeof v === "number" && isFinite(v) && v >= 0) ? v : 0;
+  }
   try {
     var duSaved = JSON.parse(localStorage.getItem(DU_KEY) || "null");
     if (duSaved && typeof duSaved === "object"){
-      du.periodStart = duSaved.periodStart || 0;
-      du.music = duSaved.music || 0; du.tv = duSaved.tv || 0; du.other = duSaved.other || 0;
+      du.periodStart = duNum(duSaved.periodStart);
+      du.music = duNum(duSaved.music); du.tv = duNum(duSaved.tv); du.other = duNum(duSaved.other);
     }
   } catch(e){}
 
@@ -1499,6 +1503,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   duRoll();
 
   function duFmt(n){
+    if (!isFinite(n) || n < 0) return "0 B";
     if (n >= 1073741824) return (n / 1073741824).toFixed(2) + " GB";
     if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
     if (n >= 1024) return Math.round(n / 1024) + " KB";
@@ -1514,6 +1519,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     d.textContent = duFmt(du.other);
     if (e){
       var ps = new Date(du.periodStart);
+      if (isNaN(ps.getTime())){ ps = new Date(duPeriodStart(settings.duResetDay || 1)); du.periodStart = ps.getTime(); duSave(); }
       e.textContent = "Since " + ps.toLocaleDateString(undefined, {month:"short", day:"numeric"}) +
         " · resets on the " + (settings.duResetDay || 1) + (["th","st","nd","rd"][((settings.duResetDay||1)%10)] || "th") + " each month";
     }
@@ -3984,12 +3990,21 @@ body.flat-mode .flatbadge{display:inline-block;}
     var q = DISCOVER_Q(lat, lon);
     function tryHost(i){
       if (i >= OVERPASS.length) return Promise.reject(new Error("no overpass host"));
-      return fetch(OVERPASS[i] + "?data=" + encodeURIComponent(q), {cache:"no-store"})
+      // A host that accepts the connection and never answers would sit here
+      // forever and leave discoverLoading stuck true — every later GPS tick
+      // would return early. 12 s per host, then move on.
+      var ctl = new AbortController();
+      var timer = setTimeout(function(){ ctl.abort(); }, 12000);
+      return fetch(OVERPASS[i] + "?data=" + encodeURIComponent(q),
+                   {cache:"no-store", signal: ctl.signal})
         .then(function(r){ if (!r.ok) throw new Error("bad " + r.status); return r.json(); })
         .then(function(d){
           if (!d || !d.elements || !d.elements.length) throw new Error("empty");
           return d;
-        }).catch(function(){ return tryHost(i + 1); });
+        })
+        .catch(function(){ return tryHost(i + 1); })
+        .then(function(d){ clearTimeout(timer); return d; },
+              function(e){ clearTimeout(timer); throw e; });
     }
     return tryHost(0);
   }
@@ -4000,9 +4015,11 @@ body.flat-mode .flatbadge{display:inline-block;}
 
   function discoverSpotsFrom(elements, lat, lon){
     var out = [], seen = {};
+    if (!Array.isArray(elements)) return [];
     elements.forEach(function(el){
-      var t = el.tags || {};
-      var name = t.name || t.brand || "";
+      if (!el || typeof el !== "object") return;
+      var t = (el.tags && typeof el.tags === "object") ? el.tags : {};
+      var name = String(t.name || t.brand || "").trim();
       if (!name || seen[name]) return;
       if (DISCOVER_JUNK.test(name)) return;
       // a bare name under `historic=monument` with nothing else is a plaque
