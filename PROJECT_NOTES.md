@@ -1293,3 +1293,22 @@ MP3, so the CORS audio engine path works without changes.
   ICY reader shows a live track (`Michael McDonald - Sweet Freedom (Live)`), 0 page errors.
 
 Build stamp rs-2026-12-29-14.
+
+## Build -15 (rs-2026-12-29-15) — Home trip widget taps through to Ride
+
+The "Time on trip" widget on Home was a plain `<div>` — the About and Weather widgets
+next to it were already buttons that navigate. Made it a `<button id="home-trip">` with
+`aria-label="Ride timer — open the Ride screen"` and wired
+`$("home-trip").addEventListener("click", function(){ show("map"); })` next to the
+weather/about handlers. Going through `show("map")` means the same path as the rail's
+Ride button: the GPS watch is already alive from Home, `invalidateSize()` fires, and the
+places list schedules for the viewport — no special-casing.
+
+CSS: `.tripwidget` got `appearance:none; font:inherit; color:inherit; text-align:left;
+white-space:nowrap; cursor:pointer; transition:transform .12s` plus `:active{scale(.99)}`
+and `:focus-visible` outline, so the card looks and measures the same as before.
+
+Verified at 1194: BUTTON, cursor pointer, 203×108 (unchanged), 0 overflow; click →
+`map` active, 32 leaflet tiles painted, 0 page errors. Light and dark both screenshot
+checked (card tokens unchanged, text white on dark, ink on light). At 760: 199 px wide,
+0 overflow. Build stamp rs-2026-12-29-15.
