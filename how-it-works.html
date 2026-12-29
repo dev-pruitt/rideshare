@@ -93,6 +93,14 @@
   summary{cursor:pointer; font-weight:650; font-size:16px}
   details p{color:var(--dim); margin:12px 0 0}
 
+  /* screens */
+  .shotgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px}
+  .shotcard{background:var(--panel); border:1px solid var(--line); border-radius:24px; overflow:hidden}
+  .shotcard img{display:block; width:100%; height:auto; background:#000}
+  .shotcard .body{padding:20px 22px 22px}
+  .shotcard h3{margin:0 0 6px; font-size:17px}
+  .shotcard p{margin:0; color:var(--dim); font-size:14.5px}
+
   .final{text-align:center}
   .final .sub{margin:0 auto}
   footer{border-top:1px solid var(--line); padding:34px 0 60px; color:var(--dim); font-size:13.5px}
@@ -145,18 +153,26 @@
     <p class="lead">The screen opens on a home page with the trip tracker, weather, local news and a
       hero card for whatever is playing. Riders can browse music, live TV, nearby places and the
       driver's own About page — then tap a channel and it simply plays.</p>
-    <div class="grid">
-      <div class="card"><div class="ic">🎵</div><h3>Music</h3>
-        <p>50 hand-picked stations across pop, hip-hop, country, jazz and more, plus open radio
-        directories. Plays through your car's Bluetooth, like the car stereo itself.</p></div>
-      <div class="card"><div class="ic">📺</div><h3>Watch</h3>
-        <p>17 curated channels and 100+ Pluto TV live channels streamed straight through.</p></div>
-      <div class="card"><div class="ic">🚗</div><h3>Ride</h3>
-        <p>Miles, minutes and live speed on the home screen, so riders watch the ride unfold.</p></div>
-      <div class="card"><div class="ic">📍</div><h3>Discover</h3>
+    <div class="shotgrid">
+      <div class="shotcard">
+        <img src="/shots/web/music.webp" alt="Music screen — 55 hand-picked stations" width="1000" height="698" loading="lazy" decoding="async">
+        <div class="body"><h3>Music</h3>
+        <p>55 hand-picked stations across pop, hip-hop, country, jazz and more, plus open radio
+        directories. Plays through your car's Bluetooth, like the car stereo itself.</p></div></div>
+      <div class="shotcard">
+        <img src="/shots/web/watch.webp" alt="Watch screen — live TV channels" width="1000" height="698" loading="lazy" decoding="async">
+        <div class="body"><h3>Watch</h3>
+        <p>17 curated channels and 100+ Pluto TV live channels streamed straight through.</p></div></div>
+      <div class="shotcard">
+        <img src="/shots/web/map.webp" alt="Ride screen — trip tracker and map" width="1000" height="698" loading="lazy" decoding="async">
+        <div class="body"><h3>Ride</h3>
+        <p>Miles, minutes and live speed on the home screen, so riders watch the ride unfold.</p></div></div>
+      <div class="shotcard">
+        <img src="/shots/web/discover.webp" alt="Discover screen — nearby places" width="1000" height="698" loading="lazy" decoding="async">
+        <div class="body"><h3>Discover</h3>
         <p>Live from OpenStreetMap — museums, landmarks and parks within 15 miles of the car,
         closest and most notable first, with real opening hours. A QR code hands directions to
-        the rider's phone.</p></div>
+        the rider's phone.</p></div></div>
     </div>
   </div>
 </section>

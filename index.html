@@ -93,6 +93,34 @@
   summary{cursor:pointer; font-weight:650; font-size:16px}
   details p{color:var(--dim); margin:12px 0 0}
 
+  /* screens gallery */
+  .shots{display:grid; grid-template-columns:minmax(0,1fr); gap:26px}
+  .shots>*{min-width:0}
+  .ipad{position:relative; margin:0 auto; width:100%; max-width:980px; border-radius:26px;
+    background:linear-gradient(#1c1d20,#0a0a0c); padding:18px; border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 40px 90px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.05)}
+  .ipad::after{content:""; position:absolute; left:50%; bottom:5px; transform:translateX(-50%);
+    width:60px; height:4px; border-radius:2px; background:rgba(255,255,255,.16)}
+  .ipad img{display:block; width:100%; height:auto; border-radius:12px; background:#000}
+  .shot-cap{margin:0; text-align:center; color:var(--dim); font-size:14px; min-height:22px}
+  .thumbs{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; width:100%; max-width:980px; margin:0 auto}
+  .thumb{position:relative; padding:0; border:1px solid var(--line); border-radius:14px; overflow:hidden;
+    background:var(--panel); cursor:pointer; transition:border-color .15s, transform .15s}
+  .thumb img{display:block; width:100%; height:auto; opacity:.72; transition:opacity .15s}
+  .thumb span{position:absolute; left:8px; bottom:8px; font-size:11px; letter-spacing:.16em;
+    text-transform:uppercase; font-weight:700; color:var(--ink);
+    background:rgba(0,0,0,.62); padding:4px 8px; border-radius:999px}
+  .thumb:hover img{opacity:1}
+  .thumb:hover{border-color:rgba(255,255,255,.4); transform:translateY(-2px)}
+  .thumb[aria-pressed="true"]{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent)}
+  .thumb[aria-pressed="true"] img{opacity:1}
+  @media (max-width:640px){
+    .ipad{padding:10px; border-radius:18px}
+    .ipad::after{display:none}
+    .thumbs{grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:8px}
+    .thumb span{font-size:10px; padding:3px 6px; left:6px; bottom:6px}
+  }
+
   .final{text-align:center}
   .final .sub{margin:0 auto}
   footer{border-top:1px solid var(--line); padding:34px 0 60px; color:var(--dim); font-size:13.5px}
@@ -106,6 +134,7 @@
   <div class="wrap">
     <a class="wordmark" href="/">Back&nbsp;Seat</a>
     <div class="links">
+      <a href="#screens">Screens</a>
       <a href="#features">Features</a>
       <a href="/how-it-works.html">How it works</a>
       <a href="/faq.html">FAQ</a>
@@ -129,6 +158,83 @@
     <div class="pill">● Free · no accounts · runs in Safari on an iPad you already own</div>
   </div>
 </header>
+
+<section id="screens">
+  <div class="wrap">
+    <h2>What the rider sees</h2>
+    <p class="lead">Every screen below is the real app, captured on an iPad-sized display. Tap a
+      thumbnail to bring it up.</p>
+    <div class="shots">
+      <div class="ipad"><img id="shot-main" src="/shots/web/home.webp" alt="Back Seat home screen"
+        width="1000" height="698" loading="lazy" decoding="async"></div>
+      <p class="shot-cap" id="shot-cap">Home — greeting, trip tracker, weather, local news and a hero card.</p>
+      <div class="thumbs" role="group" aria-label="App screens">
+        <button class="thumb" type="button" aria-pressed="true" data-shot="/shots/web/home.webp"
+          data-cap="Home — greeting, trip tracker, weather, local news and a hero card.">
+          <img src="/shots/web/home.webp" alt="Home screen" width="1000" height="698" loading="lazy" decoding="async">
+          <span>Home</span></button>
+        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/music.webp"
+          data-cap="Music — 55 hand-picked stations plus open radio directories.">
+          <img src="/shots/web/music.webp" alt="Music screen" width="1000" height="698" loading="lazy" decoding="async">
+          <span>Music</span></button>
+        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/player.webp"
+          data-cap="Now playing — the player for whichever station or channel the rider picked.">
+          <img src="/shots/web/player.webp" alt="Player screen" width="1000" height="698" loading="lazy" decoding="async">
+          <span>Player</span></button>
+        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/watch.webp"
+          data-cap="Watch — live TV and video, with 17 curated channels and 100+ Pluto TV channels.">
+          <img src="/shots/web/watch.webp" alt="Watch screen" width="1000" height="698" loading="lazy" decoding="async">
+          <span>Watch</span></button>
+        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/map.webp"
+          data-cap="Ride — time on trip, miles and speed, with a live map and nearby places.">
+          <img src="/shots/web/map.webp" alt="Ride screen" width="1000" height="698" loading="lazy" decoding="async">
+          <span>Ride</span></button>
+        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/discover.webp"
+          data-cap="Discover — places pulled live from OpenStreetMap within 15 miles of the car.">
+          <img src="/shots/web/discover.webp" alt="Discover screen" width="1000" height="698" loading="lazy" decoding="async">
+          <span>Discover</span></button>
+        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/weather.webp"
+          data-cap="Weather — current conditions and the forecast for wherever the car is.">
+          <img src="/shots/web/weather.webp" alt="Weather screen" width="1000" height="698" loading="lazy" decoding="async">
+          <span>Weather</span></button>
+        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/news.webp"
+          data-cap="News — headlines filtered to the local area, handed off to the rider's phone.">
+          <img src="/shots/web/news.webp" alt="News screen" width="1000" height="698" loading="lazy" decoding="async">
+          <span>News</span></button>
+        <button class="thumb" type="button" aria-pressed="false" data-shot="/shots/web/about.webp"
+          data-cap="About — the driver's own page: name, bio, ratings and badges.">
+          <img src="/shots/web/about.webp" alt="About screen" width="1000" height="698" loading="lazy" decoding="async">
+          <span>About</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  var main = document.getElementById('shot-main');
+  var cap = document.getElementById('shot-cap');
+  var thumbs = Array.prototype.slice.call(document.querySelectorAll('.thumb'));
+  if (!main || !thumbs.length) return;
+  thumbs.forEach(function(t){
+    t.addEventListener('click', function(){
+      main.src = t.getAttribute('data-shot');
+      cap.textContent = t.getAttribute('data-cap');
+      thumbs.forEach(function(o){ o.setAttribute('aria-pressed', o === t ? 'true' : 'false'); });
+    });
+  });
+  // keyboard: arrow keys move between thumbnails
+  thumbs.forEach(function(t, i){
+    t.addEventListener('keydown', function(e){
+      var n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1;
+      if (n < 0) return;
+      e.preventDefault();
+      var t2 = thumbs[(n + thumbs.length) % thumbs.length];
+      t2.focus(); t2.click();
+    });
+  });
+})();
+</script>
 
 <section id="features">
   <div class="wrap">

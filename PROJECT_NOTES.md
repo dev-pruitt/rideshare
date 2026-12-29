@@ -1943,3 +1943,43 @@ right blank side; RP stations not playing — remove them.
 - Light-theme rail contrast (pre-existing).
 - TV grid Pluto render check on the iPad.
 - Real-iPad test: −31 mixed-content fix, logos, gain map, plus these.
+
+## Website: app screenshots (2026-12-29)
+
+Devin: "add mock up images of the app onto the website."
+
+**What shipped.** Eight real captures of the running app, taken at the iPad 11"
+landscape size (1194×834) with Chrome headless via CDP, then downscaled to
+1000px-wide WebP in `shots/web/` (9 files, ~364 KB total — small enough for
+GitHub Pages).
+
+- `shots/web/{home,music,player,watch,map,discover,weather,news,about}.webp`
+- `tools/capture-shots.py` — regenerates them. Drives Chrome headless, seeds a
+  demo driver profile into `rs.profile.v1` so the About screen and the About-me
+  widget are not empty, seeds an Albuquerque geolocation so Ride and Weather
+  show real data, then walks the rail with `show()` and captures each screen.
+  Run from the repo root: `python3 tools/capture-shots.py`.
+- `.gitignore` — `shots/*.png` (the 2.7 MB originals stay local; only the WebP
+  set is committed).
+
+**index.html** — new `#screens` section between the hero and Features: a
+big iPad-styled frame showing the selected screen, a caption line, and a
+9-thumbnail strip (`aria-pressed` on the active one, arrow-key navigation
+between them, click swaps `#shot-main` and `#shot-cap`). "Screens" added to the
+nav, between Features and How it works.
+
+**how-it-works.html** — the "What the rider sees" emoji cards were replaced
+with the four real screens (Music, Watch, Ride, Discover) in `.shotcard`
+frames — same copy, no emoji.
+
+**Two layout bugs caught while verifying.** `.thumbs` with `margin:0 auto`
+inside a grid parent sized to max-content on a 390px viewport (408px of
+horizontal overflow) — fixed with `width:100%` plus `minmax(0,1fr)` on the
+`.shots` track, and `repeat(auto-fill, …)` for a predictable column count.
+Verified: 0 overflow at 390px, thumbs resolve to 4 columns at 104px.
+
+**Checked.** All 9 images return 200 over `python3 -m http.server 8788`; zero
+broken `naturalWidth`, zero horizontal overflow at 390 / 1280; thumbnail click
+swaps the main image and caption; keyboard arrows work. No theme block exists
+on the static pages (they are dark-only), so the light-theme rule does not
+apply here. `sitemap.xml` lastmods bumped to 2026-12-29.
