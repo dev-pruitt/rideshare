@@ -1784,3 +1784,38 @@ same links/width as the Watch/News cards, but half as tall."
   issue for the rail buttons — untouched.
 - The TV grid didn't render its Pluto cards in the local Chromium session
   (pchips only) — recheck on the iPad.
+
+## Build -30 (rs-2026-12-29-30) — fixed the crushed text in the half-height light card
+
+Devin: "the text format look off for the new button on my ipad."
+
+**Root cause:** two collisions in the shared card CSS.
+1. `.hcard` carries `padding:clamp(14px,1.6vw,22px)` — 19px top AND bottom ate
+   38 of the card's 71px, leaving ~33px for three text lines that need ~56px.
+2. The shared `.hcard .hc-t` title is a `-webkit-box` with
+   `-webkit-line-clamp:2`. Inside the short flex item its box collapsed to
+   4-6px tall — the "Max"/"Medium" text rendered as a sliver.
+
+**Fix (`.hc-col .hcard-light` rules, all outranking the shared rules):**
+- Own padding `8px 18px` and `flex:0.3` (card is now 58px: 144/144/58 in the
+  column — still about half height).
+- Title: `display:block; -webkit-line-clamp:unset; overflow:visible;
+  font-size:20px; line-height:1.15; margin-top:2px` — the clamp had to be
+  explicitly unset because `-webkit-line-clamp:none` did NOT undo it.
+- Subtitle hidden at this size (`.hc-col .hcard-light .hc-s{display:none}`).
+- Verified: title 23px tall at top 25, "Light" label intact, no overflow,
+  cycle still works (Max->Medium->...), console clean.
+
+**Lesson:** a `-webkit-line-clamp` box inside a too-short flex item does not
+just truncate — it collapses. Cards that shrink below the clamp's line budget
+need `display:block; -webkit-line-clamp:unset; overflow:visible` on the
+clamped child, not just a smaller font.
+
+### Still open
+
+- Ride-2 magnet-noise remains unattributed. WATCH_TRIM still needs a car
+  re-measure at the new ladder.
+- Light-theme rail contrast (2.6:1 on `--ink-dim`) is still a pre-existing
+  issue for the rail buttons — untouched.
+- The TV grid didn't render its Pluto cards in the local Chromium session
+  (pchips only) — recheck on the iPad.

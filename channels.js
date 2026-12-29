@@ -45,19 +45,19 @@ window.CHANNELS = [
   { id: "mexclasica",  name: "Música Mexicana Clásica", short: "MC", category: "music", tag: "Latin", accent: "#a68a64", url: "https://stupidpotato.com/musica-mexicana-clasica/live", note: "Mariachi · boleros · 1940s-50s", video: false, meta: null },
 
   // ── MUSIC · TOP 40 / HITS (broadcast) ────────────────────────────────
-  { id: "hitz977",     name: ".977 Hitz",           short: "97",  category: "music", tag: "Top 40", accent: "#3a86ff", url: "http://15313.live.streamtheworld.com/977_HITS_SC", note: "Today's top 40", video: false, meta: null },
-  { id: "mix977",      name: ".977 The Mix",        short: "MX",  category: "music", tag: "Top 40", accent: "#4cc9f0", url: "http://24293.live.streamtheworld.com/977_MIX_SC", note: "80s-90s-today hits", video: false, meta: null },
+  { id: "hitz977",     name: ".977 Hitz",           short: "97",  category: "music", tag: "Top 40", accent: "#3a86ff", url: "https://15313.live.streamtheworld.com/977_HITS_SC", note: "Today's top 40", video: false, meta: null },
+  { id: "mix977",      name: ".977 The Mix",        short: "MX",  category: "music", tag: "Top 40", accent: "#4cc9f0", url: "https://24293.live.streamtheworld.com/977_MIX_SC", note: "80s-90s-today hits", video: false, meta: null },
   { id: "hot935",      name: "HOT 93.5 Old School", short: "HO",  category: "music", tag: "Hip-Hop", accent: "#ef233c", url: "https://stream.revma.ihrhls.com/zc6841", note: "Old-school hip-hop & R&B", video: false, meta: null },
   { id: "hiphop100",   name: "100 Hip-Hop & R&B",   short: "HH",  category: "music", tag: "Hip-Hop", accent: "#3f37c9", url: "https://ice64.securenetsystems.net/LFTM", note: "Hip-hop & R&B hits", video: false, meta: null },
   { id: "gfunk",       name: "West Coast G-Funk",   short: "GF",  category: "music", tag: "Hip-Hop", accent: "#ff595e", url: "https://r.bgp.rodeo/listen/west_coast/radio.mp3", note: "90s g-funk & gangsta rap", video: false, meta: null },
 
   // ── MUSIC · COUNTRY / CLASSIC / JAZZ (broadcast) ─────────────────────
-  { id: "country977",  name: ".977 Country",        short: "CY",  category: "music", tag: "Country", accent: "#2b9348", url: "http://26343.live.streamtheworld.com/977_COUNTRY_SC", note: "Today's country hits", video: false, meta: null },
+  { id: "country977",  name: ".977 Country",        short: "CY",  category: "music", tag: "Country", accent: "#2b9348", url: "https://26343.live.streamtheworld.com/977_COUNTRY_SC", note: "Today's country hits", video: false, meta: null },
   { id: "kickincountry", name: "181 Kickin' Country", short: "KK", category: "music", tag: "Country", accent: "#bc6c25", url: "https://listen.181fm.com/181-kickincountry_128k.mp3", note: "Country hits & classics", video: false, meta: null },
-  { id: "oldies977",   name: ".977 Oldies",         short: "OL",  category: "music", tag: "Classic", accent: "#d4a373", url: "http://26433.live.streamtheworld.com/977_OLDIES_SC", note: "50s-60s oldies", video: false, meta: null },
+  { id: "oldies977",   name: ".977 Oldies",         short: "OL",  category: "music", tag: "Classic", accent: "#d4a373", url: "https://26433.live.streamtheworld.com/977_OLDIES_SC", note: "50s-60s oldies", video: false, meta: null },
   { id: "80s977",      name: ".977 80s",            short: "80",  category: "music", tag: "Classic", accent: "#7209b7", url: "https://29318.live.streamtheworld.com/977_80_SC", note: "All-80s hits", video: false, meta: null },
   { id: "classicvinyl", name: "Classic Vinyl HD",   short: "CV",  category: "music", tag: "Classic", accent: "#8338ec", url: "https://icecast.walmradio.com:8443/classic", note: "60s-70s-80s vinyl classics · 320k", video: false, meta: null },
-  { id: "smoothjazz",  name: ".977 Smooth Jazz",    short: "SJ",  category: "music", tag: "Jazz", accent: "#168aad", url: "http://14543.live.streamtheworld.com/977_SMOOJAZZ_SC", note: "Smooth jazz classics", video: false, meta: null },
+  { id: "smoothjazz",  name: ".977 Smooth Jazz",    short: "SJ",  category: "music", tag: "Jazz", accent: "#168aad", url: "https://14543.live.streamtheworld.com/977_SMOOJAZZ_SC", note: "Smooth jazz classics", video: false, meta: null },
 
   // ── MUSIC · NEWS TALK (broadcast) ────────────────────────────────────
   { id: "npr",         name: "NPR 24-Hour",         short: "NP",  category: "music", tag: "News Talk", accent: "#1b4332", url: "https://npr-ice.streamguys1.com/live.mp3", note: "National public radio", video: false, meta: null },
