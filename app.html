@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-25">
+<meta name="build" content="rs-2026-12-29-26">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -783,7 +783,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   body.theater .volrow-l, body.theater .volrow-v{color:rgba(255,255,255,.78);}
   body[data-theme="light"] .volrow-l, body[data-theme="light"] .volrow-v{color:var(--ink);}
   #rail{position:relative;}
-  #rail-power{margin-top:auto;}          /* pinned to the bottom of the rail */
+  #rail-power{margin-top:0;}            /* near the top, clear of the case */
   #rail-power svg{width:22px; height:22px;}
   #rail-power .lbl{text-transform:capitalize;}
   #rail-power.on{color:var(--accent);}
@@ -1029,6 +1029,10 @@ body.flat-mode .flatbadge{display:inline-block;}
 <!-- LEFT RAIL -->
 <nav id="rail" aria-label="Main navigation">
   <button id="wordmark" aria-label="Home — hold for settings"></button>
+  <button class="railbtn" id="rail-power" aria-label="Screen light">
+    <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg>
+    <span class="lbl" id="rail-power-lbl">Light</span>
+  </button>
   <button class="railbtn" data-nav="home"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Home</span></button>
   <button class="railbtn" data-nav="music"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span class="lbl">Music</span></button>
   <button class="railbtn" data-nav="tv"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="m10 9 4.5 2.5L10 14z"/></svg><span class="lbl">Watch</span></button>
@@ -1037,10 +1041,6 @@ body.flat-mode .flatbadge{display:inline-block;}
   <button class="railbtn" data-nav="discover"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="lbl">Discover</span></button>
   <button class="railbtn" data-nav="weather"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg><span class="lbl">Weather</span></button>
   <button class="railbtn" data-nav="about"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5"/></svg><span class="lbl">About</span></button>
-  <button class="railbtn" id="rail-power" aria-label="Screen light">
-    <svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg>
-    <span class="lbl" id="rail-power-lbl">Light</span>
-  </button>
 </nav>
 <div id="theater-panel" aria-label="Passenger controls">
   <button id="tp-light" aria-label="Screen light">
