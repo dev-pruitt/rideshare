@@ -1910,3 +1910,36 @@ unchanged.
 - Light-theme rail contrast (pre-existing).
 - TV grid Pluto render check on the iPad.
 - Real-iPad test tomorrow: mixed-content fix (−31), logos, new gain map.
+
+## Build -32 — reset clears the dim veil, Light card emoji, more Discover stops, RP removed
+
+Devin (iPad feedback): triple-tap reset "does not change the screen dim back";
+wanted more Discover stops on Home; wanted a sun emoji on the Light button's
+right blank side; RP stations not playing — remove them.
+
+### Fixes
+
+1. **Reset/dim bug.** `resetSession()` reset everything except the light
+   level, so a dim/standby veil survived the triple-tap. It now calls
+   `setLight("max")` first — both entry points (wordmark, theater corner)
+   share the function. Verified: cycle to Off, tap light card back, veil
+   returns to 0.
+2. **Sun emoji.** `.hcard-light .hc-k` is a flex row; a ☀️
+   (#home-light-e) sits right-aligned in the blank side, matching the
+   widget emoji style. Measured ~19px from the card edge.
+3. **Discover stops.** Rotation grew 25 → 32. Added: KiMo Theatre, ABQ
+   Uptown, International Balloon Museum, Central Ave Neon Row, Old Town
+   Plaza Park, Albuquerque Little Theatre, Twisters South Valley. Every
+   img came from a Commons file search and was load-verified
+   (HTTP 200 + image/*) before shipping — no invented art.
+4. **Radio Paradise removed.** The five rp-* rows are gone from
+   channels.js (49 music rows now) and the gain map pruned to 49 keys;
+   station-count copy on the landing pages 55 → 50. DEFAULT_CHANNEL was
+   yacht-rock already, so the reset path is unaffected.
+
+### Still open
+
+- Ride-2 magnet-noise remains unattributed; WATCH_TRIM car re-measure.
+- Light-theme rail contrast (pre-existing).
+- TV grid Pluto render check on the iPad.
+- Real-iPad test: −31 mixed-content fix, logos, gain map, plus these.
