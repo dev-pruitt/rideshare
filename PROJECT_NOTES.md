@@ -1035,3 +1035,37 @@ no volume hook — unchanged.
 - Force sync, same build → "Up to date — build rs-2026-12-28-7".
 - Force sync, mocked newer build (rs-TEST-99) → navigates to `?sync=<ts>`, reloads, URL cleaned
   back to `/app.html`; no console errors.
+
+## Watch test chips gone, Full screen (was Theater), 3-tap reset, greeting centred (build rs-2026-12-28-8)
+
+1. **Test chips removed from Watch.** The chips are Pluto **categories**, so the two junk
+   ones were Pluto rows: `Testing` → *Closed Caption Test 3* (`5f9b017d037a30000730c68e`)
+   and `Test Test Test` → *P+ VLL* (`683f67fde5f82715941c047b`). Dropped both rows from
+   `pluto.js` (477 → 475) — the chips go with them. `?v=2` → `?v=3` so the tablet refetches.
+   Verified: chips no longer include Testing / Test Test Test; All (475).
+   Other seasonal categories (Halloween Hits, Season's Greetings) are real Pluto categories
+   and were left alone — say if you want those gone too.
+
+2. **"Theater" → "Full screen".** Button label, exit label ("Exit full screen"), and the
+   other user-facing strings. Internal class names (`theater`, `theater-ui`) unchanged to
+   avoid a risky rename.
+
+3. **Settings now fade in full screen after 5 s, a tap brings them back.**
+   `showTheaterUi()` used to add `theater-ui` and never remove it. Now it starts a
+   `FULLSCREEN_UI_MS = 5000` timer → `hideTheaterUi()` removes the class (the meta bar has
+   `transition:opacity .18s`). A tap on the picture re-shows it and restarts the timer
+   (`pointerup` on #player, including the video). Verified: bar visible on enter → gone
+   after 5.6 s → tap → visible.
+
+4. **3-tap reset in full screen.** New invisible `#fs-reset` pad over the stage
+   (`opacity:0; background:transparent; z-index:1`, meta bar `z-index:2`). Three quick
+   pointerdowns in a 1.4 s window call the same `resetSession()` as the wordmark triple-tap
+   (back to Home, default channel, theater cleared). Verified: 3 taps in full screen →
+   screen `home`, theater false, channel back to Litt Live Lofi. (The pad also wakes the
+   bar because the first tap calls `showTheaterUi()`.)
+
+5. **Greeting centred with the small tiles.** `.home-head` `align-items:flex-start` →
+   `center`; the h1 is now vertically centred against `.home-head-r` at 1194 and 1024 px;
+   below 900 the row still wraps and nothing overflows (0 px at 1194/1024/900/760).
+
+Build stamp -8. node --check both app.html script and pluto.js OK.

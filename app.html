@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-28-7">
+<meta name="build" content="rs-2026-12-28-8">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -176,7 +176,7 @@
     background-image:repeating-linear-gradient(105deg, transparent 0 6px, rgba(255,255,255,.5) 6px 7px);
     animation:rainFall 1.1s linear infinite;}
   @keyframes rainFall{from{transform:translateY(-40px);} to{transform:translateY(40px);}}
-  .home-head{display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex:none;
+  .home-head{display:flex; align-items:center; justify-content:space-between; gap:24px; flex:none;
     flex-wrap:wrap;}
   .greet{flex:1 1 240px; min-width:0;}
   .greet h1{margin:0; font-size:clamp(30px,4.4vw,66px); font-weight:750; letter-spacing:-.03em; line-height:.98;
@@ -382,12 +382,15 @@ body.flat-mode .flatbadge{display:inline-block;}
   body.theater #rail{display:none;}
   body.theater .screen{left:0; top:0;}
   body.theater #player .stage{position:fixed; inset:0; background:#000;}
+  body.theater #fs-reset{position:absolute; inset:0; z-index:1; background:transparent;
+    opacity:0; cursor:default; -webkit-tap-highlight-color:transparent;}
+  body:not(.theater) #fs-reset{display:none;}
   body.theater #player .art{position:absolute; inset:0; padding:0; background:#000; display:block;}
   body.theater #player .video,
   body.theater #player .embedwrap{position:absolute; inset:0; width:100%; height:100%; max-height:none;
     aspect-ratio:auto; border-radius:0;}
   body.theater #player .video{object-fit:contain;}
-  body.theater #player .meta{position:absolute; left:0; right:0; bottom:0; flex:none;
+  body.theater #player .meta{position:absolute; left:0; right:0; bottom:0; flex:none; z-index:2;
     background:linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.78) 100%);
     padding:clamp(16px,2vw,36px); color:#fff; opacity:0; transform:translateY(8px);
     pointer-events:none; transition:opacity .18s ease, transform .18s ease;}
@@ -800,6 +803,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       <div class="glyph" id="art-glyph">♪</div>
       <video class="video" id="video" playsinline referrerpolicy="no-referrer"></video>
       <div class="embedwrap" id="embedwrap"><div id="embedhost"></div></div>
+      <div id="fs-reset" aria-hidden="true"></div>
     </div>
     <div class="meta">
       <div class="now-label" id="pl-label">Now playing</div>
@@ -811,7 +815,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       <div class="controls">
         <button class="btn primary" id="pl-change">Change channel</button>
         <button class="btn" id="pl-pause">Pause</button>
-        <button class="btn" id="pl-theater">Theater</button>
+        <button class="btn" id="pl-theater">Full screen</button>
       </div>
     </div>
 
@@ -1169,7 +1173,7 @@ body.flat-mode .flatbadge{display:inline-block;}
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
 
 <script src="channels.js?v=7"></script>
-<script src="pluto.js?v=2"></script>
+<script src="pluto.js?v=3"></script>
 <script src="gain.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -2544,22 +2548,57 @@ body.flat-mode .flatbadge{display:inline-block;}
   });
   $("pl-pause").addEventListener("click", togglePause);
 
+  // ── Full-screen reset pad ──────────────────────────────────────
+  // In full screen the rail (and its wordmark) is gone, so the driver has no
+  // way back to a fresh screen. An invisible pad over the picture takes three
+  // quick taps in a 1.4 s window and calls the same resetSession() the
+  // wordmark's triple-tap does. The pad is transparent (opacity 0, no
+  // background) and sits under the meta bar so the real buttons still work.
+  (function(){
+    var pad = $("fs-reset");
+    if (!pad) return;
+    var taps = [], WINDOW_MS = 1400, N = 3;
+    function tap(e){
+      if (!isTheater()) return;
+      var now = Date.now();
+      taps.push(now);
+      taps = taps.filter(function(t){ return now - t <= WINDOW_MS; });
+      if (taps.length >= N){
+        taps = [];
+        resetSession();
+        return;
+      }
+      showTheaterUi();          // a tap also wakes the bar
+    }
+    pad.addEventListener("pointerdown", tap, {passive:true});
+    pad.addEventListener("click", function(e){ e.stopPropagation(); });
+  })();
+
   // ── Theater mode ─────────────────────────────────────────────────
   // Full-bleed picture for watching. The meta strip (title, Change channel,
   // Pause, Theater) fades in on a tap and auto-hides after a few seconds;
   // a floating "Exit theater" button sits top-right and also shows on tap.
   var theaterUiTimer = 0;
   function isTheater(){ return document.body.classList.contains("theater"); }
+  var FULLSCREEN_UI_MS = 5000;
+  function hideTheaterUi(){
+    clearTimeout(theaterUiTimer);
+    if (isTheater()) document.body.classList.remove("theater-ui");
+  }
   function showTheaterUi(){
     if (!isTheater()) return;
-    // The controls stay up in theater: the Theater button is the way out, so
-    // it must never fade away with the rest of the bar.
     document.body.classList.add("theater-ui");
     clearTimeout(theaterUiTimer);
+    // The controls fade after 5 s; a tap anywhere on the picture brings them
+    // back (and restarts the timer).
+    theaterUiTimer = setTimeout(hideTheaterUi, FULLSCREEN_UI_MS);
   }
+  // Kept for symmetry with the click handler below: a tap always re-shows
+  // the bar and restarts the 5 s timer.
+  function toggleTheaterUi(){ showTheaterUi(); }
   function theaterLabel(){
     var b = $("pl-theater");
-    if (b) b.textContent = isTheater() ? "Exit theater" : "Theater";
+    if (b) b.textContent = isTheater() ? "Exit full screen" : "Full screen";
   }
   function enterTheater(){
     if (!state.channel || !(state.channel.video || state.channel.twitch)) return;
@@ -2582,6 +2621,12 @@ body.flat-mode .flatbadge{display:inline-block;}
   // Any tap in theater reveals the controls; a tap on the picture also reveals
   // (the player screen is the whole viewport there).
   $("player").addEventListener("click", function(){ if (isTheater()) showTheaterUi(); });
+  // the video itself is the tap target in full screen (the stage covers the screen)
+  $("player").addEventListener("pointerup", function(e){
+    if (!isTheater()) return;
+    if (e.target && e.target.closest && e.target.closest("#pl-theater")) return;  // that button exits
+    toggleTheaterUi();
+  }, {passive:true});
   document.addEventListener("keydown", function(e){
     if (e.key === "Escape" && isTheater()) exitTheater();
   });
