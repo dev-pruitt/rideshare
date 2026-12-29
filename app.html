@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-19">
+<meta name="build" content="rs-2026-12-29-20">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -695,6 +695,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     font-size:clamp(13px,1.3vw,17px); font-weight:650;}
   #about .badge .b-ic{font-size:clamp(18px,2vw,26px);}
   #about .hint{color:var(--ink-dim); font-size:clamp(13px,1.3vw,17px); max-width:60ch;}
+  #about .about-build{color:var(--ink-dim); font-size:clamp(11px,1.1vw,14px); letter-spacing:.14em;
+    text-transform:uppercase; margin-top:auto; padding-top:clamp(8px,1.4vh,18px);}
 
   /* ── Settings (driver-only overlay, long-press the wordmark) ─── */
   #settings{position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center;
@@ -950,6 +952,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     <p class="story glass-card" id="about-story"></p>
     <div class="facts" id="about-facts"></div>
     <div class="badges glass-card" id="about-badges"></div>
+    <div class="about-build" id="about-build"></div>
 
   </div>
 </section>
@@ -1007,7 +1010,7 @@ body.flat-mode .flatbadge{display:inline-block;}
 <div id="settings" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="sheet glass-card">
     <h2>Settings</h2>
-    <div class="sub">Driver only · hold the wordmark to open · closes when a ride starts</div>
+    <div class="sub">Driver only · hold the wordmark to open · closes when a ride starts · <span id="set-build">rs-…</span></div>
 
     <div class="sec">
       <h3>Platform</h3>
@@ -1983,6 +1986,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     $("vol-music-val").textContent = settings.musicVol + "%";
     $("vol-tv-val").textContent = settings.tvVol + "%";
     $("set-sync-note").textContent = "Checks for a newer build now and reloads if there is one. Current: " + (BUILD_STAMP || "—");
+    var sb = $("set-build"); if (sb) sb.textContent = BUILD_STAMP || "rs-—";
     // data usage: reset-day options (1–28) + current period numbers
     var dsel = $("du-reset-day");
     if (dsel && !dsel.children.length){
@@ -3851,6 +3855,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       bx.appendChild(s);
     });
     bx.style.display = PROFILE.badges.length ? "" : "none";
+    var ab = $("about-build"); if (ab) ab.textContent = "Build " + (BUILD_STAMP || "—");
   }
 
   // ── Spotlights + Discover ────────────────────────────────────────

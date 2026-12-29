@@ -1425,3 +1425,18 @@ Verified in Chromium: at 80% TV gain 3.54; slider → 200% → gain 8.85 (2.5×,
 +8 dB), label reads 200%; 0 page errors. `node --check` OK.
 
 Build stamp rs-2026-12-29-19.
+
+## Build -20 (rs-2026-12-29-20) — build number visible in the app
+
+Devin: "start adding build numbers to the app updates please."
+
+Two places show the stamp, so a rider-side check is one glance:
+- **Settings** header subtitle now ends with the build (`id="set-build"`,
+  "…closes when a ride starts · rs-2026-12-29-20"). Filled in `openSettings()`
+  from `BUILD_STAMP`.
+- **About screen** footer line `#about-build` — "BUILD RS-2026-12-29-20",
+  set in `fillAbout()` (so it also refreshes after a profile save). New CSS
+  `#about .about-build` uses `--ink-dim` (already a token in both themes).
+
+Verified in Chromium: About shows "Build rs-2026-12-29-20" visible; Settings
+subtitle shows "rs-2026-12-29-20"; 0 page errors; node --check OK.
