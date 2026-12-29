@@ -1069,3 +1069,72 @@ no volume hook — unchanged.
    below 900 the row still wraps and nothing overflows (0 px at 1194/1024/900/760).
 
 Build stamp -8. node --check both app.html script and pluto.js OK.
+
+## Build -9 (rs-2026-12-29-9) — Watch highlight back, ad-free claims out, Discover goes live, data usage report
+
+Four things from the backlog, all in one pass. `app.html` + the four site pages.
+
+1. **Pluto highlight banner is back at the top of Watch.**
+   `ec89bdb9` deleted the old `.tv-banner` because it was just `list[0]` (Pluto's feed
+   order — hence a kids channel every time). Rebuilt as `.tv-hero` / `.tvh-*`, but picked
+   properly: pooled from the larger categories (`cats[k] >= 6`), seeded by the date
+   (`year*372 + month*31 + day`) so it changes daily and is stable while the screen is
+   open, and it only shows on the `All` chip view (as before). 16:9 `featuredImage` art
+   behind a dark scrim, LIVE NOW dot top-right, name + category, round play button.
+   Verified at 1194: 183 px tall, `CBS News New York`, no overflow.
+   Note: the pulseDot keyframes were NOT restored — the dot is static.
+
+2. **"Ad-free" claims removed from the site.** Music stations and Pluto carry their own
+   ads, so the promise was false. Stripped from `index.html` (meta description, og:desc,
+   the hero pill, the "No ads" card in the `nos` grid, and the "ad network" lead is now
+   "no accounts, no hardware, nothing sold to your passengers" with a plain aside that
+   the streams themselves carry ads) and from the `posts.html` footer. `faq.html`,
+   `how-it-works.html`, `guide.html` had no such claim. `grep -i "ad-free\|no ads"`
+   comes back empty.
+
+3. **Discover is now live, 15 miles around the device.**
+   - Overpass query: `tourism = attraction|museum|viewpoint|gallery|zoo|aquarium|theme_park`,
+     `historic = castle|ruins|fort|archaeological_site|monument`, `leisure = nature_reserve|garden`,
+     `around:24140` (15 mi), `out center tags 120`, same three-host fallback as the map.
+   - `historic=memorial` is deliberately **out**: OSM is full of "… Historical Marker" nodes
+     and they swamped the real stops in the first test (that test returned 24 markers/paths).
+   - Ranking: `final = dist - (wikipedia ? 6 : 0)` — notable first, then close. A
+     `DISCOVER_JUNK` regex drops trailheads, fallout shelters, wrecks, "Site of historic …"
+     and a couple of local one-offs. Bare `historic=monument` with no `wikipedia`/`heritage`
+     is dropped too (that is a plaque).
+   - City name from Nominatim reverse (zoom 10), best-effort; events feed now queries
+     `<city> events festival concert` instead of hard-coded Albuquerque.
+   - Wired from `onPosition()` → `loadDiscoverAt(lat, lon)`; the guard is a 2-decimal key
+     (~1 km), so it refreshes as you drive. `discoverLoading` prevents pile-ups; a failed
+     query clears the key so the next GPS tick retries.
+   - The hand-picked Albuquerque list stays as the no-GPS / offline fallback, and
+     `fillSpots()` still renders it on boot.
+   - Verified with a stubbed Albuquerque fix: 24 spots, real names (KiMo Theater, Maxwell
+     Museum, UNM Art Museum, BioPark), title `Discover · Albuquerque`, 0 overflow.
+   - Site copy: `index.html` "Nearby places" card and `how-it-works.html` Discover card
+     now say OpenStreetMap + 15 miles. No "hand-picked" wording left.
+
+4. **Data usage report in Settings** (new section between Sound and Screen).
+   - A media element can't report bytes, so the tracker counts *seconds played* per kind
+     and multiplies by that kind's bitrate: music **16 000 B/s** (128 kbps), TV
+     **130 000 B/s** (Pluto's lowest variant, `bw(1042180)` measured from the playlist).
+     "Other" is real bytes: `window.fetch` is wrapped and each response is cloned to
+     `arrayBuffer()` for its `byteLength` (news, map places, Discover, worker calls).
+   - `setInterval(duTick, 1000)`; skips paused elements and `dt <= 0 || dt > 3` (seeks and
+     stall gaps add nothing). Stored in `rs.datausage.v1`.
+   - Billing period: `settings.duResetDay` (1–28, in `rs.settings.v1`). `duPeriodStart()`
+     returns midnight of the most recent reset day on or before today; `duRoll()` zeroes
+     the counters when that moves past `periodStart`. "Reset now" starts a fresh period
+     from today.
+   - Verified: 4 s of audio → 64 002 B counted (16 KB/s ✓); reset → 0 B; reset day 15 →
+     "Since Dec 15 · resets on the 15th each month", counters zeroed.
+   - **Bug found and fixed during the test:** the block was first placed before
+     `var settings = …` and threw `Cannot read properties of undefined (reading 'duResetDay')`;
+     moved after `saveSettings`. Then `DU_ELS` captured `audio`/`video` at definition time
+     (they are declared further down) so the counter read 0 — replaced with a `duEls()`
+     lookup per tick. Worth remembering: this file's `var`s are not hoisted in the order
+     you expect.
+   - Both themes checked: `.du-cell` uses `var(--surface-2)` + `var(--line)` so no new
+     tokens were needed.
+
+Build stamp rs-2026-12-29-9. `node --check` on the extracted script, `channels.js`, `pluto.js` OK.

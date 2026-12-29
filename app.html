@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-28-8">
+<meta name="build" content="rs-2026-12-29-9">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -315,6 +315,26 @@
 
   /* ── Watch: streaming-service layout (TV banner + 16:9 tiles) ───────── */
   .tv-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:16px;}
+  /* ── Watch highlight: one Pluto pick, big, above the chips ───────────── */
+  .tv-hero{position:relative; display:flex; align-items:flex-end; gap:18px;
+    width:100%; text-align:left; border-radius:26px; overflow:hidden; border:1px solid var(--line);
+    padding:clamp(18px,2.2vw,28px); margin:0 0 18px; min-height:clamp(150px,22vh,220px);
+    isolation:isolate; cursor:pointer; background:var(--surface-2);}
+  .tv-hero .tvh-art{position:absolute; inset:0; z-index:-2; background-size:cover; background-position:center;}
+  .tv-hero .tvh-scrim{position:absolute; inset:0; z-index:-1;
+    background:linear-gradient(100deg, rgba(0,0,0,.86) 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.12) 100%);}
+  .tv-hero .tvh-live{position:absolute; top:16px; right:18px; display:flex; align-items:center; gap:7px;
+    font-size:11px; letter-spacing:.2em; font-weight:700; color:#fff;}
+  .tv-hero .tvh-live i{width:8px; height:8px; border-radius:50%; background:#ff4d4d;}
+  .tv-hero .tvh-txt{display:flex; flex-direction:column; gap:4px; min-width:0;}
+  .tv-hero .tvh-k{font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:rgba(255,255,255,.78);}
+  .tv-hero .tvh-n{font-size:clamp(26px,3.2vw,46px); font-weight:800; letter-spacing:-.02em;
+    color:#fff; line-height:1.05;}
+  .tv-hero .tvh-s{font-size:clamp(13px,1.3vw,17px); color:rgba(255,255,255,.85);}
+  .tv-hero .tvh-play{margin-left:auto; flex:none; width:clamp(52px,5vw,72px); height:clamp(52px,5vw,72px);
+    border-radius:50%; display:grid; place-items:center; font-size:clamp(20px,2vw,28px);
+    background:rgba(255,255,255,.16); color:#fff; backdrop-filter:blur(8px);}
+  @media (max-width:700px){ .tv-hero{min-height:150px;} .tv-hero .tvh-n{font-size:clamp(22px,6vw,30px);} }
   .tv-tile{position:relative; display:flex; flex-direction:column; gap:8px; text-align:left;
     padding:0; border:0; background:none; overflow:visible; transition:transform .14s ease;}
   .tv-tile:active{transform:scale(.97);}
@@ -701,6 +721,11 @@ body.flat-mode .flatbadge{display:inline-block;}
     background:var(--surface-2); font-size:14px; font-weight:600;}
   #settings .smallbtn.primary{background:var(--ink); color:var(--invert); border-color:transparent;}
   #settings .kv{font-size:13px; color:var(--ink-dim);}
+  #settings .du-grid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:2px;}
+  #settings .du-cell{background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:10px 12px;}
+  #settings .du-n{font-size:clamp(16px,1.6vw,20px); font-weight:750; letter-spacing:-.01em; font-variant-numeric:tabular-nums;}
+  #settings .du-l{font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-dim); margin-top:2px;}
+  @media (max-width:700px){ #settings .du-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
   #settings input[type="range"]{-webkit-appearance:none; appearance:none; width:100%; height:30px;
     background:transparent; margin:0; touch-action:none;}
   #settings input[type="range"]::-webkit-slider-runnable-track{height:6px; border-radius:3px;
@@ -1009,6 +1034,34 @@ body.flat-mode .flatbadge{display:inline-block;}
         <div class="lab">TV volume <span class="volval" id="vol-tv-val">80%</span></div>
         <input type="range" id="vol-tv" min="0" max="100" step="5" value="80" aria-label="TV volume">
         <div class="hint">Applies to Watch and Pluto channels. Default 80%.</div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>Data usage</h3>
+      <div class="row col">
+        <div class="lab">This billing period <span class="volval" id="du-period-note"></span></div>
+        <div class="du-grid">
+          <div class="du-cell"><div class="du-n" id="du-total">—</div><div class="du-l">Total</div></div>
+          <div class="du-cell"><div class="du-n" id="du-music">—</div><div class="du-l">Music</div></div>
+          <div class="du-cell"><div class="du-n" id="du-tv">—</div><div class="du-l">Watch</div></div>
+          <div class="du-cell"><div class="du-n" id="du-other">—</div><div class="du-l">Other</div></div>
+        </div>
+        <div class="hint" id="du-since">—</div>
+      </div>
+      <div class="row">
+        <div>
+          <div class="lab">Reset day</div>
+          <div class="hint">Your billing cycle start — the report resets on this day each month.</div>
+        </div>
+        <select id="du-reset-day" class="pfselect" aria-label="Data usage reset day"></select>
+      </div>
+      <div class="row">
+        <div>
+          <div class="lab">Reset now</div>
+          <div class="hint">Wipes the counter and starts a fresh period from today.</div>
+        </div>
+        <button class="smallbtn" id="du-reset-now">Reset</button>
       </div>
     </div>
 
@@ -1386,7 +1439,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     stillResetMin: 0,      // minutes of no movement before the ride timer resets; 0 = off
     flatMode: false,       // volume master switch: ON = raw streams, no gain map
     musicVol: 80,          // % — music stations (default 80)
-    tvVol: 80              // % — Watch / Pluto channels (default 80)
+    tvVol: 80,             // % — Watch / Pluto channels (default 80)
+    duResetDay: 1          // day of month the data-usage report rolls over
   };
   try {
     var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -1401,9 +1455,121 @@ body.flat-mode .flatbadge{display:inline-block;}
       if (saved.flatMode === true) settings.flatMode = true;
       if (typeof saved.musicVol === "number" && saved.musicVol >= 0 && saved.musicVol <= 100) settings.musicVol = saved.musicVol;
       if (typeof saved.tvVol === "number" && saved.tvVol >= 0 && saved.tvVol <= 100) settings.tvVol = saved.tvVol;
+      if (typeof saved.duResetDay === "number" && saved.duResetDay >= 1 && saved.duResetDay <= 28) settings.duResetDay = saved.duResetDay;
     }
   } catch(e){}
   function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
+
+  // ── Data usage report ────────────────────────────────────────────
+  // A media element can't report how many bytes it pulled, so this counts
+  // *seconds played* per kind and multiplies by that stream's bitrate.
+  //   music  128 kbps  (measured from a station's own headers: ~128 k/8 = 16 KB/s)
+  //   TV    1.04 Mbps  (Pluto's lowest variant, bw(1042180) in its playlist)
+  //   other  JSON the app itself fetched (news, maps, Discover) — byte counts
+  // A billing period starts on settings.duResetDay (1–28) and rolls over by
+  // itself; "Reset now" starts a fresh period from today.
+  var DU_KEY = "rs.datausage.v1";
+  var DU_BPS = { music: 16000, tv: 130000 };   // bytes per second
+  var du = { periodStart: 0, music: 0, tv: 0, other: 0 };
+  try {
+    var duSaved = JSON.parse(localStorage.getItem(DU_KEY) || "null");
+    if (duSaved && typeof duSaved === "object"){
+      du.periodStart = duSaved.periodStart || 0;
+      du.music = duSaved.music || 0; du.tv = duSaved.tv || 0; du.other = duSaved.other || 0;
+    }
+  } catch(e){}
+
+  function duSave(){
+    try { localStorage.setItem(DU_KEY, JSON.stringify(du)); } catch(e){}
+  }
+  // midnight of the most recent reset day on or before now
+  function duPeriodStart(day){
+    var n = new Date(), d = new Date(n.getFullYear(), n.getMonth(), day);
+    if (d > n){ d = new Date(n.getFullYear(), n.getMonth() - 1, day); }
+    return d.getTime();
+  }
+  function duRoll(){
+    // first run: start the period at the most recent reset day
+    if (!du.periodStart) du.periodStart = duPeriodStart(settings.duResetDay || 1);
+    var want = duPeriodStart(settings.duResetDay || 1);
+    if (want > du.periodStart){
+      du.periodStart = want; du.music = 0; du.tv = 0; du.other = 0; duSave();
+    }
+  }
+  duRoll();
+
+  function duFmt(n){
+    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + " GB";
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+    if (n >= 1024) return Math.round(n / 1024) + " KB";
+    return Math.round(n) + " B";
+  }
+  function duPaint(){
+    var tot = du.music + du.tv + du.other;
+    var a = $("du-total"), b = $("du-music"), c = $("du-tv"), d = $("du-other"), e = $("du-since");
+    if (!a) return;
+    a.textContent = duFmt(tot);
+    b.textContent = duFmt(du.music);
+    c.textContent = duFmt(du.tv);
+    d.textContent = duFmt(du.other);
+    if (e){
+      var ps = new Date(du.periodStart);
+      e.textContent = "Since " + ps.toLocaleDateString(undefined, {month:"short", day:"numeric"}) +
+        " · resets on the " + (settings.duResetDay || 1) + (["th","st","nd","rd"][((settings.duResetDay||1)%10)] || "th") + " each month";
+    }
+  }
+  function duAdd(kind, bytes){
+    if (!bytes || !isFinite(bytes) || bytes < 0) return;
+    du[kind] = (du[kind] || 0) + bytes;
+    duSave();
+    duPaint();
+  }
+  // Count seconds while a stream is actually playing (element time, not wall
+  // clock — a paused tab or a stalled stream adds nothing).
+  // The media elements are created further down the script, so look them up
+  // on each tick rather than capturing them here (they were undefined when
+  // this ran at definition time — that is why the counter stayed at 0).
+  var duLast = [null, null, null, null];
+  function duEls(){
+    return [["music", typeof audio !== "undefined" ? audio : null],
+            ["music", typeof audioEng !== "undefined" ? audioEng : null],
+            ["tv", typeof video !== "undefined" ? video : null],
+            ["tv", typeof videoEng !== "undefined" ? videoEng : null]];
+  }
+  function duTick(){
+    duRoll();
+    var els = duEls();
+    for (var i = 0; i < els.length; i++){
+      var el = els[i][1];
+      if (!el || el.paused) { duLast[i] = null; continue; }   // stopped → next play starts fresh
+      var t = el.currentTime;
+      var prev = duLast[i];
+      duLast[i] = t;
+      if (prev == null) continue;
+      var dt = t - prev;
+      if (dt <= 0 || dt > 3) continue;          // seek or a stall gap — ignore
+      duAdd(els[i][0], dt * DU_BPS[els[i][0]]);
+    }
+  }
+  setInterval(duTick, 1000);
+
+  // "other": wrap fetch so JSON the app pulls is counted by real byte size.
+  (function(){
+    if (window.__duFetch || !window.fetch) return;
+    window.__duFetch = true;
+    var orig = window.fetch;
+    window.fetch = function(){
+      var p = orig.apply(this, arguments);
+      p.then(function(r){
+        try {
+          r.clone().arrayBuffer().then(function(b){ duAdd("other", b.byteLength); }).catch(function(){});
+        } catch(e){}
+      }).catch(function(){});
+      return p;
+    };
+  })();
+
+
   function applyTopSpace(){
     document.documentElement.style.setProperty("--top-space", (settings.topSpace || 0) + "px");
   }
@@ -1803,6 +1969,16 @@ body.flat-mode .flatbadge{display:inline-block;}
     $("vol-music-val").textContent = settings.musicVol + "%";
     $("vol-tv-val").textContent = settings.tvVol + "%";
     $("set-sync-note").textContent = "Checks for a newer build now and reloads if there is one. Current: " + (BUILD_STAMP || "—");
+    // data usage: reset-day options (1–28) + current period numbers
+    var dsel = $("du-reset-day");
+    if (dsel && !dsel.children.length){
+      for (var dd = 1; dd <= 28; dd++){
+        var o = document.createElement("option"); o.value = String(dd); o.textContent = String(dd);
+        dsel.appendChild(o);
+      }
+    }
+    if (dsel) dsel.value = String(settings.duResetDay || 1);
+    duRoll(); duPaint();
     paintThemeSeg();
     // About me fields
     $("pf-name").value = PROFILE.name;
@@ -1859,6 +2035,14 @@ body.flat-mode .flatbadge{display:inline-block;}
   $("set-close").addEventListener("click", closeSettings);
   $("set-reload").addEventListener("click", function(){ location.reload(); });
   $("set-reset").addEventListener("click", function(){ closeSettings(); resetAll(); });
+  $("du-reset-day").addEventListener("change", function(){
+    settings.duResetDay = parseInt(this.value, 10) || 1;
+    saveSettings();
+    duRoll(); duPaint();
+  });
+  $("du-reset-now").addEventListener("click", function(){
+    du.periodStart = Date.now(); du.music = 0; du.tv = 0; du.other = 0; duSave(); duPaint();
+  });
   $("idle-sel").addEventListener("change", function(){ settings.idleMs = parseInt(this.value, 10) || 0; saveSettings(); armIdle(); });
   $("homebg-sel").addEventListener("change", function(){
     settings.homeBg = this.value || "auto";
@@ -2884,6 +3068,32 @@ body.flat-mode .flatbadge{display:inline-block;}
     head.appendChild(chips);
     block.appendChild(head);
 
+    // ── Highlight: one Pluto pick above the grid ──────────────────────────
+    // The old banner was list[0], Pluto's feed order — that is why a kids
+    // channel kept showing up top. Pick a real one instead: seeded by the
+    // day so it changes daily but is stable while the screen is open, and
+    // drawn from the biggest categories (excluding the tiny ones).
+    if (plutoCat === "All" && plutoCache.length){
+      var bigCats = Object.keys(cats).filter(function(k){ return cats[k] >= 6; });
+      var pool = plutoCache.filter(function(c){ return bigCats.indexOf(c.note) !== -1; });
+      var d = new Date();
+      var seed = d.getFullYear() * 372 + (d.getMonth()+1) * 31 + d.getDate();
+      var pick = pool[(seed % pool.length + pool.length) % pool.length] || plutoCache[0];
+      var hero = document.createElement("button");
+      hero.className = "tv-hero";
+      hero.setAttribute("aria-label", "Watch " + pick.name + " live");
+      hero.innerHTML =
+        (pick.img ? '<span class="tvh-art" style="background-image:url(\'' + pick.img + '\')"></span>' : '') +
+        '<span class="tvh-scrim"></span>' +
+        '<span class="tvh-live"><i></i>LIVE NOW</span>' +
+        '<span class="tvh-txt"><span class="tvh-k">Watch now</span>' +
+        '<span class="tvh-n">' + esc(pick.name) + '</span>' +
+        '<span class="tvh-s">' + esc(pick.note || "Live on Pluto TV") + '</span></span>' +
+        '<span class="tvh-play">▶</span>';
+      hero.addEventListener("click", function(){ playChannel(pick); });
+      block.appendChild(hero);
+    }
+
     var list = plutoFiltered();
     var twitch = (window.CHANNELS || []).filter(function(c){ return c.twitch; });
 
@@ -3500,6 +3710,9 @@ body.flat-mode .flatbadge{display:inline-block;}
       }
     }
     if (!placesFetched && state.screen === "map"){ placesFetched = true; loadPlacesFor(lat, lon); placesKey = lat.toFixed(3) + "," + lon.toFixed(3) + "@" + (map ? map.getZoom() : 16); }
+    // Discover follows the device too: refresh whenever we have moved a
+    // decent way (the guard inside is a 2-decimal key, ~1 km).
+    loadDiscoverAt(lat, lon);
   }
 
   function startTrip(){
@@ -3716,23 +3929,159 @@ body.flat-mode .flatbadge{display:inline-block;}
         }).catch(function(){});
     }
   }
+  // ── Discover: live, 15 miles around wherever the tablet is ─────────
+  // The old list was hand-picked for Albuquerque. Now: once we have a GPS fix
+  // (or a remembered one), Overpass returns museums, attractions, viewpoints,
+  // historic sites and big parks inside a 15-mile radius, ranked by distance.
+  // The hand-picked list stays as the offline / no-GPS fallback so the screen
+  // is never empty. City name comes from a reverse geocode (Nominatim).
+  var DISCOVER_RADIUS_M = 24140;        // 15 miles
+  var discoverKey = "", discoverCity = "", discoverLoading = false;
+
   function fillSpots(){
     paintSafety();
     var grid = $("spot-grid"); grid.innerHTML = "";
-    spotCity.spots.forEach(function(sp){
+    var spots = spotCity.spots;
+    spots.forEach(function(sp){
       var b = document.createElement("button"); b.className = "spot glass-card" + (sp.img ? " has-photo" : "");
       b.innerHTML = spotCardHtml(sp);
       b.addEventListener("click", function(){ openSpot(sp); });
       grid.appendChild(b);
     });
-    $("discover-title").textContent = "Discover · " + spotCity.city;
+    $("discover-title").textContent = "Discover · " + (discoverCity || spotCity.city);
+  }
+
+  // ── the dynamic source (Overpass + a Wikipedia look-up for the blurb) ──
+  // Tag choices lean toward places a rider would actually want to be dropped
+  // at: museums, attractions, galleries, viewpoints, zoos, historic buildings
+  // and big outdoor spaces. `historic=memorial` is deliberately out — OSM is
+  // littered with roadside historical markers ("… Historical Marker"), which
+  // drowned out the real stops in testing. Anything with a Wikipedia link is
+  // moved up: that is the closest thing OSM has to "worth a detour".
+  var DISCOVER_Q = (lat, lon) => "[out:json][timeout:25];" +
+    "(nwr[\"tourism\"~\"attraction|museum|viewpoint|gallery|zoo|aquarium|theme_park\"](around:" +
+    DISCOVER_RADIUS_M + "," + lat + "," + lon + ");" +
+    "nwr[\"historic\"~\"castle|ruins|fort|archaeological_site|monument\"](around:" +
+    DISCOVER_RADIUS_M + "," + lat + "," + lon + ");" +
+    "nwr[\"leisure\"~\"nature_reserve|garden\"](around:" + DISCOVER_RADIUS_M + "," + lat + "," + lon + ");" +
+    ");out center tags 120;";
+
+  function discoverKind(t){
+    if (t.tourism === "museum") return { kind: "Museum", icon: "🏛️" };
+    if (t.tourism === "gallery") return { kind: "Gallery", icon: "🖼️" };
+    if (t.tourism === "viewpoint") return { kind: "Viewpoint", icon: "👀" };
+    if (t.tourism === "zoo") return { kind: "Family", icon: "🦁" };
+    if (t.tourism === "aquarium") return { kind: "Family", icon: "🐠" };
+    if (t.tourism === "theme_park") return { kind: "Family", icon: "🎡" };
+    if (t.tourism === "attraction") return { kind: "Attraction", icon: "🎡" };
+    if (t.leisure === "nature_reserve") return { kind: "Outdoors", icon: "🌿" };
+    if (t.leisure === "garden") return { kind: "Outdoors", icon: "🌺" };
+    if (t.historic) return { kind: "Historic", icon: "🏛️" };
+    return { kind: "Spot", icon: "📍" };
+  }
+
+  function discoverQuery(lat, lon){
+    var q = DISCOVER_Q(lat, lon);
+    function tryHost(i){
+      if (i >= OVERPASS.length) return Promise.reject(new Error("no overpass host"));
+      return fetch(OVERPASS[i] + "?data=" + encodeURIComponent(q), {cache:"no-store"})
+        .then(function(r){ if (!r.ok) throw new Error("bad " + r.status); return r.json(); })
+        .then(function(d){
+          if (!d || !d.elements || !d.elements.length) throw new Error("empty");
+          return d;
+        }).catch(function(){ return tryHost(i + 1); });
+    }
+    return tryHost(0);
+  }
+
+  // Things OSM has that are technically tagged but nobody would send a rider
+  // to: trailheads, individual markers, memorial benches, named lumps of land.
+  var DISCOVER_JUNK = /\bhistorical? marker\b|\btrailhead\b|\bflame of hope\b|\bfallout shelter\b|^mothership|\bdairy\b|\baircraft wreck\b|\bsite of historic\b/i;
+
+  function discoverSpotsFrom(elements, lat, lon){
+    var out = [], seen = {};
+    elements.forEach(function(el){
+      var t = el.tags || {};
+      var name = t.name || t.brand || "";
+      if (!name || seen[name]) return;
+      if (DISCOVER_JUNK.test(name)) return;
+      // a bare name under `historic=monument` with nothing else is a plaque
+      if (t.historic === "monument" && !t.wikipedia && !t["heritage"]) return;
+      seen[name] = true;
+      var c = el.center || el;
+      if (typeof c.lat !== "number" || typeof c.lon !== "number") return;
+      var k = discoverKind(t);
+      out.push({
+        name: name, kind: k.kind, icon: k.icon,
+        blurb: t.tourism === "museum" ? "Museum nearby" :
+               t.historic ? "Historic site" :
+               t.leisure ? "Outdoor space" : "Local spot",
+        q: name + (discoverCity ? " " + discoverCity : ""),
+        lat: c.lat, lon: c.lon,
+        dist: haversineMiles({lat:lat, lon:lon}, {lat:c.lat, lon:c.lon}),
+        star: t.wikipedia ? 1 : 0,               // has a Wikipedia entry → notable
+        final: 0
+      });
+    });
+    // rank: notable first, then close. A rider in a 15-minute ride cares
+    // about what is 2 miles away more than what is 14 — but not about a
+    // drainage ditch that happens to be 200 m away.
+    out.forEach(function(o){ o.final = o.dist - o.star * 6; });
+    out.sort(function(a,b){ return a.final - b.final; });
+    return out.slice(0, 24);
+  }
+
+  function paintDiscoverSpots(spots){
+    var grid = $("spot-grid"); if (!grid) return;
+    grid.innerHTML = "";
+    if (!spots || !spots.length){
+      // nothing came back: fall back to the curated list so the screen is never empty
+      fillSpots(); return;
+    }
+    spots.forEach(function(sp){
+      var b = document.createElement("button"); b.className = "spot glass-card";
+      b.innerHTML = spotCardHtml(sp);
+      b.addEventListener("click", function(){ openSpot(sp); });
+      grid.appendChild(b);
+    });
+    $("discover-title").textContent = "Discover · " + (discoverCity || spotCity.city);
+    $("discover-note").textContent = "Live from OpenStreetMap — " + spots.length +
+      " spots within 15 miles of here · closest and most notable first";
+  }
+
+  function loadDiscoverAt(lat, lon){
+    if (discoverLoading) return;
+    var key = lat.toFixed(2) + "," + lon.toFixed(2);
+    if (key === discoverKey) return;
+    discoverLoading = true;
+    discoverKey = key;
+    // reverse geocode the city once per location (best effort, silent)
+    if (!discoverCity){
+      fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&lat=" + lat + "&lon=" + lon,
+            {cache:"no-store", headers:{"Accept":"application/json"}})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          var a = (d && d.address) || {};
+          discoverCity = a.city || a.town || a.village || a.county || "";
+          if (discoverCity) $("discover-title").textContent = "Discover · " + discoverCity;
+        }).catch(function(){});
+    }
+    discoverQuery(lat, lon).then(function(d){
+      discoverLoading = false;
+      paintDiscoverSpots(discoverSpotsFrom(d.elements || [], lat, lon));
+    }).catch(function(){
+      discoverLoading = false;
+      discoverKey = "";     // let the next GPS tick retry
+      $("discover-note").textContent = "Nearby spots unavailable right now — showing the saved list.";
+    });
   }
   var eventsLoaded = false;
   function loadEvents(){
     if (eventsLoaded) return; eventsLoaded = true;
     var grid = $("event-grid");
     grid.innerHTML = '<div class="spot glass-card"><div class="sp-blurb">Loading local events…</div></div>';
-    var feed = "https://news.google.com/rss/search?q=Albuquerque+events+festival+concert&hl=en-US&gl=US&ceid=US:en";
+    var cityQ = encodeURIComponent((discoverCity || spotCity.city || "Albuquerque") + " events festival concert");
+    var feed = "https://news.google.com/rss/search?q=" + cityQ + "&hl=en-US&gl=US&ceid=US:en";
     fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed), {cache:"no-store"})
       .then(function(r){ return r.json(); })
       .then(function(d){
@@ -3752,7 +4101,7 @@ body.flat-mode .flatbadge{display:inline-block;}
           b.addEventListener("click", function(){ openEventCard({title:title, link:link, when:when}); });
           grid.appendChild(b);
         });
-        $("discover-note").textContent = "Spots are hand-picked local favorites · events update hourly from local news.";
+        $("discover-note").textContent = "Spots are live from OpenStreetMap within 15 miles of here · events from local news.";
       })
       .catch(function(){
         grid.innerHTML = '<div class="spot glass-card"><div class="sp-blurb">Local events unavailable right now.</div></div>';
