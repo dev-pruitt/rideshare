@@ -1183,3 +1183,34 @@ fixed; the rest held.
   bypassed it (not reachable by a user).
 
 Build stamp rs-2026-12-29-10. node --check OK.
+
+## Build -11 (rs-2026-12-29-11) — Worker SSRF guard on /health and /nowplaying
+
+Closed the weak point left by the -10 stress test.
+
+`/health?urls=…` and `/nowplaying?url=` fetched any URL the caller sent, server-side — an
+open fetch primitive. Added `urlAllowed()` (worker/src/index.js, section 0) and applied it
+to both handlers **before** any fetch:
+
+- protocol must be http(s) — blocks `file:`, `ftp:`, `javascript:` …
+- blocks `localhost`, `*.localhost`, `*.local`, `*.internal`, `*.home.arpa`
+- blocks single-label hostnames (intranet boxes)
+- blocks IPv4 literals in loopback / RFC1918 / link-local 169.254 / CGNAT 100.64–127 /
+  multicast-reserved >= 224, and any IPv6 literal (`[::1]`)
+- everything else (public radio hosts) passes — Radio Browser hands out arbitrary station
+  domains, so a hostname allowlist would break discovery
+
+Failure is a 400 `{"error":"url not allowed"}` (health also echoes the offending url);
+nothing is fetched.
+
+Verified live (deployed rideshare-api, version 261f0f3b):
+- `/nowplaying?url=169.254.169.254` → **400** (was 200 with `"no icy-metaint header"`)
+- `/health?urls=` metadata / 127.0.0.1 / 10.x / 172.16 / 192.168 / [::1] / file:// /
+  `metadata.google.internal` / `intranet` → **400**
+- good station: `/nowplaying` → 200 `"Jinsang - september rain"`; `/health` → 200 ok
+- `/apd/area`, `/news`, `/pluto/proxy` untouched → 200.
+- App path re-checked in Chromium: playing a music station still gets the ICY title
+  (`pl-track` = "Jinsang - september rain") through the guarded route — 200.
+
+Guard unit-tested against 18 URLs (public pass, private/loopback/IPv6/single-label/meta
+fail): all pass.

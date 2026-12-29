@@ -30,6 +30,32 @@ function json(body, status = 200) {
   });
 }
 
+/* ── 0 · Outbound fetch guard (SSRF) ────────────────────────────────── */
+// /health and /nowplaying fetch a URL the caller supplies, which makes them
+// open fetch primitives: cloud metadata, loopback services, RFC1918 hosts and
+// dotted internal names must never be reachable. Public radio hosts stay
+// allowed because Radio Browser hands out arbitrary station domains.
+function urlAllowed(raw) {
+  let u;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") ||
+      h.endsWith(".internal") || h.endsWith(".home.arpa")) return false;
+  // single-label name (no dot) — intranet box, not a public host
+  if (!h.includes(".")) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) {
+    const [a, b] = h.split(".").map(Number);
+    if (a === 10 || a === 127 || a === 0 || a === 169 && b === 254) return false;
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && b === 168) return false;
+    if (a === 100 && b >= 64 && b <= 127) return false;   // carrier-grade NAT
+    if (a >= 224) return false;                            // multicast / reserved
+  }
+  if (h.includes(":")) return false;                       // IPv6 literal
+  return true;
+}
+
 /* ── 1 · Stream health ──────────────────────────────────────────────── */
 // Probe each URL with a short GET and report status + content type.
 // A channel is "ok" when it answers 200 with an audio/video-ish body.
@@ -59,6 +85,8 @@ async function handleHealth(url) {
   const urls = (url.searchParams.get("urls") || "").split(",").map((s) => s.trim()).filter(Boolean);
   if (!urls.length) return json({ error: "urls required" }, 400);
   if (urls.length > 60) return json({ error: "too many urls" }, 400);
+  const bad = urls.find((u) => !urlAllowed(u));
+  if (bad) return json({ error: "url not allowed", url: bad }, 400);
   const results = await Promise.all(urls.map(async (u) => ({ url: u, ...(await probe(u)) })));
   return json({ checked: results.length, results });
 }
@@ -104,6 +132,7 @@ async function icyTitle(url) {
 async function handleNowPlaying(url) {
   const target = url.searchParams.get("url");
   if (!target) return json({ error: "url required" }, 400);
+  if (!urlAllowed(target)) return json({ error: "url not allowed" }, 400);
   const r = await icyTitle(target);
   return json(r);
 }
