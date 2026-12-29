@@ -1983,3 +1983,44 @@ broken `naturalWidth`, zero horizontal overflow at 390 / 1280; thumbnail click
 swaps the main image and caption; keyboard arrows work. No theme block exists
 on the static pages (they are dark-only), so the light-theme rule does not
 apply here. `sitemap.xml` lastmods bumped to 2026-12-29.
+
+## Website v2: screens woven into the page design (2026-12-29)
+
+Devin: "i wanted the screens to be more appropriately placed throughout the
+design of the site, not just thrown on the homepage." The thumbnail gallery
+came off; every shot now sits next to the copy it illustrates.
+
+**index.html**
+- Hero is two columns: headline + copy left, the home screen in an iPad frame
+  right (`hero-art`; stacks below 880px).
+- The six emoji feature cards became alternating screen/copy showcases in
+  `.showcase` — Music, Watch, Ride, Discover, Weather, About. Kicker + h3 +
+  paragraph beside the framed screenshot; art flips sides every row via
+  `.show:nth-child(even) .show-art{order:2}` (single-column below 860px, order
+  reset).
+- Under the setup steps: "Step 3, up close" — the driver settings sheet with a
+  short paragraph on what's in it.
+- Final CTA is a two-column block with the player screen left of the
+  "Give your passengers a better 20 minutes." copy (art drops below on mobile).
+- Old `#screens` section, its script, and the nav link removed.
+
+**guide.html** — `.fig` figure blocks pair copy with a smaller iPad frame:
+Step 2 → home screen ("the app's resting state between rides"), Step 3 →
+player (caption ties the volume slider to the volume-etiquette tip right
+below), Step 4 → settings sheet. Steps 1 and 5 stay text-only — they're about
+the mount and the reset gesture, not a screen.
+
+**tools/capture-shots.py** — now also captures the settings sheet: dispatches
+`pointerdown` on `#wordmark` and waits past the 1200 ms long-press timer.
+`shots/web/settings.webp` (16 KB) joins the set; 10 WebP files now live.
+
+**Known gap:** a screenshot cannot show Step 1 (physical mount) or the
+triple-tap reset — those steps stay text-only on purpose. If we ever want the
+reset step illustrated, a short screen recording would be the medium, not a
+still.
+
+Verified locally: 0 broken images, 0 horizontal overflow at 390px (index and
+guide), every `/shots/web/*.webp` referenced by a page exists in the repo,
+gallery selectors (`shot-main`, `shot-cap`, `#screens`) fully gone. Live
+deploy confirmed: hero-art + showcase + how-settings serve on `/`, 5
+`.fig-ipad` blocks on the guide, `settings.webp` 200.
