@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-32">
+<meta name="build" content="rs-2026-12-29-33">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -273,8 +273,9 @@
      (clamp ~19px top and bottom) would crush the text in a half-height card. */
   .hc-col .hcard-light{flex:0.3 1 0; justify-content:center; padding:8px 18px;}
   .hcard-light .hc-k{white-space:nowrap; display:flex; align-items:center; justify-content:space-between; gap:8px;}
-  .hcard-light .hc-emoji{font-size:clamp(16px,1.6vw,22px); letter-spacing:0;
-    margin-left:auto; filter:saturate(1.1);}
+  .hcard-light .hc-svg{width:clamp(16px,1.6vw,22px); height:clamp(16px,1.6vw,22px);
+    margin-left:auto; flex:none; color:var(--ink-dim);}
+  body[data-theme="light"] .hcard-light .hc-svg{color:var(--ink-dim);}
   .hc-col .hcard-light .hc-s{display:none;}   /* no room at half height */
   /* The shared .hc-t is a -webkit-box with line-clamp, which collapses the
      text box inside a short flex item — force a normal block here. Higher
@@ -1991,7 +1992,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     var lb = document.createElement("button");
     lb.className = "hcard hcard-sm hcard-light"; lb.id = "home-light";
     lb.innerHTML = '<span class="hc-glow"></span>' +
-      '<span class="hc-k">Light<span class="hc-emoji" id="home-light-e">☀️</span></span>' +
+      '<span class="hc-k">Light<svg class="hc-svg" id="home-light-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span>' +
       '<span class="hc-t" id="home-light-t">Max</span>' +
       '<span class="hc-s">Tap to cycle</span>';
     lb.addEventListener("click", function(){ cycleLight(); });
