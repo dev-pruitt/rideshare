@@ -1564,3 +1564,59 @@ Bluetooth, before blaming the app.)
 
 - Where the passenger controls render.
 - Ride-2 magnet-noise remains unattributed.
+
+## Build -24 (rs-2026-12-29-24) — volume ceiling + passenger volume/light controls
+
+Built on top of the spec in the build -23 section (that spec is now IMPLEMENTED,
+items 1–6). Two things shipped:
+
+**Volume model is now two-tier.**
+- `settings.masterVol` = the CEILING (driver-only, Settings → Sound). Slider
+  0–100, default 100. Because music and TV are level-matched (WAATCH_TRIM +
+  gain map), one ceiling covers both.
+- `settings.passengerVol` = the live level, set by the back-seat control.
+  `userVol()` = `min(masterVol, passengerVol)/100`, clamped to 1.
+- A stored `passengerVol` above the ceiling is clamped on load, and moving the
+  ceiling re-clamps the passenger control live (verified: ceiling 40 while
+  passenger is at 100 → passenger drops to 40, slider max 40).
+- The old `musicVol`/`tvVol` fields are gone (build -23). Migration reads
+  `masterVol` first, else `musicVol`, into `masterVol`.
+
+**Passenger controls (back seat), in the player dock under the controls row.**
+- `#passdock` — Volume slider (`#vol-pass`, max = the ceiling) + Light, four
+  stops: Max / Medium / Low / Off. All persisted in rs.settings.v1.
+- `settings.light` drives `#dim-veil`, a fixed full-screen black layer over the
+  whole app (z-index 9000): opacity 0 / .35 / .65 / 1 for max/medium/low/off.
+  It is a CSS veil, NOT panel brightness — a PWA cannot touch the display
+  backlight. Off sets pointer-events:auto so a tap on the veil wakes it back
+  to Max; `body.standby` is toggled with it.
+- Off = standby: pauses audio + both video elements; waking resumes the
+  current channel.
+- `syncPassengerUi()` paints the dock + veil; called from openSettings(), from
+  every control change, and once at boot (before show("home")).
+
+### Bugs found and fixed during the build
+
+- `.passseg` had to be its own class. The shared `.seg button` selectors
+  (applyPlatform / theme) toggle `.on` across ALL `.seg button` — with the dock
+  using `.seg` too, all four light buttons went `on` at once and the theme
+  switch would have repainted them. Renamed to `.passseg`; only the dock's own
+  syncPassengerUi() sets `.on` now.
+- Theme contrast: in the theater player the meta block forces white text, which
+  leaked into the dock; and `.passdock` labels used `--ink-dim` (#5c626e) on
+  the light panel = 3.4:1. Both themes now measured AA: dark lab/seg 8.0:1,
+  on 21:1; light lab/seg 17.2:1, on 18.7:1 (on = --ink bg, --invert text).
+- Light theme "on" needed its own rule: `body[data-theme="light"]
+  .passdock .passseg button{color:var(--ink)}` out-specifies the two-class
+  `.on` rule, so without it the active pill was #111214 on #111214.
+
+### Still open
+
+- Where the passenger controls render: the dock is on the PLAYER screen (under
+  the controls row) — works for music AND video. In full-screen theater the
+  dock is inside the meta bar that fades after 5 s (a tap brings it back).
+  If the driver wants them on every screen / in the rail instead, that is a
+  placement change, not a control change.
+- Ride-2 magnet-noise remains unattributed. Unaffected by this build.
+- WATCH_TRIM still needs a re-measure in the car at the new single-volume
+  ladder (old 10/14/18 → expect ~26/28/30).
