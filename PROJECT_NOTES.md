@@ -998,3 +998,40 @@ landed: 32 tiles, canvas 895×709, 30 places, 8 chips, controls present. Drag �
 (no snap-back), Recenter shows → click → recentred & hidden. Zoom + works, no z17 tiles
 requested (noData 0). Pan far → place names change (Sunrise Bank… → The Apothecary…), list
 14, Overpass refetched. node --check OK.
+
+## Settings: Force sync + Music/TV volume sliders (build rs-2026-12-28-7)
+
+Devin asked for two things in Settings:
+1. "the option to force sync with fixes and/or updates"
+2. "a volume control for the music and the TV shows with the defaults pre-set"
+
+### Force sync (Maintenance)
+A **Sync now** button beside a status line ("Checks for a newer build now…
+Current: rs-…"). On click: clears the 60 s throttle (`buildChecked = 0`), fetches
+`app.html?buildcheck=<ts>` with `cache:no-store` + `Pragma:no-cache`, and parses the
+`<meta name="build">` stamp.
+- **Different build** → writes `rs.reloading`, then `location.replace(pathname + "?sync=<ts>")`
+  — a fresh URL defeats the GitHub Pages HTML TTL; the stale-build guard would normally
+  only notice on visibilitychange/focus.
+- **Same build** → clears Cache Storage (if any) and shows "Up to date — build rs-…".
+- **Offline** → "Could not reach the server — check the connection."
+At startup a `?sync=` URL is stripped with `history.replaceState` so the address bar stays clean.
+
+### Volume sliders (Sound section, above Screen)
+Two range inputs, 0–100 in steps of 5, default **80 %** each (`settings.musicVol` /
+`settings.tvVol`, persisted in `rs.settings.v1`, validated 0–100 on load):
+- **Music** → both `audio` and `audioEng` `.volume`
+- **TV** → both `video` and `videoEng` `.volume`
+`applyUserVolume()` runs on startup and on every `input` event; the readout updates live.
+Using the element's own `.volume` covers the plain element AND the CORS Web Audio path,
+since the gain node sits downstream and its multiplier still applies. Twitch (iframe) has
+no volume hook — unchanged.
+
+### Verified (build -7, Playwright)
+- Settings opens via wordmark long-press: Source section shows "Music volume 80% / TV volume 80%",
+  sliders rendered, both themes (light + dark) read correctly.
+- Slider change → element volumes 0.3 / 0.55, labels 30% / 55%, localStorage `musicVol:30`,
+  `tvVol:55`; reload restores 0.3 / 0.55.
+- Force sync, same build → "Up to date — build rs-2026-12-28-7".
+- Force sync, mocked newer build (rs-TEST-99) → navigates to `?sync=<ts>`, reloads, URL cleaned
+  back to `/app.html`; no console errors.

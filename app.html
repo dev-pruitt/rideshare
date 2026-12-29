@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-28-6">
+<meta name="build" content="rs-2026-12-28-7">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -698,6 +698,17 @@ body.flat-mode .flatbadge{display:inline-block;}
     background:var(--surface-2); font-size:14px; font-weight:600;}
   #settings .smallbtn.primary{background:var(--ink); color:var(--invert); border-color:transparent;}
   #settings .kv{font-size:13px; color:var(--ink-dim);}
+  #settings input[type="range"]{-webkit-appearance:none; appearance:none; width:100%; height:30px;
+    background:transparent; margin:0; touch-action:none;}
+  #settings input[type="range"]::-webkit-slider-runnable-track{height:6px; border-radius:3px;
+    background:var(--surface-3);}
+  #settings input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none; width:26px; height:26px;
+    border-radius:50%; background:var(--ink); border:0; margin-top:-10px;
+    box-shadow:0 1px 4px rgba(0,0,0,.35);}
+  #settings input[type="range"]::-moz-range-track{height:6px; border-radius:3px; background:var(--surface-3);}
+  #settings input[type="range"]::-moz-range-thumb{width:26px; height:26px; border-radius:50%;
+    background:var(--ink); border:0;}
+  #settings .volval{font-weight:500; color:var(--ink-dim); font-variant-numeric:tabular-nums;}
   #settings .row.col{flex-direction:column; align-items:stretch; gap:8px;}
   #settings .row.col .lab{font-size:13px;}
   #settings .pfselect{background:var(--panel-2); color:var(--ink); border:1px solid var(--line);
@@ -984,6 +995,20 @@ body.flat-mode .flatbadge{display:inline-block;}
     </div>
 
     <div class="sec">
+      <h3>Sound</h3>
+      <div class="row col">
+        <div class="lab">Music volume <span class="volval" id="vol-music-val">80%</span></div>
+        <input type="range" id="vol-music" min="0" max="100" step="5" value="80" aria-label="Music volume">
+        <div class="hint">Applies to every music station. Default 80%.</div>
+      </div>
+      <div class="row col">
+        <div class="lab">TV volume <span class="volval" id="vol-tv-val">80%</span></div>
+        <input type="range" id="vol-tv" min="0" max="100" step="5" value="80" aria-label="TV volume">
+        <div class="hint">Applies to Watch and Pluto channels. Default 80%.</div>
+      </div>
+    </div>
+
+    <div class="sec">
       <h3>Screen</h3>
       <div class="row">
         <div>
@@ -1124,6 +1149,13 @@ body.flat-mode .flatbadge{display:inline-block;}
       <div class="row">
         <div class="lab">Reload the app</div>
         <button class="smallbtn" id="set-reload">Reload</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="lab">Force sync</div>
+          <div class="hint" id="set-sync-note">Checks for a newer build now and reloads if there is one.</div>
+        </div>
+        <button class="smallbtn" id="set-sync">Sync now</button>
       </div>
     </div>
 
@@ -1348,7 +1380,9 @@ body.flat-mode .flatbadge{display:inline-block;}
     theme: "auto",         // "auto" follows the device; "dark" / "light" pin it
     homeBg: "auto",        // "auto" = weather + theme; or a named colour from HOME_BG
     stillResetMin: 0,      // minutes of no movement before the ride timer resets; 0 = off
-    flatMode: false        // volume master switch: ON = raw streams, no gain map
+    flatMode: false,       // volume master switch: ON = raw streams, no gain map
+    musicVol: 80,          // % — music stations (default 80)
+    tvVol: 80              // % — Watch / Pluto channels (default 80)
   };
   try {
     var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -1361,6 +1395,8 @@ body.flat-mode .flatbadge{display:inline-block;}
       if (typeof saved.stillResetMin === "number") settings.stillResetMin = saved.stillResetMin;
       if (typeof saved.topSpace === "number" && saved.topSpace >= 0 && saved.topSpace <= 120) settings.topSpace = saved.topSpace;
       if (saved.flatMode === true) settings.flatMode = true;
+      if (typeof saved.musicVol === "number" && saved.musicVol >= 0 && saved.musicVol <= 100) settings.musicVol = saved.musicVol;
+      if (typeof saved.tvVol === "number" && saved.tvVol >= 0 && saved.tvVol <= 100) settings.tvVol = saved.tvVol;
     }
   } catch(e){}
   function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
@@ -1758,6 +1794,11 @@ body.flat-mode .flatbadge{display:inline-block;}
     $("topspace-sel").value = String(settings.topSpace || 0);
     $("homebg-sel").value = settings.homeBg || "auto";
     $("still-sel").value = String(settings.stillResetMin || 0);
+    $("vol-music").value = String(settings.musicVol);
+    $("vol-tv").value = String(settings.tvVol);
+    $("vol-music-val").textContent = settings.musicVol + "%";
+    $("vol-tv-val").textContent = settings.tvVol + "%";
+    $("set-sync-note").textContent = "Checks for a newer build now and reloads if there is one. Current: " + (BUILD_STAMP || "—");
     paintThemeSeg();
     // About me fields
     $("pf-name").value = PROFILE.name;
@@ -1827,6 +1868,59 @@ body.flat-mode .flatbadge{display:inline-block;}
     settings.stillResetMin = parseFloat(this.value) || 0;
     saveSettings();
     stillWarned = 0;
+  });
+  // ── Volume: music and TV sliders ────────────────────────────────────
+  // Both engine elements (CORS Web Audio) and the plain ones obey the
+  // element's own .volume, so one function covers every channel kind.
+  // Twitch is an iframe and has no volume hook — left alone.
+  function applyUserVolume(){
+    var mv = Math.max(0, Math.min(1, settings.musicVol / 100));
+    var tv = Math.max(0, Math.min(1, settings.tvVol / 100));
+    try { audio.volume = mv; audioEng.volume = mv; } catch(e){}
+    try { video.volume = tv; videoEng.volume = tv; } catch(e){}
+  }
+  function bindVolSlider(id, valId, field){
+    var el = $(id);
+    el.addEventListener("input", function(){
+      settings[field] = parseInt(el.value, 10) || 0;
+      $(valId).textContent = settings[field] + "%";
+      saveSettings(); applyUserVolume();
+    });
+  }
+  bindVolSlider("vol-music", "vol-music-val", "musicVol");
+  bindVolSlider("vol-tv", "vol-tv-val", "tvVol");
+
+  // ── Force sync: check for a new build now, ignore the 60 s throttle ──
+  $("set-sync").addEventListener("click", function(){
+    var btn = this, note = $("set-sync-note");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    note.textContent = "Checking for the latest build…";
+    buildChecked = 0;
+    fetch(location.pathname + "?buildcheck=" + Date.now(), { cache: "no-store", headers: { "Pragma": "no-cache" } })
+      .then(function(r){ return r.ok ? r.text() : null; })
+      .then(function(t){
+        if (!t) throw new Error("offline");
+        var m = t.match(/<meta name="build" content="([^"]+)"/);
+        var remote = m && m[1];
+        if (remote && remote !== BUILD_STAMP){
+          note.textContent = "New build " + remote + " found — updating…";
+          try { sessionStorage.setItem("rs.reloading", remote); } catch(e){}
+          // a fresh URL defeats the HTTP cache (GitHub Pages serves HTML with a TTL)
+          location.replace(location.pathname + "?sync=" + Date.now());
+          return;
+        }
+        // Same build: clear any cached copies of the data files and say so.
+        if (window.caches && caches.keys){
+          caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); }).catch(function(){});
+        }
+        note.textContent = "Up to date — build " + (remote || BUILD_STAMP);
+        btn.disabled = false;
+      })
+      .catch(function(){
+        note.textContent = "Could not reach the server — check the connection.";
+        btn.disabled = false;
+      });
   });
   Array.prototype.forEach.call(document.querySelectorAll("#plat-seg button"), function(b){
     b.addEventListener("click", function(){
@@ -3841,6 +3935,10 @@ body.flat-mode .flatbadge{display:inline-block;}
   window.addEventListener("pageshow", checkForNewBuild);
 
   // ── Startup ───────────────────────────────────────────────────────
+  // After a Force sync reload the URL carries ?sync=<ts>; put it back clean.
+  try {
+    if (/[?&]sync=/.test(location.search)) history.replaceState(null, "", location.pathname);
+  } catch(e){}
   loadProfile();
   applyTheme();
   applyTopSpace();
@@ -3851,6 +3949,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   applyPlatform();
   paintThemeSeg();
   applyFlatMode();
+  applyUserVolume();
   show("home");
 })();
 </script>
