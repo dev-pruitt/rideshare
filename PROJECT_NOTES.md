@@ -1682,3 +1682,36 @@ rules), `#rail` got `#rail-power` at the end, `#theater-panel` added after
 under the player `.controls`, and the JS passenger block rewritten
 (`LIGHT_ORDER`, `LIGHT_NAMES`, `lightIndex()`, `cycleLight()`,
 `syncPassengerUi()` + volume row sync, `vol-pass` input handler).
+
+## Build -27 (rs-2026-12-29-27) — light button out of the rail, floating top-right
+
+Devin: "i dont want it in the bar at all." (after -25 put it at the bottom of
+the rail and -26 moved it to the top — the case covers the rail's edges either
+way.)
+
+- **Removed `#rail-power` from the nav entirely.** The rail is back to its 9
+  items (wordmark + 8 nav buttons).
+- **`#light-panel` / `#tp-light` is now the only light control**, a floating
+  pill top-right (`position:fixed; top:calc(var(--safe-top)+10px); right:16px;
+  z-index:60`) on **every** screen, not just full screen. It shows the state
+  text ("Max"/"Medium"/"Low"/"Off") next to the power icon — `#tp-light-lbl`.
+  Same cycle: Max -> Medium -> Low -> Off -> Max. Still drives `#dim-veil`,
+  still wakes on a veil tap.
+- **Home exception:** the home header widgets (trip/weather/about) reach the
+  top-right corner, so `body.home-screen #light-panel{top:calc(var(--safe-top)
+  + 130px)}` drops the button over the hero's top-right instead. `home-screen`
+  is a new body class toggled by `show()` (`name === "home"`). Verified no
+  overlap with the hero's "Choose ›" affordance.
+- Verified: rail has no `#rail-power`; button visible on home/music/news/map/
+  theater; cycles + veil + wake; contrast 21:1 dark / 17:1 light; console clean.
+- Full screen: the pill turns white-on-picture (same as the other theater
+  controls) via `body.theater #tp-light`.
+
+### Still open
+
+- Ride-2 magnet-noise remains unattributed. WATCH_TRIM still needs a car
+  re-measure at the new ladder.
+- Light-theme rail contrast (2.6:1 on `--ink-dim`) is still a pre-existing
+  issue for the rail buttons — untouched.
+- The TV grid didn't render its Pluto cards in the local Chromium session
+  (pchips only) — recheck on the iPad.
