@@ -1312,3 +1312,28 @@ Verified at 1194: BUTTON, cursor pointer, 203×108 (unchanged), 0 overflow; clic
 `map` active, 32 leaflet tiles painted, 0 page errors. Light and dark both screenshot
 checked (card tokens unchanged, text white on dark, ink on light). At 760: 199 px wide,
 0 overflow. Build stamp rs-2026-12-29-15.
+
+## Build -16 (rs-2026-12-29-16) — reset only on purpose: no more screen-wide triple-tap
+
+Two complaints, both real:
+
+1. **The full-screen reset pad was the whole screen** — `body.theater #fs-reset{inset:0}`
+   covered the entire picture, so a rider tapping around in full-screen video could trip a
+   reset after three taps. Now a corner hotspot: `top:0; left:0; width:120px; height:100px`
+   (still `z-index:1`, under the meta bar, so the real buttons work). Three quick taps in
+   the top-left corner reset; three taps anywhere else on the picture just show the bar.
+2. **The old document-wide 10-tap reset was still live** (`RESET_TAPS = 10, RESET_WINDOW
+   = 3000`, `document.addEventListener("pointerdown", …)`) — so ten idle taps anywhere in
+   the app wiped the session. Removed the listener and the two constants; the only reset
+   paths left are the wordmark triple-tap, the full-screen corner hotspot, and Settings →
+   Reset now (`resetAll()` kept for that button). `var taps = []` kept because
+   `resetSession()` clears it and the swallow-click guard still uses `swallowUntil`.
+
+**Docs said 10-tap** — the FAQ (visible + JSON-LD), the guide, and the landing page all
+described the removed gesture. Rewritten to the wordmark triple-tap (and the corner in
+full screen). `grep -ri "10-tap\|ten times\|10 times"` across all five pages → none.
+
+Verified in Chromium at 1194: 10 taps mid-screen → no reset (player still on Litt Live
+Lofi); wordmark triple-tap → home + LITT Live Yacht Rock (the new default); full-screen
+hotspot 120×100 (was 1194×834), centre triple-tap → stays in theatre, top-left triple-tap
+→ exits and resets to home. 0 page errors. Build stamp rs-2026-12-29-16.

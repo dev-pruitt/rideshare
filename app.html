@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-15">
+<meta name="build" content="rs-2026-12-29-16">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -406,8 +406,10 @@ body.flat-mode .flatbadge{display:inline-block;}
   body.theater #rail{display:none;}
   body.theater .screen{left:0; top:0;}
   body.theater #player .stage{position:fixed; inset:0; background:#000;}
-  body.theater #fs-reset{position:absolute; inset:0; z-index:1; background:transparent;
-    opacity:0; cursor:default; -webkit-tap-highlight-color:transparent;}
+  /* Top-left corner only: full-screen used to reset on three taps ANYWHERE on the
+     picture, which a rider could trip by tapping around. Corner hotspot now. */
+  body.theater #fs-reset{position:absolute; top:0; left:0; width:120px; height:100px; z-index:1;
+    background:transparent; opacity:0; cursor:default; -webkit-tap-highlight-color:transparent;}
   body:not(.theater) #fs-reset{display:none;}
   body.theater #player .art{position:absolute; inset:0; padding:0; background:#000; display:block;}
   body.theater #player .video,
@@ -1429,7 +1431,6 @@ body.flat-mode .flatbadge{display:inline-block;}
   var IDLE_MS = 90000;
   var DEFAULT_CHANNEL = "yacht-rock";   // reset lands here — quiet instrumental bed for the next rider
   var RESET_SCREEN = "home";
-  var RESET_TAPS = 10, RESET_WINDOW = 3000;
 
   // ── Settings (persisted) ──────────────────────────────────────────
   var SETTINGS_KEY = "rs.settings.v1";
@@ -2238,8 +2239,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   // wordmark: one tap → home, three quick taps → session reset.
   // The long-press (settings) lives in the IIFE above and is unaffected —
   // 1.2s hold opens Settings, three crisp taps never reach that timer.
-  // resetSession() is the same thing the old 10-tap did, but it deliberately
-  // leaves the driver profile (rs.profile.v1) and settings (rs.settings.v1)
+  // resetSession() deliberately leaves the driver profile (rs.profile.v1) and settings (rs.settings.v1)
   // alone, so About me survives a reset — only the *session* goes back to
   // "ready for the next rider": trip timer, map trail, current channel.
   var wmTaps = [], WM_TAPS = 3, WM_WINDOW = 1400;
@@ -2272,21 +2272,17 @@ body.flat-mode .flatbadge{display:inline-block;}
     document.addEventListener(ev, armIdle, {passive:true});
   });
 
-  // ── 10-tap reset ─────────────────────────────────────────────────
+  // ── Reset gestures: wordmark triple-tap, and the full-screen top-left corner ──
+  // The old document-wide 10-tap listener is gone on purpose: a reset is only
+  // reachable on purpose now (the wordmark, or the corner hotspot in full
+  // screen), never by a rider idly tapping the screen.
   var taps = [];
   var swallowUntil = 0;
-  document.addEventListener("pointerdown", function(e){
-    // the wordmark has its own 3-tap gesture; don't race it with the 10-tap
-    if (e.target && e.target.closest && e.target.closest("#wordmark")) return;
-    var now = Date.now();
-    taps.push(now);
-    taps = taps.filter(function(t){ return now - t <= RESET_WINDOW; });
-    if (taps.length >= RESET_TAPS){ taps = []; resetAll(); }
-  }, {passive:true});
 
   // Session reset — everything a rider would see is wiped back to defaults,
   // but the driver's own data (profile, settings, theme, platform) is NOT
-  // touched. Used by both the wordmark triple-tap and the legacy 10-tap.
+  // touched. Used by the wordmark triple-tap, the full-screen corner hotspot
+  // and the Settings "Reset now" button.
   function resetSession(){
     taps = [];
     swallowUntil = Date.now() + 700;
@@ -2301,7 +2297,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (def) playChannel(def, { silent: true });
     armIdle();
   }
-  // legacy entry point (kept so the 10-tap handler and the Settings button work)
+  // kept for the Settings "Reset now" button
   function resetAll(){ resetSession(); }
   document.addEventListener("click", function(e){
     // Only swallow clicks for the brief moment after a reset actually fired.
@@ -2747,10 +2743,11 @@ body.flat-mode .flatbadge{display:inline-block;}
 
   // ── Full-screen reset pad ──────────────────────────────────────
   // In full screen the rail (and its wordmark) is gone, so the driver has no
-  // way back to a fresh screen. An invisible pad over the picture takes three
-  // quick taps in a 1.4 s window and calls the same resetSession() the
-  // wordmark's triple-tap does. The pad is transparent (opacity 0, no
-  // background) and sits under the meta bar so the real buttons still work.
+  // way back to a fresh screen. An invisible hotspot in the TOP-LEFT CORNER
+  // takes three quick taps in a 1.4 s window and calls the same resetSession()
+  // the wordmark's triple-tap does. It used to cover the whole picture, so a
+  // rider tapping around could reset the app — it is 120x100 px now, out of
+  // the way, and only reachable deliberately.
   (function(){
     var pad = $("fs-reset");
     if (!pad) return;
