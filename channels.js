@@ -8,9 +8,10 @@
 // stream-verified at add time. Local NM stations lead the list.
 window.CHANNELS = [
   // ── MUSIC · AD-FREE (commercial-free streams — the defaults) ─────────
-  // The app resets to this one (see DEFAULT_CHANNEL in index.html) — a quiet,
+  // The app resets to this one (see DEFAULT_CHANNEL in app.html) — a quiet,
   // lyric-free bed for a new rider while the driver pulls out.
   { id: "lofi-chill",   name: "Litt Live Lofi",       short: "LF",  category: "music", tag: "Lo-Fi", ads: true, accent: "#8ecae6", url: "https://das-sa39.cdnstream1.com/5582_128", note: "Chill instrumental lofi", meta: null },
+  { id: "yacht-rock",   name: "LITT Live Yacht Rock", short: "YR",  category: "music", tag: "Classic", ads: true, accent: "#2a9d8f", url: "https://das-sa39.cdnstream1.com/5605_128", note: "Soft rock · 70s–80s", meta: null },
   { id: "rp-main",      name: "Radio Paradise",       short: "RP",  category: "music", tag: "Public Radio", ads: false, accent: "#f4a261", url: "https://stream.radioparadise.com/mp3-128",      note: "Eclectic mix", meta: null },
   { id: "rp-mellow",    name: "RP Mellow",            short: "RM",  category: "music", tag: "Public Radio", ads: false, accent: "#e9c46a", url: "https://stream.radioparadise.com/mellow-128",   note: "Calm & acoustic", meta: null },
   { id: "rp-rock",      name: "RP Rock",              short: "RR",  category: "music", tag: "Public Radio", ads: false, accent: "#e76f51", url: "https://stream.radioparadise.com/rock-128",     note: "Classic & modern rock", meta: null },

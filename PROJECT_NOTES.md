@@ -1274,3 +1274,22 @@ Verified live:
   `/events` → 200, zero rss2json calls, 0 page errors.
 
 Build stamp rs-2026-12-29-13; node --check OK on app script and worker.
+
+## Build -14 (rs-2026-12-29-14) — default station is now Yacht Rock (was Lo-Fi)
+
+`DEFAULT_CHANNEL` in `app.html` → `"yacht-rock"`; new row in `channels.js`:
+`{ id: "yacht-rock", name: "LITT Live Yacht Rock", short: "YR", category: "music",
+tag: "Classic", accent: "#2a9d8f", url: "https://das-sa39.cdnstream1.com/5605_128",
+note: "Soft rock · 70s–80s" }` — same LITT Live CDN host as the Lo-Fi default
+(das-sa39.cdnstream1.com), verified HTTPS + `Access-Control-Allow-Origin` echo, 128 kbps
+MP3, so the CORS audio engine path works without changes.
+
+- The old Lo-Fi row stays in the table (id `lofi-chill`, still under the `Lo-Fi` chip) —
+  only the reset default moved. Channel count 54 → 55 music rows.
+- `channels.js?v=7` → `?v=8` so the new table is fetched, not the cached one.
+- Site copy: "54 hand-picked stations" → "55" in `index.html` and `how-it-works.html`.
+- Verified in Chromium at 1194: `window.CHANNELS.length` 72 (55 music), `yacht-rock`
+  present, Settings → **Reset now** lands the player on `LITT Live Yacht Rock` and the
+  ICY reader shows a live track (`Michael McDonald - Sweet Freedom (Live)`), 0 page errors.
+
+Build stamp rs-2026-12-29-14.
