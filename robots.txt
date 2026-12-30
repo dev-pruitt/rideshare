@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
 
-# Back Seat — the landing page is the site root; the passenger app is /app.html.
+# Back Seat — the landing page is the site root; the passenger app is /app.
 Sitemap: https://www.rideshare.t64.org/sitemap.xml

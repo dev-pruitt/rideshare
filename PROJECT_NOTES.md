@@ -2176,3 +2176,19 @@ workflow both stayed queued. To get the app off the old build:
 
 **Verified live at 21:16 UTC: build -40 on www.rideshare.t64.org.** Rollback: point the
 www CNAME back at dev-pruitt.github.io (proxied false) and GH Pages resumes where it was.
+
+## Build -42 (rs-2026-12-30-42) — Flip follows what's playing
+
+Bug: the Flip button on the player always listed the Pluto TV line-up, even while a music
+station was playing — so on the Music screen it was flipping TV channels.
+
+Fix in `flipList()` (app.html): it now reads `state.channel.category`. Music rows flip
+through the music rows in `channels.js` (86 stations, Twitch excluded); TV rows flip
+through the Pluto line-up. The preview card also adapts: kicker "Flipping stations" vs
+"Flipping channels", button "Listen" vs "Watch", the progress bar is hidden for music
+(no now/next timeline), and `guideLoad()` is only called for `pluto-*` ids — the old code
+asked the guide endpoint for music rows too.
+
+Verified in the browser at 1194: a music station → Flip → 86-station list, Prev/Next step
+through stations, Listen commits; a Pluto channel → Flip → "Flipping channels", now/next
++ progress, Watch commits. Both paths confirmed by reading back `#pl-name` after commit.

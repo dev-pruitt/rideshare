@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-40">
+<meta name="build" content="rs-2026-12-30-42">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -3198,32 +3198,45 @@ body.flat-mode .flatbadge{display:inline-block;}
   // player while the current channel keeps going. Next/Prev move the
   // highlight, Watch commits, Flip again (or Escape) closes.
   var flip = { open: false, list: [], i: -1 };
+  // The flip list follows whatever is playing: Music flips through the music
+  // rows, Watch flips through the live TV line-up. (It used to always hand
+  // back the Pluto list, so on a music row Flip previewed TV channels.)
   function flipList(){
+    var cat = state.channel ? state.channel.category : state.kind;
+    if (cat === "music")
+      return (window.CHANNELS || []).filter(function(c){ return c.category === "music" && !c.twitch; });
     if (!plutoCache) plutoCache = (window.PLUTO_CHANNELS || []).map(plutoToChannel);
     return plutoCache || [];
   }
   function flipPaint(){
     var c = flip.list[flip.i];
     if (!c) return;
+    var music = c.category === "music";
     $("tvf-n").textContent = c.name || "—";
-    var g = guide.byId[plutoIdOf(c)];
+    var isPluto = /^pluto-/.test(c.id || "");
+    var g = isPluto ? guide.byId[plutoIdOf(c)] : null;
     $("tvf-on").textContent = g && g.now ? g.now.title || "" : (c.note || "");
     $("tvf-nx").textContent = g && g.next ? "Next: " + g.next.title : "";
     $("tvf-bar").style.width = guidePct(g) + "%";
-    // fill anything missing for this channel
-    if (!g) guideLoad([c]);
+    $("tvf-bar").parentNode.style.display = (music || !g) ? "none" : "";
+    document.querySelector("#tv-flip .tvf-k").textContent = music ? "Flipping stations" : "Flipping channels";
+    $("tvf-ok").textContent = music ? "Listen" : "Watch";
+    // only Pluto rows have a now/next timeline to fetch
+    if (isPluto && !g) guideLoad([c]);
   }
   function flipOpen(){
     var list = flipList();
     if (!list.length) return;
     flip.list = list;
-    var cur = state.channel ? plutoIdOf(state.channel) : "";
+    var cur = state.channel ? state.channel.id : "";
     flip.i = 0;
-    for (var k = 0; k < list.length; k++) if (plutoIdOf(list[k]) === cur) { flip.i = k; break; }
+    for (var k = 0; k < list.length; k++) if (list[k].id === cur) { flip.i = k; break; }
     flip.open = true;
     document.body.classList.add("flipping");
-    guideLoad([list[flip.i]]);
-    guideLoad(list);
+    if (/^pluto-/.test(list[flip.i].id || "")){
+      guideLoad([list[flip.i]]);
+      guideLoad(list);
+    }
     flipPaint();
   }
   function flipClose(){ flip.open = false; document.body.classList.remove("flipping"); }
