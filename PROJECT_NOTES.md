@@ -2214,3 +2214,22 @@ unchanged: dim + glass bubble, 14 s auto-dismiss, ✕ to close early.
 
 Checked in both themes at 1194: dark (glass over Home) and light (white bubble, dark
 text, accent kicker) both read correctly.
+
+## Build -45 (rs-2026-12-30-45) — Welcome is now a 3-tap tutorial
+
+The old card was a paragraph wall of small print — unreadable in a dark car at speed.
+Replaced with a guided tutorial that says one thing at a time:
+
+1. **Intro**: the dimmed screen with a single huge word "Welcome" and "Tap anywhere
+   to get started" (pulsing). Tap advances.
+2. **Step 1 of 2**: the Music rail button is spotlit (a cut-out hole via a 9999px
+   box-shadow, accent outline) and a big card sits to its right: "MUSIC — Tap here
+   for radio".
+3. **Step 2 of 2**: same for Watch: "WATCH — Tap here for free live TV".
+4. Tap again → fades out. 14 s with no tap dismisses; ✕ closes early at any time.
+
+`WELCOME_STEPS` is the whole content — add an entry to spotlight another rail button.
+Positions are read from `getBoundingClientRect()` at paint time, so it tracks the
+rail width. Still fires only via the arm chain (triple-tap → halt → pull away);
+`?welcome=1` previews it. Verified at 1194: intro → Music → Watch → dismiss, dark
+and light. The callout is intentionally dark in both themes so contrast is fixed.
