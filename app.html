@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-47">
+<meta name="build" content="rs-2026-12-30-48">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -959,15 +959,62 @@ body.flat-mode .flatbadge{display:inline-block;}
   body.standby #tp-light{color:var(--accent);}
   body.theater #tp-light{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.24); color:#fff;}
   body.theater #tp-light.on{color:#fff; border-color:rgba(255,255,255,.55);}
+
+  /* Light + sound popover: everything a rider can change, on any screen. */
+  #av-pop{position:fixed; top:calc(var(--safe-top) + 62px); right:16px; z-index:8500;
+    display:none; width:min(360px,calc(100vw - 32px)); padding:16px;
+    border-radius:22px; background:var(--glass); border:1px solid var(--line);
+    color:var(--ink); -webkit-backdrop-filter:blur(26px) saturate(1.6);
+    backdrop-filter:blur(26px) saturate(1.6);
+    box-shadow:0 18px 60px var(--shadow);}
+  #av-pop.open{display:block;}
+  #av-pop .avp-row{display:flex; align-items:center; gap:8px; margin-bottom:10px;}
+  #av-pop .avp-k{flex:0 0 48px; font-size:12px; font-weight:700; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--ink-dim);}
+  #av-pop input[type=range]{flex:1 1 auto; min-width:0; accent-color:var(--accent); height:36px;}
+  #av-pop .avp-btn{flex:0 0 40px; width:40px; height:40px; border-radius:50%;
+    display:grid; place-items:center; font-size:20px; font-weight:700; line-height:1;
+    background:var(--surface-2); border:1px solid var(--line); color:var(--ink);}
+  #av-pop .avp-btn:active{background:var(--surface-3);}
+  #av-pop .avp-v{flex:0 0 54px; text-align:right; font-size:13px; font-variant-numeric:tabular-nums;
+    color:var(--ink-dim);}
+  #av-pop .avp-acts{display:flex; gap:8px;}
+  #av-pop .avp-act{flex:1; min-height:44px; border-radius:14px; font-size:14px; font-weight:700;
+    background:var(--surface-2); border:1px solid var(--line); color:var(--ink);}
+  #av-pop .avp-act:active{background:var(--surface-3);}
+  #av-pop .avp-act.on{background:var(--accent); color:var(--ink-on-accent); border-color:transparent;}
+  body.theater #av-pop{background:rgba(20,22,26,.9); color:#fff; border-color:rgba(255,255,255,.2);}
+  body.theater #av-pop .avp-act, body.theater #av-pop .avp-btn{background:rgba(255,255,255,.12); color:#fff;}
+  body.theater #av-pop .avp-k, body.theater #av-pop .avp-v{color:rgba(255,255,255,.7);}
   body[data-theme="light"] .volrow-l, body[data-theme="light"] .volrow-v{color:var(--ink);}
 </style>
 </head>
 <body>
-<div id="light-panel" aria-label="Screen light">
-  <button id="tp-light" aria-label="Screen light: Max">
+<div id="light-panel" aria-label="Light and sound">
+  <button id="tp-light" aria-label="Light and sound">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
-    <span id="tp-light-lbl">Max</span>
+    <span id="tp-light-lbl">Light &amp; sound</span>
   </button>
+</div>
+<div id="av-pop" role="dialog" aria-label="Light and sound">
+  <div class="avp-row">
+    <span class="avp-k">Light</span>
+    <button class="avp-btn" id="avp-light-dn" aria-label="Less light">−</button>
+    <input type="range" id="avp-light" min="0" max="2" step="1" value="0" aria-label="Screen light">
+    <button class="avp-btn" id="avp-light-up" aria-label="More light">+</button>
+    <span class="avp-v" id="avp-light-v">Max</span>
+  </div>
+  <div class="avp-row">
+    <span class="avp-k">Sound</span>
+    <button class="avp-btn" id="avp-vol-dn" aria-label="Quieter">−</button>
+    <input type="range" id="avp-vol" min="0" max="100" step="5" value="80" aria-label="Volume">
+    <button class="avp-btn" id="avp-vol-up" aria-label="Louder">+</button>
+    <span class="avp-v" id="avp-vol-v">80%</span>
+  </div>
+  <div class="avp-acts">
+    <button class="avp-act" id="avp-mute" aria-pressed="false">Mute</button>
+    <button class="avp-act" id="avp-off">Off</button>
+  </div>
 </div>
 <div id="dim-veil" aria-hidden="true">
   <div id="standby-face">
@@ -1702,7 +1749,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     standby: false,        // true while "Off" is active (audio killed, screen dark)
     duResetDay: 1,         // day of month the data-usage report rolls over
     welcome: true,         // welcome tutorial after a reset
-    defaultChannel: ""     // station id a reset lands on; "" = DEFAULT_CHANNEL
+    defaultChannel: "",    // station id a reset lands on; "" = DEFAULT_CHANNEL
+    muted: false           // rider mute (independent of the volume level)
   };
   try {
     var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -1727,6 +1775,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       if (typeof saved.duResetDay === "number" && saved.duResetDay >= 1 && saved.duResetDay <= 28) settings.duResetDay = saved.duResetDay;
       if (saved.welcome === false) settings.welcome = false;
       if (typeof saved.defaultChannel === "string") settings.defaultChannel = saved.defaultChannel;
+      if (saved.muted === true) settings.muted = true;
     }
   } catch(e){}
   function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
@@ -2166,8 +2215,8 @@ body.flat-mode .flatbadge{display:inline-block;}
       '<svg class="hc-svg" id="home-light-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>' +
       '<span class="hc-k">Light</span>' +
       '<span class="hc-t" id="home-light-t">Max</span>' +
-      '<span class="hc-s">Tap to cycle</span>';
-    lb.addEventListener("click", function(){ cycleLight(); });
+      '<span class="hc-s">Tap to adjust</span>';
+    lb.addEventListener("click", function(){ toggleAvPop(); });
     left.appendChild(lb);
     if (left.children.length) box.appendChild(left);
     if (big){
@@ -2389,6 +2438,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   // each other and it made the TV path 2x gain (clipping). Nothing multiplies
   // past unity any more.
   function userVol(){
+    if (settings.muted) return 0;
     var cap = Math.max(0, Math.min(100, settings.masterVol));
     var lvl = Math.max(0, Math.min(100, settings.passengerVol));
     return Math.max(0, Math.min(1, Math.min(cap, lvl) / 100));
@@ -2436,9 +2486,20 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (pv){ pv.max = String(ceiling); pv.value = String(lvl); }
     if (pvv) pvv.textContent = lvl + "%";
     var lbl = $("tp-light-lbl");
-    if (lbl) lbl.textContent = LIGHT_NAMES[settings.light] || "Max";
+    if (lbl) lbl.textContent = "Light & sound";
     var tp = $("tp-light");
-    if (tp){ tp.classList.toggle("on", settings.light !== "max"); tp.setAttribute("data-light", settings.light); tp.setAttribute("aria-label", "Screen light: " + (LIGHT_NAMES[settings.light] || "Max")); }
+    if (tp){ tp.classList.toggle("on", settings.light !== "max" || settings.muted); tp.setAttribute("data-light", settings.light); }
+    // popover reflects state: light 0..2 (max..low), volume, mute, off
+    var al = $("avp-light");
+    if (al){ al.value = String(Math.max(0, Math.min(2, lightIndex()))); }
+    var alv = $("avp-light-v"); if (alv) alv.textContent = LIGHT_NAMES[settings.light] || "Max";
+    var av = $("avp-vol");
+    if (av){ av.max = String(ceiling); av.value = String(lvl); }
+    var avv = $("avp-vol-v"); if (avv) avv.textContent = (settings.muted ? "Muted" : lvl + "%");
+    var mb = $("avp-mute");
+    if (mb){ mb.classList.toggle("on", !!settings.muted); mb.setAttribute("aria-pressed", settings.muted ? "true" : "false"); mb.textContent = settings.muted ? "Unmute" : "Mute"; }
+    var ob = $("avp-off");
+    if (ob){ ob.classList.toggle("on", settings.light === "off"); ob.textContent = settings.light === "off" ? "Wake" : "Off"; }
     var hl = $("home-light-t");
     if (hl) hl.textContent = LIGHT_NAMES[settings.light] || "Max";
     applyLight();
@@ -2498,11 +2559,65 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (pv) pv.addEventListener("input", function(){
       var ceiling = Math.max(0, Math.min(100, settings.masterVol));
       settings.passengerVol = Math.max(0, Math.min(ceiling, parseInt(pv.value, 10) || 0));
+      if (settings.muted) settings.muted = false;
       saveSettings(); applyUserVolume(); syncPassengerUi();
     });
-    var tp = $("tp-light"); if (tp) tp.addEventListener("click", function(e){ e.stopPropagation(); cycleLight(); });
+    var tp = $("tp-light"); if (tp) tp.addEventListener("click", function(e){ e.stopPropagation(); toggleAvPop(); });
+    // outside tap closes the light+sound popover
+    document.addEventListener("click", function(e){
+      if (!avPopOpen()) return;
+      var pop = $("av-pop");
+      if (pop && (pop.contains(e.target) || e.target.closest("#tp-light") || e.target.closest("#home-light"))) return;
+      closeAvPop();
+    });
     var veil = $("dim-veil");
     if (veil) veil.addEventListener("click", function(){ if (settings.light === "off") setLight("max"); });
+  })();
+
+  // ── Light + sound popover (top-right pill, every screen except home) ──
+  function avPopOpen(){ var p = $("av-pop"); return !!(p && p.classList.contains("open")); }
+  function openAvPop(){ var p = $("av-pop"); if (p) p.classList.add("open"); syncPassengerUi(); }
+  function closeAvPop(){ var p = $("av-pop"); if (p) p.classList.remove("open"); }
+  function toggleAvPop(){ if (avPopOpen()) closeAvPop(); else openAvPop(); }
+  (function(){
+    var pop = $("av-pop"); if (!pop) return;
+    // +/− on the light bar steps through max→medium→low
+    function lightStep(d){
+      var i = Math.max(0, Math.min(2, lightIndex() + d));
+      setLight(LIGHT_ORDER[i]);
+    }
+    $("avp-light-dn").addEventListener("click", function(e){ e.stopPropagation(); lightStep(1); });   // dimmer = further down the list
+    $("avp-light-up").addEventListener("click", function(e){ e.stopPropagation(); lightStep(-1); });
+    $("avp-light").addEventListener("input", function(){
+      setLight(LIGHT_ORDER[Math.max(0, Math.min(2, parseInt(this.value, 10) || 0))]);
+    });
+    // volume bar + its +/−
+    function volStep(d){
+      var ceiling = Math.max(0, Math.min(100, settings.masterVol));
+      var v = Math.max(0, Math.min(ceiling, (settings.passengerVol || 0) + d));
+      settings.passengerVol = v;
+      if (settings.muted) settings.muted = false;
+      saveSettings(); applyUserVolume(); syncPassengerUi();
+    }
+    $("avp-vol-dn").addEventListener("click", function(e){ e.stopPropagation(); volStep(-5); });
+    $("avp-vol-up").addEventListener("click", function(e){ e.stopPropagation(); volStep(5); });
+    $("avp-vol").addEventListener("input", function(){
+      var ceiling = Math.max(0, Math.min(100, settings.masterVol));
+      settings.passengerVol = Math.max(0, Math.min(ceiling, parseInt(this.value, 10) || 0));
+      if (settings.muted) settings.muted = false;
+      saveSettings(); applyUserVolume(); syncPassengerUi();
+    });
+    $("avp-mute").addEventListener("click", function(e){
+      e.stopPropagation();
+      settings.muted = !settings.muted;
+      saveSettings(); applyUserVolume(); syncPassengerUi();
+    });
+    $("avp-off").addEventListener("click", function(e){
+      e.stopPropagation();
+      if (settings.light === "off") setLight("max"); else setLight("off");
+    });
+    // the popover must not let taps fall through to the screen beneath
+    pop.addEventListener("click", function(e){ e.stopPropagation(); });
   })();
 
   // ── Force sync: check for a new build now, ignore the 60 s throttle ──

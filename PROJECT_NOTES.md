@@ -2257,3 +2257,22 @@ Settings → Experience gains two rows under the per-screen toggles:
 Verified: toggling Welcome off writes `welcome:false`; picking Litt Live Lofi writes
 `defaultChannel:"lofi-chill"`, and Reset now → Home with pl-name = Litt Live Lofi.
 Dark + light both fine.
+
+## Build -48 (rs-2026-12-30-48) — Light & sound popover on every screen
+
+The corner button no longer cycles the light — it opens a popover with everything a
+rider can set:
+
+- **Light bar** — − / slider / + steps Max → Medium → Low. The slider is 3-stop.
+- **Sound bar** — − / slider / + in 5% steps, capped at the driver's master ceiling.
+  The rider's volume now lives here, so it is reachable on ANY screen (the player's
+  own slider stayed, they share settings.passengerVol).
+- **Mute** — a real mute (settings.muted): userVol() returns 0 while set; the bar
+  shows "Muted"; touching the sound bar or +/− clears it.
+- **Off** — the standby veil (same as the old "off" light level); toggles to "Wake".
+
+The button is now labelled "Light & sound" and is present on every screen except
+Home; on Home the "Light" card opens the same popover (kicker stays short so the
+text fits the half-width card: LIGHT / Max / Tap to adjust). Outside tap closes it;
+inside taps don't fall through. The popover has its own dark-on-light tokens via
+the existing CSS vars + theater overrides (verified both themes at 1194).
