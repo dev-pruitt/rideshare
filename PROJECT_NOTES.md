@@ -2150,3 +2150,29 @@ Stats/Awards subheads render, toggles still save.
 Deploy: pushed as rs-2026-12-30-40. GitHub Pages is still stuck in the same
 Actions-degraded loop (run 52833706745 queued at 20:28Z, previous runs cancelled/errored
 "Page build failed") — live site still serves rs-2026-12-29-38 at write time.
+
+## Deploy moved to Cloudflare Pages (2026-12-30)
+
+GitHub's Pages builder stalled: every build sat `queued` with no runner assigned (GH status
+page: "Run start delays for Actions runners", Actions degraded_performance), and each new
+push cancelled the previous queued build. Legacy `build_type` + `actions/deploy-pages`
+workflow both stayed queued. To get the app off the old build:
+
+- Created CF Pages project `rideshare` (account 7415aa11…, production branch main).
+- Deployed the site folder with `wrangler pages deploy` (uploaded 40 files, 3.2 MB):
+  app.html, index.html, guide.html, how-it-works.html, faq.html, posts.html, channels.js,
+  pluto.js, gain.js, manifest, robots, sitemap, og-card, icons/, shots/.
+- Added `www.rideshare.t64.org` as a custom domain on the Pages project; changed the
+  Cloudflare DNS record for `www.rideshare.t64.org` from CNAME `dev-pruitt.github.io`
+  (proxied false) to CNAME `rideshare-bet.pages.dev` (proxied true). `rideshare.t64.org`
+  (apex) stays a proxied CNAME to github.io and 301s to www — untouched.
+- **Cloudflare Pages strips `.html`**: `/app.html` → 308 → `/app`, `/guide.html` → `/guide`.
+  All links still resolve (200 after redirect), the stale-build guard's `location.pathname`
+  is `/app` and still self-fetches correctly, manifest `start_url: ./app.html` redirects
+  fine. But the canonical URL for the Home Screen install is now `/app`.
+- The repo also now has `.github/workflows/pages.yml` and Pages `build_type=workflow`
+  (set during the failed attempt) — harmless while DNS points at Cloudflare; revert with
+  `gh api -X PUT repos/<owner>/<repo>/pages -f build_type=legacy` if you ever go back to GH.
+
+**Verified live at 21:16 UTC: build -40 on www.rideshare.t64.org.** Rollback: point the
+www CNAME back at dev-pruitt.github.io (proxied false) and GH Pages resumes where it was.
