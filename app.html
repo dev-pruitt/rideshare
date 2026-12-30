@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-43">
+<meta name="build" content="rs-2026-12-30-44">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -5121,6 +5121,9 @@ body.flat-mode .flatbadge{display:inline-block;}
   try {
     if (/[?&]sync=/.test(location.search)) history.replaceState(null, "", location.pathname);
   } catch(e){}
+  // Demo hook: /app?welcome=1 shows the welcome walkthrough on load so the driver
+  // can preview it without arming it through the wordmark. Nothing is stored.
+  try { if (/[?&]welcome=1/.test(location.search)) setTimeout(showWelcome, 600); } catch(e){}
   loadProfile();
   applyTheme();
   applyTopSpace();

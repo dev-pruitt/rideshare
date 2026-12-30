@@ -2204,3 +2204,13 @@ row wraps if the card gets narrow.
 
 Verified at 1194: Flip → card shows four buttons → Exit closes the card, the
 player stays on Litt Live Lofi, body class back to `hasrail`.
+
+## Build -44 (rs-2026-12-30-44) — Preview the welcome walkthrough on demand
+
+`/app?welcome=1` shows the welcome card 600 ms after load, so the driver can see it
+without arming it through the wordmark (triple-tap → halt → pull away). Nothing is
+stored and the flag is not remembered; a normal load is unchanged. The card itself is
+unchanged: dim + glass bubble, 14 s auto-dismiss, ✕ to close early.
+
+Checked in both themes at 1194: dark (glass over Home) and light (white bubble, dark
+text, accent kicker) both read correctly.
