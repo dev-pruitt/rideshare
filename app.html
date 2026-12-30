@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-42">
+<meta name="build" content="rs-2026-12-30-43">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -438,9 +438,11 @@
   #tv-flip .tvf-bar{height:3px; border-radius:2px; background:var(--surface-3); overflow:hidden; margin-top:8px;}
   #tv-flip .tvf-bar i{display:block; height:100%; background:var(--accent); border-radius:2px;}
   #tv-flip .tvf-ctl{display:flex; gap:8px; margin-top:10px;}
+  #tv-flip .tvf-ctl{flex-wrap:wrap;}
   #tv-flip .tvf-ctl button{pointer-events:auto; flex:1; min-height:44px; border-radius:12px;
     background:var(--surface-2); border:1px solid var(--line); font-size:13px; font-weight:650;}
   #tv-flip .tvf-ctl button:active{background:var(--surface-3);}
+  #tv-flip .tvf-ctl #tvf-x{flex:0 0 auto; padding:0 14px; color:var(--ink-dim);}
   body.theater #tv-flip{left:14px;}
 
   /* ── Welcome walkthrough (auto, non-interactive) ─────────────────── */
@@ -1409,6 +1411,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     <button id="tvf-prev" aria-label="Previous channel">‹ Prev</button>
     <button id="tvf-next" aria-label="Next channel">Next ›</button>
     <button id="tvf-ok">Watch</button>
+    <button id="tvf-x" aria-label="Close flip and keep the current channel">✕ Exit</button>
   </div>
 </div>
 
@@ -3255,6 +3258,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   $("tvf-prev").addEventListener("click", function(e){ e.stopPropagation(); flipStep(-1); });
   $("tvf-next").addEventListener("click", function(e){ e.stopPropagation(); flipStep(1); });
   $("tvf-ok").addEventListener("click", function(e){ e.stopPropagation(); flipCommit(); });
+  $("tvf-x").addEventListener("click", function(e){ e.stopPropagation(); flipClose(); });
   document.addEventListener("keydown", function(e){
     if (!flip.open) return;
     if (e.key === "ArrowLeft") flipStep(-1);

@@ -2192,3 +2192,15 @@ asked the guide endpoint for music rows too.
 Verified in the browser at 1194: a music station → Flip → 86-station list, Prev/Next step
 through stations, Listen commits; a Pluto channel → Flip → "Flipping channels", now/next
 + progress, Watch commits. Both paths confirmed by reading back `#pl-name` after commit.
+
+## Build -43 (rs-2026-12-30-43) — Flip gets an Exit button
+
+The flip card could only be dismissed by pressing Flip again or Escape — on a
+touchscreen there was no obvious way out. Added a fourth control `#tvf-x`
+("✕ Exit") to the right of Prev / Next / Listen-Watch; it calls `flipClose()`
+without committing, so the channel that is playing keeps playing. Styled
+muted and `flex:0 0 auto` so the three primary buttons keep equal width; the
+row wraps if the card gets narrow.
+
+Verified at 1194: Flip → card shows four buttons → Exit closes the card, the
+player stays on Litt Live Lofi, body class back to `hasrail`.
