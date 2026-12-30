@@ -2122,3 +2122,31 @@ fixes the Yacht Rock drop or the hotspot magnet noise. The guide IS verified end
 
 **Deploy.** Worker deployed (Version 3f5524e4). Build rs-2026-12-30-39 pushed; Pages build
 was queued at write time — confirm the stamp serves before calling it done.
+
+## Build -40 (rs-2026-12-30-40) — Home greeting fix + Settings reorder
+
+Devin at the desk: "afternoon is cutting into the other widgets at the top" and "reformat the
+settings to make more sense flow wise".
+
+**Home head.** `Good afternoon.` is the widest of the three greetings (411 px at 1194). The old
+`.greet h1` ceiling of 4.4vw made it ~52 px and the right-hand widget group was `flex:0 1 auto`,
+so it was allowed to shrink — the greeting won and pushed into About me / Weather / Trip.
+Fix: `.greet` is now `flex:1 1 0; min-width:0`, the h1 ceiling drops to `3.75vw` (44.8 px at
+1194), and `.home-head-r` is `flex:0 0 auto` so the widgets can never be squeezed. Measured
+after the fix at 1194: greeting 411 px, widgets 179/179/203, 24 px gap, no truncation; at 1080:
+40.5 px, 24 px gap. The ellipsis guard stays on the h1 in case a longer locale string appears.
+
+**Settings (driver sheet) reordered.** Was: Platform → Experience → Sound → Data usage → Screen
+→ About me → Stats → Awards → Network → Maintenance, with "Volume balancing" appended to the
+Experience list by JS (so it rendered as an unlabelled toggle under nav visibility).
+Now: **Platform → Experience (nav visibility) → Sound (master volume + Volume balancing) →
+Screen → Data usage → About me (profile, then Stats and Awards as subheads) → Network →
+Maintenance.** The three About-screen editors are one section with `SUBHEAD` dividers instead
+of three top-level sections. Volume balancing is now a static row (`#vol-bal-tog`) wired once
+and synced by `syncVolBal()` on open, instead of a row rebuilt inside `#exp-rows`.
+CSS added: `#settings .subhead`. Verified in the browser: all 8 section headers in order,
+Stats/Awards subheads render, toggles still save.
+
+Deploy: pushed as rs-2026-12-30-40. GitHub Pages is still stuck in the same
+Actions-degraded loop (run 52833706745 queued at 20:28Z, previous runs cancelled/errored
+"Page build failed") — live site still serves rs-2026-12-29-38 at write time.
