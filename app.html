@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-49">
+<meta name="build" content="rs-2026-12-30-50">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -309,8 +309,12 @@
   .hcard.hidden{display:none;}
 
   /* ── Channel grid ────────────────────────────────────────────── */
-  /* right pad clears the floating Light & sound pill (16px margin + ~152px pill) */
-  .headrow{display:flex; align-items:center; gap:16px; padding:16px 180px 10px 24px;}
+  .headrow{display:flex; align-items:center; gap:16px; padding:16px 24px 10px 24px;}
+  /* the Light & sound pill lives IN the header row, never floating over content */
+  .lslot{margin-left:auto; display:flex; align-items:center; flex:none;}
+  /* when a LIVE badge already took the free space, the pill just follows it */
+  .headrow .live + .lslot{margin-left:14px;}
+  .lrow{display:flex; justify-content:flex-end; align-items:center; padding:16px 24px 0;}
   .back{width:56px; height:56px; border-radius:18px; background:var(--surface-2);
     display:grid; place-items:center; font-size:26px; border:1px solid var(--line);}
   .headrow h2{margin:0; font-size:clamp(24px,3vw,40px); letter-spacing:-.02em;}
@@ -814,9 +818,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   /* ── About screen ───────────────────────────────────────────── */
   #about{background:var(--bg);}
   #about .wrap{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
-    /* the top-right Light & sound pill floats over this screen too */
-    padding:clamp(10px,3vh,40px) clamp(24px,5vw,80px);
-    padding-top:clamp(58px,9vh,80px);}
+    padding:clamp(10px,3vh,40px) clamp(24px,5vw,80px);}
   #about .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:clamp(11px,1.3vw,15px);
     color:var(--ink-dim);}
   #about h1{font-size:clamp(38px,5.5vw,80px); margin:.1em 0; letter-spacing:-.02em;}
@@ -949,9 +951,9 @@ body.flat-mode .flatbadge{display:inline-block;}
   /* Light / power: a floating pill, top-right, on every screen EXCEPT Home
      (Home has its own half-height card below News). Deliberately NOT in the
      rail — the case covers the rail's edges. */
-  #light-panel{position:fixed; top:calc(var(--safe-top) + 10px); right:16px;
-    z-index:60; display:block;}
+  #light-panel{display:block;}
   body.home-screen #light-panel{display:none;}
+  body.theater #light-panel{display:none;}
   #tp-light{display:flex; align-items:center; gap:8px; height:44px; padding:0 14px;
     border-radius:22px; background:var(--glass); border:1px solid var(--line);
     color:var(--ink); -webkit-backdrop-filter:blur(18px) saturate(1.5);
@@ -964,7 +966,8 @@ body.flat-mode .flatbadge{display:inline-block;}
   body.theater #tp-light.on{color:#fff; border-color:rgba(255,255,255,.55);}
 
   /* Light + sound popover: everything a rider can change, on any screen. */
-  #av-pop{position:fixed; top:calc(var(--safe-top) + 62px); right:16px; z-index:8500;
+  /* the popover is positioned under the pill by JS (it follows the pill's box) */
+  #av-pop{position:fixed; z-index:8500;
     display:none; width:min(360px,calc(100vw - 32px)); padding:16px;
     border-radius:22px; background:var(--glass); border:1px solid var(--line);
     color:var(--ink); -webkit-backdrop-filter:blur(26px) saturate(1.6);
@@ -1076,6 +1079,7 @@ body.flat-mode .flatbadge{display:inline-block;}
 <section id="grid" class="screen" aria-label="Channels">
   <div class="headrow">
     <h2 id="grid-title">Music</h2>
+    <span class="lslot"></span>
   </div>
   <div class="categories" id="chips"></div>
   <div class="scroll"><div class="grid" id="cards"></div></div>
@@ -1083,6 +1087,7 @@ body.flat-mode .flatbadge{display:inline-block;}
 
 <!-- 4 · NOW PLAYING -->
 <section id="player" class="screen" aria-label="Now playing">
+  <div class="lrow"><span class="lslot"></span></div>
   <div class="stage">
     <div class="art" id="art">
       <div class="halo" id="art-halo"></div>
@@ -1119,6 +1124,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   <div class="headrow">
     <h2>The ride</h2>
     <span class="live"><i></i>LIVE</span>
+    <span class="lslot"></span>
   </div>
   <div class="kpi-strip">
     <div class="kpi">
@@ -1179,6 +1185,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   <div class="headrow">
     <h2 style="margin-left:clamp(6px,1vw,14px)">Weather</h2>
     <span class="live" id="wx-live" style="display:none"><i></i>LIVE</span>
+    <span class="lslot"></span>
   </div>
   <div class="wx">
     <div class="big">
@@ -1200,6 +1207,7 @@ body.flat-mode .flatbadge{display:inline-block;}
 <!-- 7 · ABOUT THE DRIVER -->
 <section id="about" class="screen" aria-label="About the driver">
   <div class="wrap">
+    <div class="lrow"><span class="lslot"></span></div>
     <div class="glass-card about-hero">
       <div class="avatar" id="about-avatar">D</div>
       <div class="who">
@@ -1220,6 +1228,7 @@ body.flat-mode .flatbadge{display:inline-block;}
 <section id="news" class="screen" aria-label="Local news">
   <div class="headrow">
     <h2 style="margin-left:clamp(6px,1vw,14px)">News</h2>
+    <span class="lslot"></span>
   </div>
   <div class="discover-scroll" id="news-scroll">
     <div class="dsec">
@@ -1234,6 +1243,7 @@ body.flat-mode .flatbadge{display:inline-block;}
 <section id="discover" class="screen" aria-label="Discover local">
   <div class="headrow">
     <h2 style="margin-left:clamp(6px,1vw,14px)" id="discover-title">Discover</h2>
+    <span class="lslot"></span>
   </div>
   <div class="discover-scroll" id="discover-scroll">
     <div class="dsec" id="ds-spots">
@@ -2000,7 +2010,18 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (name === "weather") startWeather(); else stopWeather();
     if (name === "news") startNews(); else stopNews();
     renderNav();
+    dockLight();
     armIdle();
+  }
+
+  // The Light & sound pill sits IN the active screen's header row (never floating
+  // over content). Every screen carries a <span class="lslot"> at the end of its
+  // header; the one #light-panel node is moved into it on each screen change.
+  function dockLight(){
+    var panel = $("light-panel"); if (!panel) return;
+    var scr = $(state.screen);
+    var slot = scr && scr.querySelector(".lslot");
+    if (slot && panel.parentNode !== slot) slot.appendChild(panel);
   }
 
   // ── Rail ───────────────────────────────────────────────────────────
@@ -2585,7 +2606,20 @@ body.flat-mode .flatbadge{display:inline-block;}
 
   // ── Light + sound popover (top-right pill, every screen except home) ──
   function avPopOpen(){ var p = $("av-pop"); return !!(p && p.classList.contains("open")); }
-  function openAvPop(){ var p = $("av-pop"); if (p) p.classList.add("open"); syncPassengerUi(); }
+  function placeAvPop(){
+    var pop = $("av-pop"), b = $("tp-light");
+    if (!pop || !b) return;
+    var r = b.getBoundingClientRect();
+    pop.style.top = Math.round(r.bottom + 8) + "px";
+    pop.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + "px";
+    pop.style.left = "auto";
+  }
+  function openAvPop(){
+    var p = $("av-pop"); if (!p) return;
+    placeAvPop();
+    p.classList.add("open");
+    syncPassengerUi();
+  }
   function closeAvPop(){ var p = $("av-pop"); if (p) p.classList.remove("open"); }
   function toggleAvPop(){ if (avPopOpen()) closeAvPop(); else openAvPop(); }
   (function(){
@@ -2627,6 +2661,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     });
     // the popover must not let taps fall through to the screen beneath
     pop.addEventListener("click", function(e){ e.stopPropagation(); });
+    window.addEventListener("resize", function(){ if (avPopOpen()) placeAvPop(); });
   })();
 
   // ── Force sync: check for a new build now, ignore the 60 s throttle ──

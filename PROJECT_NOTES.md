@@ -2290,3 +2290,24 @@ Two follow-ups from the popover ship:
    pill), and `#about .wrap` top padding 40 → clamp(58px,9vh,80px) so the hero card starts
    below the pill. Verified: no element in any screen's header overlaps the pill; About hero
    top 91 vs pill bottom 76.
+
+## Build -50 (rs-2026-12-30-50) — the pill lives in the header, not over content
+
+Follow-up to -49: padding the headers out from under the fixed pill was a workaround.
+Now the pill is IN FLOW.
+
+- `#light-panel` is no longer position:fixed. Each screen carries a `<span class="lslot">`
+  at the end of its header (grid, map, weather, news, discover) OR its own top row
+  (`<div class="lrow">` on player and about, which have no .headrow).
+- `dockLight()` runs from `show()` and moves the single #light-panel node into the active
+  screen's slot. `.lslot{margin-left:auto}` pushes it to the right edge of the header;
+  `.headrow .live + .lslot{margin-left:14px}` keeps it clear when a LIVE badge is present.
+- Reverted the -49 workarounds: .headrow padding back to 24px right, #about .wrap padding
+  back to normal. (No more 180px gutter / 58px top pad.)
+- `#av-pop` is still position:fixed but now placed under the pill's own rect by
+  placeAvPop() (bottom+8, right = viewport - pill right), re-placed on resize.
+- Pill is hidden on Home (the Light card opens the popover) and in theater mode.
+
+Verified at 1194: pill parent is .lslot on all 8 screens; zero text overlaps with the pill
+on map/weather/discover/music/tv/news; About hero top == pill bottom (105) — the pill sits
+in the row above the card, no overlap. Popover opens directly under the pill.
