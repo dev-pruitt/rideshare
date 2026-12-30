@@ -5,6 +5,8 @@
  *   2. GET  /nowplaying?url=...     ICY "artist - title" from an audio stream
  *   3. GET  /pluto/channels         Pluto TV channel catalogue (CORS-blocked otherwise)
  *   4. GET  /pluto/proxy?id=...     Signed JWT stitcher URL + HLS rewrite (CORS)
+ *   6. GET  /pluto/guide?ids=...     Pluto now/next timeline, trimmed for the back seat
+ *                                    (forwards the caller's IP for US geolocation)
  *   5. GET  /news?q=...             Local news headlines (Google News RSS → JSON)
  *
  * Pluto auth: boot.pluto.tv/v4/start → sessionToken (JWT, ~8h) + stitcherParams.
@@ -586,6 +588,90 @@ async function handleArea(url, env) {
   return json({ ...area, apd, stats });
 }
 
+/* ── 6 · Pluto now/next guide ───────────────────────────────────────── */
+// GET /pluto/guide?ids=<id>,<id>  →  { updatedAt, channels: { "<id>": { now: {...}, next: {...}, at: {...} } } }
+// (plus a per-channel timeline when the caller passes ?timeline=1).
+//
+// The timeline lives on api.pluto.tv/v2/channels?start=...&stop=... — a full
+// day's schedule for the WHOLE line-up is ~5 MB (the ~9-hour window is the
+// practical cap before Pluto stops honouring stop). The browser cannot fetch
+// it (CORS is pluto.tv-only), so the Worker fetches ONE window and trims it
+// down to what the back seat needs: title, start, stop, and the episode
+// one-liner. A window is cached in the isolate for 10 minutes and shared by
+// every request, so the 27 MB/day bill lands on the Worker, not the tablet.
+const GUIDE_MS = 10 * 60 * 1000;
+const guideCache = {};   // country -> { t, byId: { id: [programme,...] } }
+
+async function guideWindow(hours, clientIp, country) {
+  const now = Date.now();
+  const ck = country || "XX";
+  const hit = guideCache[ck];
+  if (hit && now - hit.t < GUIDE_MS) return hit;
+  // back up an hour so a programme that started just before now is still found
+  const start = new Date(now - 60 * 60 * 1000).toISOString();
+  const stop = new Date(now + Math.min(hours || 6, 9) * 3600 * 1000).toISOString();
+  const u = "https://api.pluto.tv/v2/channels?start=" + encodeURIComponent(start) +
+            "&stop=" + encodeURIComponent(stop);
+  // The Worker's own egress geolocates to the UK, which gives Pluto's 194-channel
+  // UK line-up — the US ids from pluto.js do not exist in it. Pluto honours
+  // X-Forwarded-For for geolocation (verified: a UK IP on the header flips the
+  // answer to the 194 list), so the caller's real IP is forwarded to get the
+  // 477-channel US list the tablet is actually looking at.
+  const h = { "user-agent": "Mozilla/5.0", accept: "application/json" };
+  if (clientIp) h["x-forwarded-for"] = clientIp;
+  const r = await fetch(u, { headers: h });
+  if (!r.ok) throw new Error("pluto guide " + r.status);
+  const d = await r.json();
+  const byId = {};
+  (Array.isArray(d) ? d : []).forEach((c) => {
+    const id = c._id || c.id;
+    if (!id || !Array.isArray(c.timelines)) return;
+    byId[id] = c.timelines.map((t) => ({
+      title: t.title || "",
+      start: t.start, stop: t.stop,
+      desc: (t.episode && (t.episode.description || "")) || "",
+      genre: (t.episode && t.episode.genre) || "",
+    }));
+  });
+  guideCache[ck] = { t: now, byId };
+  return guideCache[ck];
+}
+
+function guideSlice(list, nowMs) {
+  if (!list || !list.length) return { now: null, next: null };
+  let now = null, next = null;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    const a = Date.parse(p.start), b = Date.parse(p.stop);
+    if (!isFinite(a) || !isFinite(b)) continue;
+    if (a <= nowMs && nowMs < b) { now = p; next = list[i + 1] || null; break; }
+    if (a > nowMs) { next = p; break; }
+  }
+  return { now, next };
+}
+
+async function handlePlutoGuide(url, request) {
+  const raw = (url.searchParams.get("ids") || "").trim();
+  const ids = raw ? raw.split(",").map((s) => s.trim()).filter(Boolean) : null;
+  const wantTimeline = url.searchParams.get("timeline") === "1";
+  if (ids && ids.length > 60) return json({ error: "too many ids (max 60)" }, 400);
+  let win;
+  const ip = (request && request.headers.get("cf-connecting-ip")) || "";
+  const country = (request && request.headers.get("cf-ipcountry")) || "";
+  try { win = await guideWindow(parseFloat(url.searchParams.get("hours")) || 6, ip, country); }
+  catch (e) { return json({ error: String(e && e.message || e) }, 502); }
+  const nowMs = Date.now();
+  const out = {};
+  const list = ids || Object.keys(win.byId);
+  list.forEach((id) => {
+    const rows = win.byId[id] || [];
+    if (!rows.length) return;
+    const s = guideSlice(rows, nowMs);
+    out[id] = wantTimeline ? { list: rows } : s;
+  });
+  return json({ updatedAt: new Date(nowMs).toISOString(), count: Object.keys(out).length, channels: out });
+}
+
 /* ── Router ─────────────────────────────────────────────────────────── */
 export default {
   async fetch(request, env) {
@@ -599,12 +685,13 @@ export default {
         case "/nowplaying":  return await handleNowPlaying(url);
         case "/pluto/channels": return await handlePluto();
         case "/pluto/proxy":  return await handlePlutoProxy(url);
+        case "/pluto/guide":  return await handlePlutoGuide(url, request);
         case "/apd/area":     return await handleApdArea(url);
         case "/news":         return await handleNews(url);
         case "/events":       return await handleEvents(url);
         case "/area":         return await handleArea(url, env);
         case "/":
-          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy", "apd/area", "news", "events", "area"] });
+          return json({ ok: true, jobs: ["health", "nowplaying", "pluto/channels", "pluto/proxy", "pluto/guide", "apd/area", "news", "events", "area"] });
         default:
           return json({ error: "not found" }, 404);
       }

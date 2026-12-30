@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-29-38">
+<meta name="build" content="rs-2026-12-30-39">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -390,6 +390,89 @@
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .card.playing::after{content:"● LIVE"; position:absolute; top:12px; right:14px;
     font-size:10px; letter-spacing:.2em; color:var(--live-dim);}
+  /* ── Watch now / next (Pluto guide) ─────────────────────────────── */
+  /* Each tile can say what is actually on: title, a thin progress line,
+     and the next programme. Text-only until /pluto/guide answers, so the
+     grid never waits on the network to draw. */
+  .tv-tile .tvt-on{display:block; min-height:0; font-size:clamp(11px,1.05vw,13px);
+    color:var(--ink); font-weight:600; line-height:1.3;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .tv-tile .tvt-on:empty{display:none;}
+  .tv-tile .tvt-bar{display:none; height:3px; border-radius:2px; background:var(--surface-3);
+    overflow:hidden; margin-top:-3px;}
+  .tv-tile .tvt-bar i{display:block; height:100%; width:0; background:var(--accent); border-radius:2px;}
+  .tv-tile.has-on .tvt-bar{display:block;}
+  .tv-tile .tvt-nx{display:block; font-size:clamp(10px,1vw,12px); color:var(--ink-dim);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .tv-tile .tvt-nx:empty{display:none;}
+  /* "On now" strip: one horizontal row of what is playing across the
+     line-up, so the rider can flip without opening a grid first. */
+  .onnow{display:flex; gap:12px; overflow-x:auto; padding:2px 2px 14px; margin:0 0 6px;
+    scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch;}
+  .onnow::-webkit-scrollbar{display:none;}
+  .onnow-b{flex:0 0 auto; width:clamp(168px,17vw,220px); text-align:left; scroll-snap-align:start;
+    display:flex; flex-direction:column; gap:6px; padding:0; border:0; background:none;}
+  .onnow-b .onb-t{font-size:clamp(13px,1.2vw,15px); font-weight:650; line-height:1.25;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .onnow-b .onb-k{font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-dim);}
+  .onnow-b .onb-p{height:3px; border-radius:2px; background:var(--surface-3); overflow:hidden;}
+  .onnow-b .onb-p i{display:block; height:100%; background:var(--accent); border-radius:2px;}
+  .onnow-b .onb-n{font-size:clamp(10px,1vw,12px); color:var(--ink-dim);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+  /* ── Flip-through preview (channel up/down while watching) ───────── */
+  #tv-flip{position:fixed; left:calc(var(--rail-w) + 14px); bottom:14px; z-index:70;
+    width:min(360px,calc(100vw - var(--rail-w) - 28px)); display:none;
+    border-radius:20px; padding:14px 16px; background:var(--glass); border:1px solid var(--line);
+    -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6);
+    box-shadow:0 10px 34px var(--shadow); pointer-events:none;}
+  body.flipping #tv-flip{display:block;}
+  #tv-flip .tvf-k{font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim);}
+  #tv-flip .tvf-n{font-size:clamp(16px,1.7vw,20px); font-weight:700; letter-spacing:-.01em; margin-top:2px;}
+  #tv-flip .tvf-on{font-size:clamp(13px,1.25vw,15px); margin-top:6px;}
+  #tv-flip .tvf-nx{font-size:clamp(11px,1.05vw,13px); color:var(--ink-dim); margin-top:3px;}
+  #tv-flip .tvf-bar{height:3px; border-radius:2px; background:var(--surface-3); overflow:hidden; margin-top:8px;}
+  #tv-flip .tvf-bar i{display:block; height:100%; background:var(--accent); border-radius:2px;}
+  #tv-flip .tvf-ctl{display:flex; gap:8px; margin-top:10px;}
+  #tv-flip .tvf-ctl button{pointer-events:auto; flex:1; min-height:44px; border-radius:12px;
+    background:var(--surface-2); border:1px solid var(--line); font-size:13px; font-weight:650;}
+  #tv-flip .tvf-ctl button:active{background:var(--surface-3);}
+  body.theater #tv-flip{left:14px;}
+
+  /* ── Welcome walkthrough (auto, non-interactive) ─────────────────── */
+  #welcome{position:fixed; inset:0; z-index:8000; display:none;
+    align-items:center; justify-content:center; pointer-events:none;}
+  #welcome .wlc-bubble{pointer-events:auto;}
+  body.welcoming #welcome{display:flex;}
+  #welcome .wlc-dim{position:absolute; inset:0; background:rgba(0,0,0,.46);
+    animation:wlcDim .9s ease both;}
+  body[data-theme="light"] #welcome .wlc-dim{background:rgba(17,18,20,.30);}
+  #welcome .wlc-bubble{position:relative; width:min(760px,88vw); max-height:82vh; overflow:hidden;
+    border-radius:32px; padding:clamp(22px,2.6vw,40px) clamp(24px,3vw,48px);
+    background:var(--glass); border:1px solid var(--line);
+    -webkit-backdrop-filter:blur(30px) saturate(1.9); backdrop-filter:blur(30px) saturate(1.9);
+    box-shadow:0 24px 90px var(--shadow), inset 0 1px 0 rgba(255,255,255,.22);
+    animation:wlcIn .7s cubic-bezier(.2,.9,.25,1) both;}
+  body[data-theme="light"] #welcome .wlc-bubble{
+    background:rgba(255,255,255,.86); box-shadow:0 24px 80px var(--shadow), inset 0 1px 0 rgba(255,255,255,.9);}
+  #welcome .wlc-k{font-size:11px; letter-spacing:.28em; text-transform:uppercase; color:var(--accent-ink); font-weight:700;}
+  #welcome .wlc-h{font-size:clamp(26px,3.4vw,44px); font-weight:800; letter-spacing:-.02em;
+    line-height:1.08; margin:.35em 0 .5em; color:var(--ink);}
+  #welcome .wlc-lead{font-size:clamp(15px,1.7vw,20px); line-height:1.5; color:var(--ink); margin:0 0 1.1em; max-width:56ch;}
+  #welcome .wlc-list{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:10px 18px; margin:0 0 .4em; padding:0; list-style:none;}
+  #welcome .wlc-list li{display:flex; gap:10px; align-items:baseline; font-size:clamp(13px,1.3vw,16px); line-height:1.4;}
+  #welcome .wlc-list b{flex:none; color:var(--ink); font-weight:700;}
+  #welcome .wlc-list span{color:var(--ink-dim);}
+  #welcome .wlc-foot{margin-top:1.1em; font-size:clamp(12px,1.2vw,14px); color:var(--ink-dim);}
+  #welcome .wlc-x{position:absolute; top:14px; right:16px; width:40px; height:40px; border-radius:50%;
+    display:grid; place-items:center; font-size:20px; color:var(--ink-dim); background:var(--surface-2);
+    border:1px solid var(--line);}
+  @keyframes wlcIn{from{opacity:0; transform:translateY(18px) scale(.97);} to{opacity:1; transform:none;}}
+  @keyframes wlcDim{from{opacity:0;} to{opacity:1;}}
+  @keyframes wlcOut{from{opacity:1;} to{opacity:0;}}
+  body.welcoming-out #welcome .wlc-bubble, body.welcoming-out #welcome .wlc-dim{animation:wlcOut .5s ease both;}
+  @media (prefers-reduced-motion:reduce){ #welcome .wlc-bubble, #welcome .wlc-dim{animation:none !important;} }
 
   /* ── Now playing ─────────────────────────────────────────────── */
   #player{background:var(--bg);}
@@ -927,6 +1010,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       <div class="controls">
         <button class="btn primary" id="pl-change">Change channel</button>
         <button class="btn" id="pl-pause">Pause</button>
+        <button class="btn" id="pl-flip">Flip</button>
         <button class="btn" id="pl-theater">Full screen</button>
       </div>
       <div class="volrow" id="volrow">
@@ -1312,6 +1396,40 @@ body.flat-mode .flatbadge{display:inline-block;}
 </div>
 
 <audio id="audio" preload="none" referrerpolicy="no-referrer"></audio>
+
+<!-- flip-through preview (Watch, channel up/down) -->
+<div id="tv-flip" aria-live="polite">
+  <div class="tvf-k">Flipping</div>
+  <div class="tvf-n" id="tvf-n">—</div>
+  <div class="tvf-on" id="tvf-on"></div>
+  <div class="tvf-bar"><i id="tvf-bar"></i></div>
+  <div class="tvf-nx" id="tvf-nx"></div>
+  <div class="tvf-ctl">
+    <button id="tvf-prev" aria-label="Previous channel">‹ Prev</button>
+    <button id="tvf-next" aria-label="Next channel">Next ›</button>
+    <button id="tvf-ok">Watch</button>
+  </div>
+</div>
+
+<!-- welcome walkthrough: dims the screen and tours Home for a new rider -->
+<div id="welcome" aria-live="polite" aria-hidden="true">
+  <div class="wlc-dim"></div>
+  <div class="wlc-bubble">
+    <button class="wlc-x" id="wlc-x" aria-label="Dismiss">✕</button>
+    <div class="wlc-k">Welcome aboard</div>
+    <div class="wlc-h">Ride’s on us — the screen’s yours.</div>
+    <p class="wlc-lead">Pick something to listen to or watch. Everything here is free and already loaded — no app to install, no login, no typing.</p>
+    <ul class="wlc-list">
+      <li><b>Music</b> <span>Live radio, stations from around the world</span></li>
+      <li><b>Watch</b> <span>Live TV, hundreds of free channels</span></li>
+      <li><b>Ride</b> <span>The map, the route, what’s nearby</span></li>
+      <li><b>Discover</b> <span>Local spots and events around the city</span></li>
+      <li><b>News</b> <span>Albuquerque &amp; New Mexico headlines</span></li>
+      <li><b>Weather</b> <span>Live forecast for the drive</span></li>
+    </ul>
+    <div class="wlc-foot">Tap anything on the rail to start. Volume is on the player screen — the driver can also see the volume level.</div>
+  </div>
+</div>
 
 <script src="channels.js?v=12"></script>
 <script src="pluto.js?v=3"></script>
@@ -2499,6 +2617,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   function resetSession(){
     taps = [];
     swallowUntil = Date.now() + 700;
+    welcomeArm();
     stopAll(); stopTrip(); resetMapState();
     closeSettings();
     closePlace();
@@ -2818,6 +2937,78 @@ body.flat-mode .flatbadge{display:inline-block;}
   audioEng.addEventListener("playing", function(){ $("pl-state").textContent = "Playing"; });
   audioEng.addEventListener("error",   function(){ $("pl-state").textContent = "Channel unavailable"; });
 
+  // ── Stream self-healing (music) ───────────────────────────────────
+  // A live radio row is a plain MP3/AAC stream: nothing re-attaches it when
+  // the socket drops, the buffer starves, or the host closes the connection
+  // after N minutes. Symptom in the car: the station just goes quiet, or the
+  // audio turns to ragged "magnet" noise — and only a manual reset brings it
+  // back. This watches the two audio elements and re-seats the SAME channel
+  // when playback stalls, with a backoff so a genuinely dead station does not
+  // spin forever.
+  var heal = { timer: 0, tries: 0, lastTry: 0, chan: null };
+  function healReset(){ heal.tries = 0; heal.lastTry = 0; heal.chan = null; clearTimeout(heal.timer); heal.timer = 0; }
+  function healActiveEl(){
+    if (!state.channel || state.channel.video || state.channel.twitch) return null;
+    return volCanProcess(state.channel) ? audioEng : audio;
+  }
+  function healNow(why){
+    var c = state.channel;
+    if (!c || c.video || c.twitch) return;
+    if (settings.light === "off") return;              // standby: nothing to heal
+    if (Date.now() - heal.lastTry < 4000) return;      // never thrash
+    if (heal.tries >= 3){ return; }                    // give up: station is down
+    var el = healActiveEl();
+    if (!el) return;
+    heal.tries++; heal.lastTry = Date.now(); heal.chan = c;
+    $("pl-state").textContent = "Reconnecting…";
+    $("pl-track").textContent = c.note || "";
+    try { el.pause(); } catch(e){}
+    try {
+      el.src = c.url;
+      el.load();
+    } catch(e){}
+    var p = el.play();
+    if (p && p.catch) p.catch(function(){ $("pl-state").textContent = "Tap to start"; });
+    startMeta(c);
+    // if the retry lands, "playing" clears the state line
+  }
+  function healWatch(el){
+    // "waiting"/"stalled" are transient on any long stream. Only act when the
+    // element sits empty for a while AND we are supposed to be playing.
+    if (!state.channel || state.channel.video || state.channel.twitch) return;
+    if (state.channel && el !== healActiveEl()) return;
+    if (el.paused) return;
+    clearTimeout(heal.timer);
+    heal.timer = setTimeout(function(){
+      var c = state.channel;
+      if (!c || c.video || c.twitch) return;
+      if (el.paused) return;
+      // still no progress? elapsed time on the element has not moved.
+      healNow("stalled");
+    }, 12000);
+  }
+  ["waiting", "stalled"].forEach(function(ev){
+    audio.addEventListener(ev, function(){ healWatch(audio); });
+    audioEng.addEventListener(ev, function(){ healWatch(audioEng); });
+  });
+  ["playing", "timeupdate"].forEach(function(ev){
+    var ok = function(){ clearTimeout(heal.timer); heal.timer = 0; };
+    audio.addEventListener(ev, ok); audioEng.addEventListener(ev, ok);
+  });
+  ["playing"].forEach(function(ev){
+    audio.addEventListener(ev, function(){ heal.tries = 0; });
+    audioEng.addEventListener(ev, function(){ heal.tries = 0; });
+  });
+  // The host dropped the connection outright: error event → same heal path.
+  audio.addEventListener("error", function(){ healNow("error"); });
+  audioEng.addEventListener("error", function(){ healNow("error"); });
+  // A new channel starts a clean slate.
+  var _playChannel0 = playChannel;
+  playChannel = function(c, opts){
+    if (!opts || !opts.silent) healReset();
+    return _playChannel0(c, opts);
+  };
+
   // One-shot auto-recovery for fatal hls.js errors. A single hiccup (starved
   // buffer, dropped segment, expired key) should never end in "Channel
   // unavailable" — that is a hands-on-the-wheel moment. We tear down and
@@ -3002,6 +3193,115 @@ body.flat-mode .flatbadge{display:inline-block;}
     pad.addEventListener("pointerdown", tap, {passive:true});
     pad.addEventListener("click", function(e){ e.stopPropagation(); });
   })();
+
+  // ── Flip-through: channel up/down without leaving what's playing ──
+  // Opens a preview card (now / next / progress) over the bottom-left of the
+  // player while the current channel keeps going. Next/Prev move the
+  // highlight, Watch commits, Flip again (or Escape) closes.
+  var flip = { open: false, list: [], i: -1 };
+  function flipList(){
+    if (!plutoCache) plutoCache = (window.PLUTO_CHANNELS || []).map(plutoToChannel);
+    return plutoCache || [];
+  }
+  function flipPaint(){
+    var c = flip.list[flip.i];
+    if (!c) return;
+    $("tvf-n").textContent = c.name || "—";
+    var g = guide.byId[plutoIdOf(c)];
+    $("tvf-on").textContent = g && g.now ? g.now.title || "" : (c.note || "");
+    $("tvf-nx").textContent = g && g.next ? "Next: " + g.next.title : "";
+    $("tvf-bar").style.width = guidePct(g) + "%";
+    // fill anything missing for this channel
+    if (!g) guideLoad([c]);
+  }
+  function flipOpen(){
+    var list = flipList();
+    if (!list.length) return;
+    flip.list = list;
+    var cur = state.channel ? plutoIdOf(state.channel) : "";
+    flip.i = 0;
+    for (var k = 0; k < list.length; k++) if (plutoIdOf(list[k]) === cur) { flip.i = k; break; }
+    flip.open = true;
+    document.body.classList.add("flipping");
+    guideLoad([list[flip.i]]);
+    guideLoad(list);
+    flipPaint();
+  }
+  function flipClose(){ flip.open = false; document.body.classList.remove("flipping"); }
+  function flipStep(d){
+    if (!flip.open || !flip.list.length) return;
+    flip.i = (flip.i + d + flip.list.length) % flip.list.length;
+    flipPaint();
+  }
+  function flipCommit(){
+    if (!flip.open) return;
+    var c = flip.list[flip.i];
+    flipClose();
+    if (c) playChannel(c);
+  }
+  $("pl-flip").addEventListener("click", function(e){ e.stopPropagation(); if (flip.open) flipClose(); else flipOpen(); });
+  $("tvf-prev").addEventListener("click", function(e){ e.stopPropagation(); flipStep(-1); });
+  $("tvf-next").addEventListener("click", function(e){ e.stopPropagation(); flipStep(1); });
+  $("tvf-ok").addEventListener("click", function(e){ e.stopPropagation(); flipCommit(); });
+  document.addEventListener("keydown", function(e){
+    if (!flip.open) return;
+    if (e.key === "ArrowLeft") flipStep(-1);
+    else if (e.key === "ArrowRight") flipStep(1);
+    else if (e.key === "Enter") flipCommit();
+    else if (e.key === "Escape") flipClose();
+  });
+
+  // ── Welcome walkthrough: dim + guide for a new rider ────────────────
+  // Non-interactive. Fires once per "arm":
+  //   1. driver triple-taps the wordmark  → arm
+  //   2. the car comes to a halt (speed < 2 for 5 s) → "loaded"
+  //   3. the car pulls away (speed > 10 for 2 s) → play
+  // It unlatches after one play so traffic lights can never re-trigger it;
+  // an arm that never sees a halt expires after 15 minutes.
+  var welcome = { stage: "idle", stopSince: 0, fastSince: 0, armAt: 0, hideTimer: 0 };
+  var WELCOME_ARM_MS = 15 * 60 * 1000, WELCOME_STOP_MS = 5000, WELCOME_GO_MS = 2000;
+  function welcomeArm(){
+    welcome.stage = "armed"; welcome.armAt = Date.now();
+    welcome.stopSince = 0; welcome.fastSince = 0;
+  }
+  function welcomeTick(now){
+    if (welcome.stage === "idle") return;
+    if (welcome.stage === "armed" && now - welcome.armAt > WELCOME_ARM_MS){
+      welcome.stage = "idle"; return;
+    }
+    var sp = trip.speed || 0;
+    if (welcome.stage === "armed"){
+      if (sp < 2){
+        if (!welcome.stopSince) welcome.stopSince = now;
+        else if (now - welcome.stopSince >= WELCOME_STOP_MS) welcome.stage = "loaded";
+      } else welcome.stopSince = 0;
+      return;
+    }
+    if (welcome.stage === "loaded"){
+      if (sp > 10){
+        if (!welcome.fastSince) welcome.fastSince = now;
+        else if (now - welcome.fastSince >= WELCOME_GO_MS){ welcome.stage = "idle"; showWelcome(); }
+      } else welcome.fastSince = 0;
+    }
+  }
+  function showWelcome(){
+    clearTimeout(welcome.hideTimer);
+    var el = $("welcome"); if (!el) return;
+    el.setAttribute("aria-hidden", "false");
+    document.body.classList.remove("welcoming-out");
+    document.body.classList.add("welcoming");
+    welcome.hideTimer = setTimeout(dismissWelcome, 14000);
+  }
+  function dismissWelcome(){
+    if (!document.body.classList.contains("welcoming")) return;
+    clearTimeout(welcome.hideTimer);
+    document.body.classList.add("welcoming-out");
+    welcome.hideTimer = setTimeout(function(){
+      document.body.classList.remove("welcoming", "welcoming-out");
+      $("welcome").setAttribute("aria-hidden", "true");
+    }, 520);
+  }
+  $("wlc-x").addEventListener("click", function(e){ e.stopPropagation(); dismissWelcome(); });
 
   // ── Theater mode ─────────────────────────────────────────────────
   // Full-bleed picture for watching. The meta strip (title, Change channel,
@@ -3275,6 +3575,87 @@ body.flat-mode .flatbadge{display:inline-block;}
     };
   }
 
+  // ── Watch guide: what is on now, and what is next ────────────────
+  // /pluto/guide returns { channels: { <plutoId>: { now:{title,start,stop}, next:{...} } } }.
+  // The Worker fetches Pluto's day timeline once (it is ~5 MB for the whole
+  // line-up and CORS-blocked) and hands back only the two programmes we need.
+  // The grid draws first with text only; the guide paints in behind it.
+  var guide = { byId: {}, at: 0, asked: {} };
+  var GUIDE_TTL = 5 * 60 * 1000, GUIDE_BATCH = 50;
+  function plutoIdOf(c){ return String(c && c.id || "").replace(/^pluto-/, ""); }
+  function guideFor(c){ return guide.byId[plutoIdOf(c)] || null; }
+  function guidePct(g){
+    if (!g || !g.now) return 0;
+    var a = Date.parse(g.now.start), b = Date.parse(g.now.stop);
+    if (!isFinite(a) || !isFinite(b) || b <= a) return 0;
+    return Math.max(0, Math.min(100, Math.round((Date.now() - a) / (b - a) * 100)));
+  }
+  function guideNeed(list){
+    // only ask for channels that have no entry (or the whole cache is stale)
+    var stale = Date.now() - guide.at > GUIDE_TTL;
+    var ids = [];
+    list.forEach(function(c){
+      var id = plutoIdOf(c);
+      if (!id) return;
+      if (stale ? !guide.asked[id] : (guide.byId[id] === undefined && !guide.asked[id])) ids.push(id);
+    });
+    return ids;
+  }
+  function guideLoad(list){
+    var want = guideNeed(list);
+    for (var i = 0; i < want.length; i += GUIDE_BATCH){
+      (function(batch){
+        batch.forEach(function(id){ guide.asked[id] = 1; });
+        workerCall("/pluto/guide?ids=" + encodeURIComponent(batch.join(",")))
+          .then(function(d){
+            if (!d || !d.channels) return;
+            Object.keys(d.channels).forEach(function(id){ guide.byId[id] = d.channels[id]; });
+            guide.at = Date.now();
+            guidePaint();
+          })
+          .catch(function(){
+            // a failed batch can be retried on the next render
+            batch.forEach(function(id){ delete guide.asked[id]; });
+          });
+      })(want.slice(i, i + GUIDE_BATCH));
+    }
+  }
+  function guidePaint(){
+    // tiles
+    Array.prototype.forEach.call(document.querySelectorAll(".tv-tile[data-pid]"), function(b){
+      var id = b.getAttribute("data-pid");
+      var g = guide.byId[id];
+      if (!g || !g.now) return;
+      var on = b.querySelector(".tvt-on"), bar = b.querySelector(".tvt-bar i"), nx = b.querySelector(".tvt-nx");
+      if (on) on.textContent = g.now.title || "";
+      if (nx) nx.textContent = g.next ? "Next: " + g.next.title : "";
+      if (bar) bar.style.width = guidePct(g) + "%";
+      b.classList.add("has-on");
+    });
+    // strip
+    Array.prototype.forEach.call(document.querySelectorAll(".onnow-b[data-pid]"), function(b){
+      var g = guide.byId[b.getAttribute("data-pid")];
+      if (!g || !g.now) return;
+      var t = b.querySelector(".onb-t"), p = b.querySelector(".onb-p i"), n = b.querySelector(".onb-n");
+      if (t) t.textContent = g.now.title || "";
+      if (p) p.style.width = guidePct(g) + "%";
+      if (n) n.textContent = g.next ? g.next.title : "";
+    });
+    // flip card, if it is open
+    if (document.body.classList.contains("flipping")) flipPaint();
+  }
+  // Progress lines advance without a refetch.
+  setInterval(function(){
+    if (!Object.keys(guide.byId).length) return;
+    Array.prototype.forEach.call(document.querySelectorAll(".tv-tile[data-pid] .tvt-bar i"), function(el){
+      var id = el.parentNode.parentNode.getAttribute("data-pid");
+      el.style.width = guidePct(guide.byId[id]) + "%";
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".onnow-b[data-pid] .onb-p i"), function(el){
+      el.style.width = guidePct(guide.byId[el.parentNode.parentNode.getAttribute("data-pid")]) + "%";
+    });
+  }, 30000);
+
   // Twitch streams are not Pluto rows, so they carry their own chip.
   var TWITCH_TAG = "Twitch";
   var plutoCat = "All", plutoShown = 24;
@@ -3323,6 +3704,30 @@ body.flat-mode .flatbadge{display:inline-block;}
     var head = document.createElement("div"); head.className = "morerow";
     head.appendChild(chips);
     block.appendChild(head);
+
+    // ── "On now": a horizontal strip of what is actually playing today ──
+    // The writer's complaint in one line: the grid said "Pluto TV Action" and
+    // nothing else. This row leads with the programme title instead, one
+    // card per channel (top of the current filter), so the rider can see what
+    // is on and tap straight through without opening a channel first.
+    if (plutoCat === "All" && plutoCache.length){
+      var strip = document.createElement("div"); strip.className = "onnow";
+      strip.id = "onnow";
+      plutoCache.slice(0, 40).forEach(function(c){
+        var b = document.createElement("button");
+        b.className = "onnow-b"; b.type = "button";
+        b.setAttribute("data-pid", plutoIdOf(c));
+        var g = guide.byId[plutoIdOf(c)];
+        b.innerHTML = '<span class="onb-k">' + esc(c.name) + '</span>' +
+          '<span class="onb-t">' + esc(g && g.now ? (g.now.title || "") : (c.note || "…")) + '</span>' +
+          '<span class="onb-p"><i style="width:' + guidePct(g) + '%"></i></span>' +
+          '<span class="onb-n">' + esc(g && g.next ? g.next.title : "") + '</span>';
+        b.addEventListener("click", function(){ playChannel(c); });
+        strip.appendChild(b);
+      });
+      // put it between the chips and everything else
+      block.insertBefore(strip, head.nextSibling);
+    }
 
     // ── Highlight: one Pluto pick above the grid ──────────────────────────
     // The old banner was list[0], Pluto's feed order — that is why a kids
@@ -3408,6 +3813,17 @@ body.flat-mode .flatbadge{display:inline-block;}
       var nt = document.createElement("span");
       nt.className = "tvt-nt"; nt.textContent = c.note || "";
       b.appendChild(nm); b.appendChild(nt);
+      if (c.pluto){
+        var pid = plutoIdOf(c);
+        b.setAttribute("data-pid", pid);
+        var on = document.createElement("span"); on.className = "tvt-on";
+        var bar = document.createElement("span"); bar.className = "tvt-bar";
+        bar.innerHTML = "<i></i>";
+        var nx = document.createElement("span"); nx.className = "tvt-nx";
+        b.appendChild(on); b.appendChild(bar); b.appendChild(nx);
+        var g0 = guide.byId[pid];
+        if (g0 && g0.now){ on.textContent = g0.now.title || ""; nx.textContent = g0.next ? "Next: " + g0.next.title : ""; bar.querySelector("i").style.width = guidePct(g0) + "%"; b.classList.add("has-on"); }
+      }
       b.addEventListener("click", function(){ playChannel(c); });
       return b;
     }
@@ -3416,6 +3832,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       grid.appendChild(tvTile(c, !!c.twitch));
     });
     block.appendChild(grid);
+    guideLoad(shown);
 
     var shownCount = shown.length;
     var totalCount = plutoCat === "All" ? allCount
@@ -3961,6 +4378,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     else if (!trip.stillSince) trip.stillSince = now;
     $("trip-speed").textContent = Math.round(trip.speed);
     var tws = $("tw-speed"); if (tws) tws.textContent = Math.round(trip.speed);
+    welcomeTick(now);
     $("trip-dist").textContent = trip.miles.toFixed(1);
     $("trip-note").textContent = "";
     lastPos = { lat: lat, lon: lon };
