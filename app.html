@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-46">
+<meta name="build" content="rs-2026-12-30-47">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -1238,6 +1238,20 @@ body.flat-mode .flatbadge{display:inline-block;}
     <div class="sec">
       <h3>Experience</h3>
       <div id="exp-rows"></div>
+      <div class="row">
+        <div>
+          <div class="lab">Welcome tutorial</div>
+          <div class="hint">Spotlight tour for a new rider: Welcome → Music → Watch.</div>
+        </div>
+        <div class="tog" id="welcome-tog" role="switch" aria-label="Welcome tutorial"></div>
+      </div>
+      <div class="row">
+        <div>
+          <div class="lab">Reset station</div>
+          <div class="hint">The station a reset lands on — the quiet bed for the next rider.</div>
+        </div>
+        <select id="defchan-sel" class="pfselect" aria-label="Default reset station"></select>
+      </div>
     </div>
     <div class="sec">
       <h3>Sound</h3>
@@ -1686,7 +1700,9 @@ body.flat-mode .flatbadge{display:inline-block;}
     passengerVol: 80,      // % — the live level, set by the back-seat control
     light: "max",          // "max" | "medium" | "low" | "off"  (passenger control)
     standby: false,        // true while "Off" is active (audio killed, screen dark)
-    duResetDay: 1          // day of month the data-usage report rolls over
+    duResetDay: 1,         // day of month the data-usage report rolls over
+    welcome: true,         // welcome tutorial after a reset
+    defaultChannel: ""     // station id a reset lands on; "" = DEFAULT_CHANNEL
   };
   try {
     var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -1709,6 +1725,8 @@ body.flat-mode .flatbadge{display:inline-block;}
       // never let a stored passenger level sit above the ceiling
       if (settings.passengerVol > settings.masterVol) settings.passengerVol = settings.masterVol;
       if (typeof saved.duResetDay === "number" && saved.duResetDay >= 1 && saved.duResetDay <= 28) settings.duResetDay = saved.duResetDay;
+      if (saved.welcome === false) settings.welcome = false;
+      if (typeof saved.defaultChannel === "string") settings.defaultChannel = saved.defaultChannel;
     }
   } catch(e){}
   function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
@@ -2233,6 +2251,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     var box = $("exp-rows"); if (box) box.innerHTML = "";
     buildExpRows();
     syncVolBal();
+    buildDefChanSel();
+    var wt = $("welcome-tog"); if (wt) wt.classList.toggle("on", settings.welcome !== false);
     $("set-channels").textContent = (window.CHANNELS || []).length + " channels";
     $("idle-sel").value = String(settings.idleMs);
     $("topspace-sel").value = String(settings.topSpace || 0);
@@ -2301,6 +2321,38 @@ body.flat-mode .flatbadge{display:inline-block;}
     saveSettings(); syncVolBal(); applyFlatMode();
     if (state.channel && (state.screen === "player"))
       $("pl-state").textContent = settings.flatMode ? "Flat volume · raw streams" : "Balanced volume";
+  });
+  // Reset station: every music row in channels.js, default first.
+  function buildDefChanSel(){
+    var sel = $("defchan-sel"); if (!sel) return;
+    if (!sel.children.length){
+      var m = (window.CHANNELS || []).filter(function(c){ return c.category === "music"; });
+      // the built-in default goes first, named as such
+      var defId = DEFAULT_CHANNEL;
+      var defRow = m.filter(function(c){ return c.id === defId; })[0];
+      if (defRow){
+        var o0 = document.createElement("option");
+        o0.value = defRow.id; o0.textContent = defRow.name + " (default)";
+        sel.appendChild(o0);
+      }
+      m.forEach(function(c){
+        if (c.id === defId) return;
+        var o = document.createElement("option");
+        o.value = c.id; o.textContent = c.name;
+        sel.appendChild(o);
+      });
+    }
+    sel.value = settings.defaultChannel || DEFAULT_CHANNEL;
+    if (!sel.value) sel.selectedIndex = 0;
+  }
+  $("defchan-sel").addEventListener("change", function(){
+    settings.defaultChannel = this.value === DEFAULT_CHANNEL ? "" : this.value;
+    saveSettings();
+  });
+  $("welcome-tog").addEventListener("click", function(){
+    settings.welcome = !(settings.welcome !== false);
+    this.classList.toggle("on", settings.welcome);
+    saveSettings();
   });
   $("settings").addEventListener("click", function(e){ if (e.target === $("settings")) closeSettings(); });
   $("set-close").addEventListener("click", closeSettings);
@@ -2647,15 +2699,18 @@ body.flat-mode .flatbadge{display:inline-block;}
   function resetSession(){
     taps = [];
     swallowUntil = Date.now() + 700;
-    welcomeArm();
+    if (settings.welcome !== false) welcomeArm();
     stopAll(); stopTrip(); resetMapState();
     closeSettings();
     closePlace();
     if (settings.light !== "max") setLight("max");   // a new rider gets a lit screen
     show(RESET_SCREEN);
-    var def = null;
+    var def = null, wantId = settings.defaultChannel || DEFAULT_CHANNEL;
     for (var i = 0; i < window.CHANNELS.length; i++){
-      if (window.CHANNELS[i].id === DEFAULT_CHANNEL){ def = window.CHANNELS[i]; break; }
+      if (window.CHANNELS[i].id === wantId && window.CHANNELS[i].category === "music"){ def = window.CHANNELS[i]; break; }
+    }
+    if (!def) for (var j = 0; j < window.CHANNELS.length; j++){
+      if (window.CHANNELS[j].id === DEFAULT_CHANNEL){ def = window.CHANNELS[j]; break; }
     }
     if (def) playChannel(def, { silent: true });
     armIdle();

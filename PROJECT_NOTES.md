@@ -2241,3 +2241,19 @@ The welcome tutorial now themes off tokens on #welcome (-wlc-dim, -wlc-card,
 override: white callout, #111214 text, --accent-ink kicker, lighter dim (0.62) over
 the light home, accent-ink spotlight ring, and a white ✕ pill with a soft shadow.
 Dark is unchanged (rgba(20,22,26,.94) card, white text, accent ring, .82 dim).
+
+## Build -47 (rs-2026-12-30-47) — Settings: welcome tutorial + reset station
+
+Settings → Experience gains two rows under the per-screen toggles:
+
+- **Welcome tutorial** (`#welcome-tog`) — on by default. Off = resetSession() no longer
+  calls welcomeArm(), so the tutorial never fires. The `?welcome=1` preview still works
+  either way (it calls showWelcome() directly).
+- **Reset station** (`#defchan-sel`) — every music row from channels.js (86), with the
+  built-in default (LITT Live Yacht Rock) first and labelled "(default)". Stored as
+  settings.defaultChannel ("" = built-in default). resetSession() now lands on that
+  station (music category only, falls back to DEFAULT_CHANNEL if the id is gone).
+
+Verified: toggling Welcome off writes `welcome:false`; picking Litt Live Lofi writes
+`defaultChannel:"lofi-chill"`, and Reset now → Home with pl-name = Litt Live Lofi.
+Dark + light both fine.
