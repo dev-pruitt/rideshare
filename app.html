@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-39">
+<meta name="build" content="rs-2026-12-30-40">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -178,9 +178,13 @@
   @keyframes rainFall{from{transform:translateY(-40px);} to{transform:translateY(40px);}}
   .home-head{display:flex; align-items:center; justify-content:space-between; gap:24px; flex:none;
     flex-wrap:wrap;}
-  .greet{flex:1 1 240px; min-width:0;}
-  .greet h1{margin:0; font-size:clamp(30px,4.4vw,66px); font-weight:750; letter-spacing:-.03em; line-height:.98;
-    white-space:nowrap;}
+  .greet{flex:1 1 0; min-width:0;}
+  /* "Good afternoon." is the widest of the three greetings (411px at 1194).
+     The old 4.4vw ceiling made it eat into the widget row — the right group
+     was allowed to shrink, so the greeting won. Now: the greeting is sized
+     to fit beside the widgets, and the widget group cannot be squeezed. */
+  .greet h1{margin:0; font-size:clamp(28px,3.75vw,58px); font-weight:750; letter-spacing:-.03em; line-height:.98;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   @media (max-width:700px){ .greet h1{font-size:clamp(34px,9vw,48px); white-space:normal;} }
   /* About me is demoted to a compact widget in the top row (it was the big card). */
   .abwidget{flex:0 1 auto; padding:14px 22px; border-radius:20px; min-width:clamp(150px,15vw,210px);
@@ -199,8 +203,8 @@
   /* weather widget + trip widget sit side by side in the head; when the head is
      narrow they wrap under the greeting as a full-width row instead of running
      off the right edge (the head is overflow:hidden). */
-  .home-head-r{display:flex; align-items:stretch; gap:clamp(10px,1.1vw,16px); flex:0 1 auto;
-    min-width:0; flex-wrap:nowrap; justify-content:flex-end; margin-left:auto;}
+  .home-head-r{display:flex; align-items:stretch; gap:clamp(10px,1.1vw,16px); flex:0 0 auto;
+    flex-wrap:nowrap; justify-content:flex-end; margin-left:auto;}
   .wxwidget{flex:0 1 auto; padding:14px 22px; border-radius:20px; min-width:clamp(150px,15vw,200px);
     max-width:clamp(220px,30vw,340px);
     text-align:left; border:1px solid var(--line); cursor:pointer; transition:transform .12s ease;}
@@ -821,6 +825,9 @@ body.flat-mode .flatbadge{display:inline-block;}
   #settings .sec{margin-top:clamp(14px,2vh,22px);}
   #settings .sec h3{margin:0 0 8px; font-size:11px; letter-spacing:.22em; text-transform:uppercase;
     color:var(--ink-dim); font-weight:600;}
+  #settings .subhead{margin:18px 0 2px; font-size:12px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink-dim); font-weight:600;}
+  #settings .subhead:first-of-type{margin-top:10px;}
   #settings .row{display:flex; align-items:center; justify-content:space-between; gap:16px;
     padding:12px 0; border-bottom:1px solid var(--line);}
   #settings .row:last-child{border-bottom:0;}
@@ -1194,12 +1201,10 @@ body.flat-mode .flatbadge{display:inline-block;}
         </div>
       </div>
     </div>
-
     <div class="sec">
       <h3>Experience</h3>
       <div id="exp-rows"></div>
     </div>
-
     <div class="sec">
       <h3>Sound</h3>
       <div class="row col">
@@ -1207,36 +1212,14 @@ body.flat-mode .flatbadge{display:inline-block;}
         <input type="range" id="vol-master" min="0" max="100" step="5" value="100" aria-label="Master volume ceiling">
         <div class="hint">Driver only. The loudest the back seat can go — the passenger control cannot pass it. Music and TV are level-matched, so one number covers both.</div>
       </div>
-    </div>
-
-    <div class="sec">
-      <h3>Data usage</h3>
-      <div class="row col">
-        <div class="lab">This billing period <span class="volval" id="du-period-note"></span></div>
-        <div class="du-grid">
-          <div class="du-cell"><div class="du-n" id="du-total">—</div><div class="du-l">Total</div></div>
-          <div class="du-cell"><div class="du-n" id="du-music">—</div><div class="du-l">Music</div></div>
-          <div class="du-cell"><div class="du-n" id="du-tv">—</div><div class="du-l">Watch</div></div>
-          <div class="du-cell"><div class="du-n" id="du-other">—</div><div class="du-l">Other</div></div>
-        </div>
-        <div class="hint" id="du-since">—</div>
-      </div>
       <div class="row">
         <div>
-          <div class="lab">Reset day</div>
-          <div class="hint">Your billing cycle start — the report resets on this day each month.</div>
+          <div class="lab">Volume balancing</div>
+          <div class="hint">Evens out radio and TV loudness. Off = every stream plays raw, as before.</div>
         </div>
-        <select id="du-reset-day" class="pfselect" aria-label="Data usage reset day"></select>
-      </div>
-      <div class="row">
-        <div>
-          <div class="lab">Reset now</div>
-          <div class="hint">Wipes the counter and starts a fresh period from today.</div>
-        </div>
-        <button class="smallbtn" id="du-reset-now">Reset</button>
+        <div class="tog" id="vol-bal-tog" role="switch"></div>
       </div>
     </div>
-
     <div class="sec">
       <h3>Screen</h3>
       <div class="row">
@@ -1303,7 +1286,33 @@ body.flat-mode .flatbadge{display:inline-block;}
         </select>
       </div>
     </div>
-
+    <div class="sec">
+      <h3>Data usage</h3>
+      <div class="row col">
+        <div class="lab">This billing period <span class="volval" id="du-period-note"></span></div>
+        <div class="du-grid">
+          <div class="du-cell"><div class="du-n" id="du-total">—</div><div class="du-l">Total</div></div>
+          <div class="du-cell"><div class="du-n" id="du-music">—</div><div class="du-l">Music</div></div>
+          <div class="du-cell"><div class="du-n" id="du-tv">—</div><div class="du-l">Watch</div></div>
+          <div class="du-cell"><div class="du-n" id="du-other">—</div><div class="du-l">Other</div></div>
+        </div>
+        <div class="hint" id="du-since">—</div>
+      </div>
+      <div class="row">
+        <div>
+          <div class="lab">Reset day</div>
+          <div class="hint">Your billing cycle start — the report resets on this day each month.</div>
+        </div>
+        <select id="du-reset-day" class="pfselect" aria-label="Data usage reset day"></select>
+      </div>
+      <div class="row">
+        <div>
+          <div class="lab">Reset now</div>
+          <div class="hint">Wipes the counter and starts a fresh period from today.</div>
+        </div>
+        <button class="smallbtn" id="du-reset-now">Reset</button>
+      </div>
+    </div>
     <div class="sec">
       <h3>About me</h3>
       <div class="row">
@@ -1331,10 +1340,7 @@ body.flat-mode .flatbadge{display:inline-block;}
         <textarea id="pf-about" class="pfinput" rows="4" maxlength="420"></textarea>
         <div class="hint" id="pf-about-count"></div>
       </div>
-    </div>
-
-    <div class="sec">
-        <h3>Stats</h3>
+      <div class="subhead">Stats</div>
         <div class="row">
           <div class="lab">Star rating</div>
           <input id="pf-rating" class="pfinput pfinput-sm" type="text" maxlength="10" autocomplete="off" spellcheck="false">
@@ -1351,10 +1357,7 @@ body.flat-mode .flatbadge{display:inline-block;}
           <div class="lab">With Uber</div>
           <input id="pf-tenure" class="pfinput pfinput-sm" type="text" maxlength="20" autocomplete="off" spellcheck="false">
         </div>
-    </div>
-
-    <div class="sec">
-      <h3>Awards</h3>
+      <div class="subhead">Awards</div>
         <div class="row col">
           <div class="lab">Awards (one per line)</div>
           <textarea id="pf-badges" class="pfinput" rows="3" maxlength="200"
@@ -1362,13 +1365,11 @@ body.flat-mode .flatbadge{display:inline-block;}
           <div class="hint">These appear as the medal chips at the bottom of your About screen.</div>
         </div>
     </div>
-
     <div class="sec">
       <h3>Network</h3>
       <div class="row"><div class="lab">Channels loaded</div><div class="kv" id="set-channels">—</div></div>
       <div class="row"><div class="lab">Health check</div><div class="kv" id="set-health">Not connected (worker not deployed)</div></div>
     </div>
-
     <div class="sec">
       <h3>Maintenance</h3>
       <div class="row">
@@ -2200,6 +2201,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   function openSettings(){
     var box = $("exp-rows"); if (box) box.innerHTML = "";
     buildExpRows();
+    syncVolBal();
     $("set-channels").textContent = (window.CHANNELS || []).length + " channels";
     $("idle-sel").value = String(settings.idleMs);
     $("topspace-sel").value = String(settings.topSpace || 0);
@@ -2256,22 +2258,19 @@ body.flat-mode .flatbadge{display:inline-block;}
       });
       row.appendChild(t); box.appendChild(row);
     });
-
-    // Master switch for the loudness engine. Rebuilt on every Settings open
-    // (openSettings clears #exp-rows, so appending a row once at load lost it).
-    var vrow = document.createElement("div"); vrow.className = "row";
-    vrow.innerHTML = '<div><div class="lab">Volume balancing</div>' +
-      '<div class="hint">Evens out radio and TV loudness. OFF = every stream plays raw, as before.</div></div>';
-    var vt = document.createElement("div"); vt.className = "tog" + (settings.flatMode ? "" : " on");
-    vt.setAttribute("role","switch");
-    vt.addEventListener("click", function(){
-      settings.flatMode = !settings.flatMode;
-      saveSettings(); vt.classList.toggle("on", !settings.flatMode); applyFlatMode();
-      if (state.channel && (state.screen === "player"))
-        $("pl-state").textContent = settings.flatMode ? "Flat volume · raw streams" : "Balanced volume";
-    });
-    vrow.appendChild(vt); box.appendChild(vrow);
   }
+  // Volume-balancing toggle (static row in Sound). Painted on every Settings
+  // open because the markup lives outside #exp-rows.
+  function syncVolBal(){
+    var vt = $("vol-bal-tog"); if (!vt) return;
+    vt.classList.toggle("on", !settings.flatMode);
+  }
+  $("vol-bal-tog").addEventListener("click", function(){
+    settings.flatMode = !settings.flatMode;
+    saveSettings(); syncVolBal(); applyFlatMode();
+    if (state.channel && (state.screen === "player"))
+      $("pl-state").textContent = settings.flatMode ? "Flat volume · raw streams" : "Balanced volume";
+  });
   $("settings").addEventListener("click", function(e){ if (e.target === $("settings")) closeSettings(); });
   $("set-close").addEventListener("click", closeSettings);
   $("set-reload").addEventListener("click", function(){ location.reload(); });
