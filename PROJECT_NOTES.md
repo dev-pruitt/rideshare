@@ -2233,3 +2233,11 @@ Positions are read from `getBoundingClientRect()` at paint time, so it tracks th
 rail width. Still fires only via the arm chain (triple-tap → halt → pull away);
 `?welcome=1` previews it. Verified at 1194: intro → Music → Watch → dismiss, dark
 and light. The callout is intentionally dark in both themes so contrast is fixed.
+
+## Build -46 (rs-2026-12-30-46) — Welcome tutorial: light theme
+
+The welcome tutorial now themes off tokens on #welcome (-wlc-dim, -wlc-card,
+-wlc-card-fg, -wlc-card-sub, -wlc-card-k, -wlc-ring), with a body[data-theme="light"]
+override: white callout, #111214 text, --accent-ink kicker, lighter dim (0.62) over
+the light home, accent-ink spotlight ring, and a white ✕ pill with a soft shadow.
+Dark is unchanged (rgba(20,22,26,.94) card, white text, accent ring, .82 dim).
