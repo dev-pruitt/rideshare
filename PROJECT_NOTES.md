@@ -2311,3 +2311,23 @@ Now the pill is IN FLOW.
 Verified at 1194: pill parent is .lslot on all 8 screens; zero text overlaps with the pill
 on map/weather/discover/music/tv/news; About hero top == pill bottom (105) — the pill sits
 in the row above the card, no overlap. Popover opens directly under the pill.
+
+## Build -51 (rs-2026-12-30-51) — no volume bar; the Light & sound pill in full screen
+
+The player's inline Volume row (volrow / #vol-pass / #vol-pass-val) is gone — the rider
+volume now lives only in the Light & sound popover. Removed its markup, its CSS block
+(.volrow, .volrow-l, .volrow-v, #vol-pass, the theater + light-theme colour rules), the
+syncPassengerUi lines that wrote to it, and its input listener. Music and TV players both
+use the same .meta markup, so both lost the bar; the four control buttons stay.
+
+Full screen (theater): the pill is back, floating over the picture, but ONLY with the
+other controls — `body.theater #light-panel` is position:fixed top:calc(safe-top+12px)
+right:16px z-index:3, opacity 0 / pointer-events none; `body.theater.theater-ui #light-panel`
+fades to 1 and accepts taps. Tapping the picture already runs showTheaterUi(), so the pill
+appears and re-arms the 5 s timer like the other buttons. hideTheaterUi() also closes
+#av-pop, so the popover never lingers after the controls fade.
+
+Verified: player has no #vol-pass/#volrow, 4 control buttons; theater enters with the pill
+at opacity 1, 5.6 s later theater-ui drops and opacity is 0; entering again, tapping the
+popover's button opens it (positioned under the pill) and it closes again when the UI
+hides.

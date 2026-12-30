@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-50">
+<meta name="build" content="rs-2026-12-30-51">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -941,19 +941,16 @@ body.flat-mode .flatbadge{display:inline-block;}
   #standby-hint{font-size:clamp(13px,1.3vw,17px); font-weight:600;
     letter-spacing:.16em; text-transform:uppercase;}
   /* ── Light / power control: rail (regular) + top-right (full screen) ── */
-  .volrow{display:flex; align-items:center; gap:12px; margin-top:12px;}
-  .volrow-l{flex:0 0 auto; font-size:13px; font-weight:600; letter-spacing:.04em;
-    text-transform:uppercase; color:var(--ink-dim);}
-  .volrow-v{flex:0 0 46px; text-align:right; font-variant-numeric:tabular-nums;
-    font-size:13px; color:var(--ink-dim);}
-  #vol-pass{flex:1 1 auto; min-width:0; accent-color:var(--accent);}
-  body.theater .volrow-l, body.theater .volrow-v{color:rgba(255,255,255,.78);}
   /* Light / power: a floating pill, top-right, on every screen EXCEPT Home
      (Home has its own half-height card below News). Deliberately NOT in the
      rail — the case covers the rail's edges. */
   #light-panel{display:block;}
   body.home-screen #light-panel{display:none;}
-  body.theater #light-panel{display:none;}
+  /* Full screen: the pill floats over the picture and only appears with the rest
+     of the theater controls (tap the picture → controls fade in, 5 s auto-hide). */
+  body.theater #light-panel{position:fixed; top:calc(var(--safe-top) + 12px); right:16px;
+    z-index:3; opacity:0; pointer-events:none; transition:opacity .18s ease;}
+  body.theater.theater-ui #light-panel{opacity:1; pointer-events:auto;}
   #tp-light{display:flex; align-items:center; gap:8px; height:44px; padding:0 14px;
     border-radius:22px; background:var(--glass); border:1px solid var(--line);
     color:var(--ink); -webkit-backdrop-filter:blur(18px) saturate(1.5);
@@ -992,7 +989,6 @@ body.flat-mode .flatbadge{display:inline-block;}
   body.theater #av-pop{background:rgba(20,22,26,.9); color:#fff; border-color:rgba(255,255,255,.2);}
   body.theater #av-pop .avp-act, body.theater #av-pop .avp-btn{background:rgba(255,255,255,.12); color:#fff;}
   body.theater #av-pop .avp-k, body.theater #av-pop .avp-v{color:rgba(255,255,255,.7);}
-  body[data-theme="light"] .volrow-l, body[data-theme="light"] .volrow-v{color:var(--ink);}
 </style>
 </head>
 <body>
@@ -1108,11 +1104,6 @@ body.flat-mode .flatbadge{display:inline-block;}
         <button class="btn" id="pl-pause">Pause</button>
         <button class="btn" id="pl-flip">Flip</button>
         <button class="btn" id="pl-theater">Full screen</button>
-      </div>
-      <div class="volrow" id="volrow">
-        <span class="volrow-l">Volume</span>
-        <input type="range" id="vol-pass" min="0" max="100" step="5" value="80" aria-label="Volume">
-        <span class="volrow-v" id="vol-pass-val">80%</span>
       </div>
     </div>
 
@@ -2511,10 +2502,6 @@ body.flat-mode .flatbadge{display:inline-block;}
   function syncPassengerUi(){
     var ceiling = Math.max(0, Math.min(100, settings.masterVol));
     var lvl = Math.min(ceiling, Math.max(0, settings.passengerVol));
-    // volume slider reflects the stored level, capped by the driver ceiling
-    var pv = $("vol-pass"), pvv = $("vol-pass-val");
-    if (pv){ pv.max = String(ceiling); pv.value = String(lvl); }
-    if (pvv) pvv.textContent = lvl + "%";
     var lbl = $("tp-light-lbl");
     if (lbl) lbl.textContent = "Light & sound";
     var tp = $("tp-light");
@@ -2584,14 +2571,6 @@ body.flat-mode .flatbadge{display:inline-block;}
     } catch(e){}
   }
   (function(){
-    // volume slider (player screen + full screen alike)
-    var pv = $("vol-pass");
-    if (pv) pv.addEventListener("input", function(){
-      var ceiling = Math.max(0, Math.min(100, settings.masterVol));
-      settings.passengerVol = Math.max(0, Math.min(ceiling, parseInt(pv.value, 10) || 0));
-      if (settings.muted) settings.muted = false;
-      saveSettings(); applyUserVolume(); syncPassengerUi();
-    });
     var tp = $("tp-light"); if (tp) tp.addEventListener("click", function(e){ e.stopPropagation(); toggleAvPop(); });
     // outside tap closes the light+sound popover
     document.addEventListener("click", function(e){
@@ -3619,7 +3598,10 @@ body.flat-mode .flatbadge{display:inline-block;}
   var FULLSCREEN_UI_MS = 5000;
   function hideTheaterUi(){
     clearTimeout(theaterUiTimer);
-    if (isTheater()) document.body.classList.remove("theater-ui");
+    if (isTheater()){
+      document.body.classList.remove("theater-ui");
+      closeAvPop();   // the pill fades out with the controls; so must its popover
+    }
   }
   function showTheaterUi(){
     if (!isTheater()) return;
