@@ -2069,3 +2069,56 @@ Mojibake in some source descriptions (`â` artifacts) normalized to ASCII.
 cache-busted fetch returns v=12 and 103 rows. Untouched: worker/, gain.js (all
 new ids absent from the map default to 0 = no trim; LOUDNESS spot-check
 recommended on first drive for the loudest LITT channels — hip-hop/dance lean hot).
+
+## Build -39 (rs-2026-12-30-39) — Watch now/next guide, welcome walkthrough, music self-heal
+
+Devin, from the ride notes: a writer riding in the back seat could see the genre of a
+Pluto channel ("Pluto TV Action") but not what was actually playing until tapping, and
+couldn't flip through channels. Three ride-capture items shipped together.
+
+**Worker — new `/pluto/guide`.** `api.pluto.tv/v2/channels?start=…&stop=…` returns the
+whole line-up's timeline (~5 MB/day, CORS-blocked) so the Worker fetches one 6-hour window,
+caches it 10 min per country, and trims to `{now, next}` per channel id (title/start/stop
+± episode desc/genre). **The catch:** the Worker's egress geolocates to the UK, which gives
+Pluto's 194-channel UK line-up — the US ids from pluto.js do not exist in it. Pluto honours
+`X-Forwarded-For` for geolocation (verified: a UK IP on the header flips the answer to the
+194 list), so the handler forwards the caller's `cf-connecting-ip`. Cache is keyed by
+`cf-ipcountry` so one region can't poison another. Deployed; verified a US id resolves
+(e.g. `561d7d48…` → "Saving Private Ryan" / next "Inglourious Basterds (2009)").
+
+**Watch guide (app.html).**
+- Each Pluto tile can carry `Now: <title>` + a thin progress line + `Next: <title>`; the
+  grid draws first (text only) and `guidePaint()` fills in behind the `/pluto/guide` answer.
+  Batched 50 ids per call (`guideLoad`), 5-min client TTL.
+- A horizontal **"On now"** strip above the hero: one card per channel (top 40 of the
+  filter) led by the programme title so the rider can scan what's actually on and tap
+  straight through.
+- **Flip-through**: a `Flip` button in the player opens a preview card (channel, now, next,
+  progress) with Prev / Next / Watch. The current channel keeps playing until Watch
+  commits. Arrow keys + Enter/Esc too. Preview card is `pointer-events:none` except buttons.
+
+**Welcome walkthrough (app.html).** Auto-playing, non-interactive overlay: dim + liquid-glass
+bubble, tours Home (Music, Watch, Ride, Discover, News, Weather), auto-dismisses after 14 s.
+Trigger chain: driver triple-tap (resetSession) **arms** → car halts (< 2 mph for 5 s)
+**loads** → pulls away (> 10 mph for 2 s) **fires**. One-shot: unlatches after one play so
+traffic lights can't re-trigger; an arm that never sees a halt expires after 15 min.
+`welcomeTick(now)` is called from `onPosition()` (same smoothed `trip.speed` the trip widget
+uses). Bubble is `pointer-events:auto` but the dim isn't, so a tap during the tour still
+hits the screen underneath; an ✕ also dismisses. Tokens are in both theme blocks (light
+uses an opaque white glass instead of the dark glass).
+
+**Music self-heal (app.html).** Radio rows are plain MP3/AAC with nothing to re-attach them
+when the socket drops / buffer starves / host closes after ~15–20 min (Yacht Rock drop) or
+when the iPhone-hotspot starves the pipe ("magnet" noise — same signature). Added
+`healNow()` on `stalled`/`waiting` (12 s watchdog) and `error`: pause → re-seat `src` →
+play the SAME channel, 3 tries with a 4 s minimum gap, reset on a fresh channel or on
+`playing`. Status line shows "Reconnecting…". **Not yet verified in the car** — the 15–20
+min drop and the hotspot magnet effect both need a real-iPad run.
+
+**Not verified from the desk (need the iPad):** the flip card layout at 1194×834, the
+welcome bubble in light theme, the auto-dismiss timing, and whether the self-heal actually
+fixes the Yacht Rock drop or the hotspot magnet noise. The guide IS verified end-to-end
+(Worker response + US ids resolve).
+
+**Deploy.** Worker deployed (Version 3f5524e4). Build rs-2026-12-30-39 pushed; Pages build
+was queued at write time — confirm the stamp serves before calling it done.
