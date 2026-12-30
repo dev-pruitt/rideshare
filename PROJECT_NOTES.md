@@ -2276,3 +2276,17 @@ Home; on Home the "Light" card opens the same popover (kicker stays short so the
 text fits the half-width card: LIGHT / Max / Tap to adjust). Outside tap closes it;
 inside taps don't fall through. The popover has its own dark-on-light tokens via
 the existing CSS vars + theater overrides (verified both themes at 1194).
+
+## Build -49 (rs-2026-12-30-49) — Light & sound on Home + header collision fixes
+
+Two follow-ups from the popover ship:
+
+1. **Home card now matches the control.** Kicker reads "LIGHT & SOUND" and the title line is
+   a live readout — `Max · 95%` (or `Max · Muted`), computed by lightCardText() and painted
+   both at build time and from syncPassengerUi(). Same popover opens it.
+2. **Header/content now clears the floating pill.** The pill sits at top:32 right:16 and the
+   screen headers ran under it (the Ride screen's LIVE badge was half-covered, About's hero
+   card ran under the pill). `.headrow` right padding 24px → 180px (24 + 16 margin + ~152
+   pill), and `#about .wrap` top padding 40 → clamp(58px,9vh,80px) so the hero card starts
+   below the pill. Verified: no element in any screen's header overlaps the pill; About hero
+   top 91 vs pill bottom 76.

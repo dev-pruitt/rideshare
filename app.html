@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-48">
+<meta name="build" content="rs-2026-12-30-49">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -276,7 +276,7 @@
      Its own padding is small and centered — the default .hcard padding
      (clamp ~19px top and bottom) would crush the text in a half-height card. */
   .hc-col .hcard-light{flex:0.3 1 0; justify-content:center; padding:8px clamp(46px,4.4vw,62px) 8px 18px;}   /* big right pad keeps text clear of the sun */
-  .hcard-light .hc-k{white-space:nowrap;}
+  .hcard-light .hc-k{white-space:nowrap; letter-spacing:.16em;}
   /* Sun floats at the card's vertical center on the right — out of the text
      flow, so the kicker/label stack keeps its own rhythm. */
   .hcard-light .hc-svg{position:absolute; right:clamp(12px,1.4vw,18px); top:50%;
@@ -309,7 +309,8 @@
   .hcard.hidden{display:none;}
 
   /* ── Channel grid ────────────────────────────────────────────── */
-  .headrow{display:flex; align-items:center; gap:16px; padding:16px 24px 10px;}
+  /* right pad clears the floating Light & sound pill (16px margin + ~152px pill) */
+  .headrow{display:flex; align-items:center; gap:16px; padding:16px 180px 10px 24px;}
   .back{width:56px; height:56px; border-radius:18px; background:var(--surface-2);
     display:grid; place-items:center; font-size:26px; border:1px solid var(--line);}
   .headrow h2{margin:0; font-size:clamp(24px,3vw,40px); letter-spacing:-.02em;}
@@ -813,7 +814,9 @@ body.flat-mode .flatbadge{display:inline-block;}
   /* ── About screen ───────────────────────────────────────────── */
   #about{background:var(--bg);}
   #about .wrap{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
-    padding:clamp(10px,3vh,40px) clamp(24px,5vw,80px);}
+    /* the top-right Light & sound pill floats over this screen too */
+    padding:clamp(10px,3vh,40px) clamp(24px,5vw,80px);
+    padding-top:clamp(58px,9vh,80px);}
   #about .eyebrow{letter-spacing:.32em; text-transform:uppercase; font-size:clamp(11px,1.3vw,15px);
     color:var(--ink-dim);}
   #about h1{font-size:clamp(38px,5.5vw,80px); margin:.1em 0; letter-spacing:-.02em;}
@@ -2213,8 +2216,8 @@ body.flat-mode .flatbadge{display:inline-block;}
     lb.className = "hcard hcard-sm hcard-light"; lb.id = "home-light";
     lb.innerHTML = '<span class="hc-glow"></span>' +
       '<svg class="hc-svg" id="home-light-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>' +
-      '<span class="hc-k">Light</span>' +
-      '<span class="hc-t" id="home-light-t">Max</span>' +
+      '<span class="hc-k">Light &amp; sound</span>' +
+      '<span class="hc-t" id="home-light-t">' + lightCardText() + '</span>' +
       '<span class="hc-s">Tap to adjust</span>';
     lb.addEventListener("click", function(){ toggleAvPop(); });
     left.appendChild(lb);
@@ -2478,6 +2481,12 @@ body.flat-mode .flatbadge{display:inline-block;}
   var LIGHT_ORDER  = ["max", "medium", "low", "off"];
   var LIGHT_NAMES  = { max: "Max", medium: "Medium", low: "Low", off: "Off" };
   function lightIndex(){ var i = LIGHT_ORDER.indexOf(settings.light); return i < 0 ? 0 : i; }
+  // what the Home card shows: light level + the live rider volume (mute wins)
+  function lightCardText(){
+    var ceiling = Math.max(0, Math.min(100, settings.masterVol));
+    var lvl = Math.min(ceiling, Math.max(0, settings.passengerVol));
+    return (LIGHT_NAMES[settings.light] || "Max") + " · " + (settings.muted ? "Muted" : lvl + "%");
+  }
   function syncPassengerUi(){
     var ceiling = Math.max(0, Math.min(100, settings.masterVol));
     var lvl = Math.min(ceiling, Math.max(0, settings.passengerVol));
@@ -2501,7 +2510,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     var ob = $("avp-off");
     if (ob){ ob.classList.toggle("on", settings.light === "off"); ob.textContent = settings.light === "off" ? "Wake" : "Off"; }
     var hl = $("home-light-t");
-    if (hl) hl.textContent = LIGHT_NAMES[settings.light] || "Max";
+    if (hl) hl.textContent = lightCardText();
     applyLight();
   }
   var standbyTimer = 0;
