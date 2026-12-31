@@ -80,19 +80,15 @@
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
     mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
   .tick{overflow:hidden; white-space:nowrap}
-  .tick-track{display:inline-flex; gap:44px; animation:tick 38s linear infinite; padding-right:44px; will-change:transform}
+  .tick-track{display:inline-flex; gap:44px; padding-right:44px; will-change:transform}
   .tick-track span{font-size:13.5px; letter-spacing:.02em; color:var(--dim); white-space:nowrap}
   .tick-track span::after{content:" ·"; color:var(--accent); margin-left:44px}
-  @keyframes tick{from{transform:translateX(0)} to{transform:translateX(-50%)}}
-  @media (prefers-reduced-motion:reduce){ .tick-track{animation:none} #ticker{display:none} }
+  @media (prefers-reduced-motion:reduce){ #ticker{display:none} }
 
   /* sections */
   section{padding:clamp(54px,9vh,96px) 0; border-top:1px solid var(--line)}
   /* Scroll reveal: sections and cards lift in as they enter. The JS adds .in;
      without JS they are simply visible (no opacity:0 baked into the CSS). */
-  .rv{opacity:0; transform:translateY(22px); transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1)}
-  .rv.in{opacity:1; transform:none}
-  @media (prefers-reduced-motion:reduce){ .rv{opacity:1; transform:none; transition:none} }
   h2{font-size:clamp(26px,3.4vw,40px); letter-spacing:-.02em; margin:0 0 10px}
   .lead{color:var(--dim); max-width:620px; margin:0 0 34px}
 
@@ -419,67 +415,57 @@
 
 
 
+<script src="/vendor/gsap.min.js" defer></script>
+<script src="/vendor/ScrollTrigger.min.js" defer></script>
 <script>
-/* Scroll motion, reworked to be a bit more alive but still cheap:
-     1. iPad frames lift, tip and scale slightly as they cross the viewport.
-     2. Cards/sections lift in once (IntersectionObserver) instead of
-        appearing flat — one-shot, so scrolling back doesn't replay it.
-     3. The hero copy and art drift at different rates (a small parallax).
-   Everything is off under prefers-reduced-motion. */
-(function(){
-  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce) return;
+/* Motion, GSAP + ScrollTrigger (vendored, no CDN). Scoped hard:
+   - nothing runs under prefers-reduced-motion
+   - no element is hidden in CSS; GSAP's .from() sets the start state, so a failed
+     load or a no-JS crawler still sees the whole page.
+   What it does:
+     1. hero: copy + iPad rise in on load; copy drifts and fades, art drifts opposite
+     2. every iPad frame tips, lifts and scales as it crosses the viewport (scrub)
+     3. .rv blocks rise once (ScrollTrigger, once:true)
+     4. the line-up ticker loops on GSAP's ticker instead of a CSS keyframe */
+window.addEventListener("load", function(){
+  if (!window.gsap || !window.ScrollTrigger) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  gsap.registerPlugin(ScrollTrigger);
 
-  // ── 2) reveal-on-scroll ──────────────────────────────────────────────
-  var rv = [].slice.call(document.querySelectorAll(".rv"));
-  if ("IntersectionObserver" in window && rv.length){
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(e){
-        if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
-      });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-    rv.forEach(function(el, i){
-      el.style.transitionDelay = Math.min(i % 4, 3) * 70 + "ms";
-      io.observe(el);
-    });
-  } else {
-    rv.forEach(function(el){ el.classList.add("in"); });
-  }
+  // 1) hero entrance + parallax
+  gsap.timeline({ defaults: { ease: "power3.out", duration: .8 } })
+    .from(".hero-copy > *", { y: 26, opacity: 0, stagger: .09 })
+    .from(".hero-art .ipad", { y: 36, opacity: 0, rotate: 1.6, duration: 1.05 }, .12);
 
-  // ── 1) + 3) scroll-linked transforms ────────────────────────────────
-  var frames = [].slice.call(document.querySelectorAll(".ipad, .fig-ipad, .shotcard"));
-  var heroCopy = document.querySelector(".hero-copy");
-  var heroArt  = document.querySelector(".hero-art");
-  if (!frames.length && !heroCopy) return;
-  var ticking = false;
-  function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
-  function paint(){
-    ticking = false;
-    var vh = window.innerHeight || 700;
-    // frames
-    for (var i = 0; i < frames.length; i++){
-      var el = frames[i], r = el.getBoundingClientRect();
-      if (r.bottom < -120 || r.top > vh + 120) continue;
-      var mid = (r.top + r.height / 2 - vh / 2) / vh;   // -0.5 .. 0.5
-      var d = clamp(mid * 1.6, -1, 1);
-      el.style.transform = "translate3d(0," + (d * -16).toFixed(2) + "px,0) rotate(" +
-        (d * 1.0).toFixed(2) + "deg) scale(" + (1 + Math.abs(d) * -0.012).toFixed(4) + ")";
-      el.style.transition = "transform .22s cubic-bezier(.2,.7,.2,1)";
-      el.style.willChange = "transform";
-    }
-    // hero parallax (only while the hero is on screen)
-    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
-    if (heroCopy && y < vh * 1.2){
-      heroCopy.style.transform = "translate3d(0," + (y * 0.10).toFixed(1) + "px,0)";
-      heroCopy.style.opacity = String(clamp(1 - y / (vh * 0.85), 0, 1));
-      if (heroArt) heroArt.style.transform = "translate3d(0," + (y * -0.06).toFixed(1) + "px,0)";
-    }
-  }
-  function onScroll(){ if (!ticking){ ticking = true; requestAnimationFrame(paint); } }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll, { passive: true });
-  paint();
-})();
+  gsap.to(".hero-copy", {
+    y: function(){ return innerHeight * 0.11; }, opacity: 0, ease: "none",
+    scrollTrigger: { trigger: "header.hero", start: "top top", end: "bottom top", scrub: true }
+  });
+  gsap.to(".hero-art", {
+    y: function(){ return -innerHeight * 0.055; }, ease: "none",
+    scrollTrigger: { trigger: "header.hero", start: "top top", end: "bottom top", scrub: true }
+  });
+
+  // 2) frames ride the scroll
+  gsap.utils.toArray(".ipad, .fig-ipad, .shotcard").forEach(function(el){
+    gsap.fromTo(el,
+      { y: 26, rotate: -1.1, scale: .972 },
+      { y: -26, rotate: 1.1, scale: 1.014, ease: "none",
+        scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: .6 } });
+  });
+
+  // 3) reveal blocks
+  gsap.utils.toArray(".rv").forEach(function(el){
+    gsap.from(el, { y: 30, opacity: 0, duration: .7, ease: "power2.out",
+      scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+  });
+
+  // 4) ticker loop
+  var track = document.getElementById("tick-track");
+  if (track) gsap.to(track, { xPercent: -50, duration: 38, ease: "none", repeat: -1 });
+
+  ScrollTrigger.refresh();
+});
 </script>
 
 <script type="application/ld+json">

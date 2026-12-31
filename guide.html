@@ -62,9 +62,6 @@
   kbd{background:var(--surface); border:1px solid var(--line); border-radius:7px;
     padding:2px 8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px}
   /* screenshots placed with the step they belong to */
-  .rv{opacity:0; transform:translateY(22px); transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1)}
-  .rv.in{opacity:1; transform:none}
-  @media (prefers-reduced-motion:reduce){ .rv{opacity:1; transform:none; transition:none} }
   .fig{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.9fr); gap:clamp(20px,4vw,48px);
     align-items:center; margin:1.4em 0}
   .fig > *{min-width:0}
@@ -247,44 +244,28 @@
 </article>
 
 
+<script src="/vendor/gsap.min.js" defer></script>
+<script src="/vendor/ScrollTrigger.min.js" defer></script>
 <script>
-/* Motion for this page, same family as the landing:
-     - frames lift, tip and scale as they cross the viewport
-     - .rv blocks reveal once (IntersectionObserver)
-   Off for prefers-reduced-motion. */
-(function(){
-  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce) return;
-  var rv = [].slice.call(document.querySelectorAll(".rv"));
-  if ("IntersectionObserver" in window && rv.length){
-    var io = new IntersectionObserver(function(es){
-      es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-    rv.forEach(function(el, i){ el.style.transitionDelay = Math.min(i % 4, 3) * 70 + "ms"; io.observe(el); });
-  } else { rv.forEach(function(el){ el.classList.add("in"); }); }
+/* Same GSAP + ScrollTrigger motion as the landing page (see index.html):
+   frames scrub as they cross, .rv blocks rise once, off for reduced motion. */
+window.addEventListener("load", function(){
+  if (!window.gsap || !window.ScrollTrigger) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  gsap.registerPlugin(ScrollTrigger);
 
-  var frames = [].slice.call(document.querySelectorAll(".ipad, .fig-ipad, .shotcard"));
-  if (!frames.length) return;
-  var ticking = false;
-  function clamp(v,a,b){ return v<a?a:v>b?b:v; }
-  function paint(){
-    ticking = false;
-    var vh = window.innerHeight || 700;
-    for (var i=0;i<frames.length;i++){
-      var el=frames[i], r=el.getBoundingClientRect();
-      if (r.bottom < -120 || r.top > vh + 120) continue;
-      var d = clamp(((r.top + r.height/2 - vh/2) / vh) * 1.6, -1, 1);
-      el.style.transform = "translate3d(0," + (d*-16).toFixed(2) + "px,0) rotate(" +
-        (d*1).toFixed(2) + "deg) scale(" + (1 - Math.abs(d)*0.012).toFixed(4) + ")";
-      el.style.transition = "transform .22s cubic-bezier(.2,.7,.2,1)";
-      el.style.willChange = "transform";
-    }
-  }
-  function onScroll(){ if (!ticking){ ticking = true; requestAnimationFrame(paint); } }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll, { passive: true });
-  paint();
-})();
+  gsap.utils.toArray(".ipad, .fig-ipad, .shotcard").forEach(function(el){
+    gsap.fromTo(el,
+      { y: 26, rotate: -1.1, scale: .972 },
+      { y: -26, rotate: 1.1, scale: 1.014, ease: "none",
+        scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: .6 } });
+  });
+  gsap.utils.toArray(".rv").forEach(function(el){
+    gsap.from(el, { y: 30, opacity: 0, duration: .7, ease: "power2.out",
+      scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+  });
+  ScrollTrigger.refresh();
+});
 </script>
 
 <script type="application/ld+json">

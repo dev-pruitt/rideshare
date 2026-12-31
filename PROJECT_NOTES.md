@@ -2436,3 +2436,31 @@ under prefers-reduced-motion:
 Verified at 1280: ticker animation running (left -1751 → -1794 in 900 ms), 4 of
 11 .rv revealed at 1200 px, hero copy transform 89.4 px at 1200, frame transform
 translate3d(0,16px,0) rotate(-1deg) scale(0.988), no horizontal overflow.
+
+## Website motion: GSAP + ScrollTrigger (2026-12-30)
+
+Swapped the hand-rolled rAF scroll script for GSAP 3.15.1 + ScrollTrigger,
+**vendored** in `vendor/` (46 KB + 73 KB, no CDN, no network dependency at
+runtime — the site stays static and works offline once loaded).
+
+What GSAP drives, from one `load` handler per page (index / how-it-works / guide):
+
+- hero: `.hero-copy > *` rise in staggered .09s, then the copy drifts +11vh and
+  fades while `.hero-art` drifts -5.5vh (scrub) — no more manual rAF loop
+- every `.ipad` / `.fig-ipad` / `.shotcard`: fromTo y 26→-26, rotate -1.1→1.1,
+  scale .972→1.014, scrub .6
+- `.rv` blocks: `gsap.from` y 30 + opacity 0, `once: true` at top 88%
+- the ticker: `xPercent -50` linear loop on GSAP's ticker (CSS keyframe gone)
+
+Deliberate detail: **no element is hidden in CSS**. The `.rv{opacity:0}` gate
+was removed — GSAP's `.from()` sets the start state, so if the vendor files
+fail to load, or a crawler parses the page without JS, everything is visible.
+Guarded by `if (!window.gsap || !window.ScrollTrigger) return;` and the
+`prefers-reduced-motion` check on both pages.
+
+Verified in BrowserOS neo (CDP, not Chrome): index 22 ScrollTriggers, ticker
+matrix x = -51.7 after 1s, hero copy translateY 79.6 at scroll 900 and opacity
+0, frame matrix at scale .998/rotate .0049; guide 6 triggers; how-it-works 8
+triggers, `rv` opacity flips to 1 as blocks enter. No console errors.
+
+Deploy: `vendor/` added to the Cloudflare Pages staging copy.
