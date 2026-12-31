@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-54">
+<meta name="build" content="rs-2026-12-30-55">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -3472,7 +3472,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   // Each tap that does not fire calls onTap (e.g. wake the controls). Returns
   // true when the most recent tap was absorbed by this hotspot, so a sibling
   // "tap anywhere" handler can ignore it.
-  function tripleTap(el, onFire, onTap, guard){
+  function tripleTap(el, onFire, onTap, guard, keepClick){
     if (!el) return null;
     var taps = [], WINDOW_MS = 1400, N = 3;
     function down(e){
@@ -3484,7 +3484,10 @@ body.flat-mode .flatbadge{display:inline-block;}
       if (onTap) onTap();
     }
     el.addEventListener("pointerdown", down, {passive:true});
-    el.addEventListener("click", function(e){ e.stopPropagation(); });
+    // keepClick: let the click bubble (the welcome tour's own tap-anywhere
+    // handler advances it). A click after the reset tap is swallowed anyway by
+    // resetSession()'s swallowUntil capture listener.
+    if (!keepClick) el.addEventListener("click", function(e){ e.stopPropagation(); });
     return el;
   }
   // full-screen player: the top-left corner resets, and also wakes the bar
@@ -3671,7 +3674,7 @@ body.flat-mode .flatbadge{display:inline-block;}
   tripleTap($("wlc-reset"), function(){ dismissWelcome(); resetSession(); }, null, function(){
     return document.body.classList.contains("welcoming") &&
            !document.body.classList.contains("welcoming-out");
-  });
+  }, true);           // keep the click: a single tap in the corner still advances the tour
 
   // ── Theater mode ─────────────────────────────────────────────────
   // Full-bleed picture for watching. The meta strip (title, Change channel,

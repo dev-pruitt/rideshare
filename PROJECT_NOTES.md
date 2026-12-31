@@ -2545,3 +2545,11 @@ own "tap anywhere" click handler and just advanced the tour.
 - A click on the hotspot stops propagation, so one tap there no longer advances the tour;
   taps anywhere else still advance it exactly as before.
 - Verified: `node --check` clean, build stamp -54 serving live.
+
+## Build -55 (rs-2026-12-30-55) — welcome corner: a single tap still advances the tour
+
+Follow-up to -54: the `#wlc-reset` hotspot was swallowing its click, so one tap in the
+top-left corner did nothing. Now `tripleTap(...)` takes a `keepClick` flag; the welcome
+hotspot passes it, so its click bubbles to the tour's own "tap anywhere" handler and
+advances. The third tap's click is still swallowed by `resetSession()`'s `swallowUntil`
+capture listener, so a reset never also advances the tour.
