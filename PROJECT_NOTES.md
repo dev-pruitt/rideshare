@@ -2553,3 +2553,34 @@ top-left corner did nothing. Now `tripleTap(...)` takes a `keepClick` flag; the 
 hotspot passes it, so its click bubbles to the tour's own "tap anywhere" handler and
 advances. The third tap's click is still swallowed by `resetSession()`'s `swallowUntil`
 capture listener, so a reset never also advances the tour.
+
+## Screenshot tool now drives BrowserOS neo (no Chrome) — 2026-12-30
+
+Chrome was removed from the machine (Chrome.app uninstalled, Playwright Chromium cache
+deleted, chrome-devtools connector dropped). `tools/capture-shots.py` still hardcoded
+`/Applications/Google Chrome.app/...` and could not run.
+
+Rewrote it to use **BrowserOS neo** through its MCP `run` tool (HTTP, `http://127.0.0.1:9010/mcp`):
+
+- New `NeoMCP` client — initialize + `mcp-session-id`, `tools/call run`, parses the SSE
+  response into text + image parts. No third-party deps.
+- One neo task per run (`neo.createTask('rideshare shots')`); the generated task id is read
+  back from the first reply (`rideshare-shots-xxxx`) and used by the later `neo.task(id)` calls.
+- neo refuses `file:` URLs, so the repo is served on a throwaway localhost port
+  (`http.server` + `TCPServer(('127.0.0.1', 0))`) for the duration of the run.
+- Seeding is done inside the page after load, then `page.reload()`: the demo profile goes to
+  `localStorage['rs.profile.v1']` and `navigator.geolocation` is stubbed to Albuquerque
+  (neo's profile has no geolocation permission, `context.grantPermissions` is refused).
+  The stub is re-applied after the reload. (The old `JSON.stringify(init_js)` call also
+  silently passed a function *object* to `evaluate` — the seed never ran; fixed by embedding
+  the arrow-function source directly.)
+- Screenshots: `return await page.screenshot()` returns the PNG buffer; the image content
+  part is base64-decoded to `shots/<name>.png`; Pillow (optional) writes the 1000px WebP.
+- Task closed at the end (`task.close()`).
+
+Verified: full 10-screen pass against build -55, 20 files written (10 PNG + 10 WebP). About
+shows the seeded profile, Weather and Ride use the Albuquerque location, Home/Settings/News
+render. `shots/web/*.webp` refreshed to the current build.
+
+Migration note: `tools/capture-shots.py` is the only tool that drove Chrome; nothing else in
+the repo referenced it. Neo is the default browser for everything from here on.
