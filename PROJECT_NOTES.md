@@ -2331,3 +2331,25 @@ Verified: player has no #vol-pass/#volrow, 4 control buttons; theater enters wit
 at opacity 1, 5.6 s later theater-ui drops and opacity is 0; entering again, tapping the
 popover's button opens it (positioned under the pill) and it closes again when the UI
 hides.
+
+## Build -52 (rs-2026-12-30-52) — the Light & sound pill auto-hides everywhere
+
+Same cadence as the full-screen Watch controls: visible right after a touch, fades after
+5 s of no interaction.
+
+- `body.pill-hidden #light-panel{opacity:0; pointer-events:none}` plus a .18s opacity
+  transition on #light-panel.
+- PILL_HIDE_MS = 5000, pillTimer; pillShow() clears the class and re-arms the timer,
+  pillHide() adds it. Listeners: pointerdown / keydown / touchstart / wheel (document,
+  passive), and show() calls pillShow() on every screen change.
+- The popover pins the pill up while it is open (openAvPop clears the timer + class);
+  closeAvPop re-arms the fade. pillHide() bails while avPopOpen(), so an open popover is
+  never orphaned.
+- Theater keeps its own 5 s theater-ui timer; enterTheater clears pill-hidden and the pill
+  timer, exitTheater calls pillShow().
+- Home: #light-panel is display:none anyway (the Light card opens the popover).
+
+Verified: Ride screen pill at opacity 1 on entry → pill-hidden + opacity 0 after 5.6 s →
+pointerdown brings it back; opening the popover holds it past 6 s, outside-tap closes and
+it stays visible; theater: pill shows with theater-ui, hides at 5.6 s with
+pill-hidden=false; exiting theater lands the pill visible.

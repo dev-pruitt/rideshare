@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-51">
+<meta name="build" content="rs-2026-12-30-52">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -944,8 +944,11 @@ body.flat-mode .flatbadge{display:inline-block;}
   /* Light / power: a floating pill, top-right, on every screen EXCEPT Home
      (Home has its own half-height card below News). Deliberately NOT in the
      rail — the case covers the rail's edges. */
-  #light-panel{display:block;}
+  #light-panel{display:block; transition:opacity .18s ease;}
   body.home-screen #light-panel{display:none;}
+  /* Auto-hide: after a touch the pill fades (5 s, same cadence as the full-screen
+     controls). Any tap/scroll brings it back — see pillShow(). */
+  body.pill-hidden #light-panel{opacity:0; pointer-events:none;}
   /* Full screen: the pill floats over the picture and only appears with the rest
      of the theater controls (tap the picture → controls fade in, 5 s auto-hide). */
   body.theater #light-panel{position:fixed; top:calc(var(--safe-top) + 12px); right:16px;
@@ -2002,6 +2005,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (name === "news") startNews(); else stopNews();
     renderNav();
     dockLight();
+    pillShow();
     armIdle();
   }
 
@@ -2595,11 +2599,16 @@ body.flat-mode .flatbadge{display:inline-block;}
   }
   function openAvPop(){
     var p = $("av-pop"); if (!p) return;
+    clearTimeout(pillTimer);
+    document.body.classList.remove("pill-hidden");
     placeAvPop();
     p.classList.add("open");
     syncPassengerUi();
   }
-  function closeAvPop(){ var p = $("av-pop"); if (p) p.classList.remove("open"); }
+  function closeAvPop(){
+    var p = $("av-pop"); if (p) p.classList.remove("open");
+    if (!document.body.classList.contains("theater")) pillShow();  // re-arm the fade
+  }
   function toggleAvPop(){ if (avPopOpen()) closeAvPop(); else openAvPop(); }
   (function(){
     var pop = $("av-pop"); if (!pop) return;
@@ -2821,6 +2830,26 @@ body.flat-mode .flatbadge{display:inline-block;}
   }
   ["pointerdown","keydown","touchstart","input"].forEach(function(ev){
     document.addEventListener(ev, armIdle, {passive:true});
+  });
+
+  // ── Light & sound pill auto-hide ──────────────────────────────────
+  // Same behaviour as the full-screen controls: visible right after a tap, then
+  // fades after 5 s of no interaction. Pinned open while the popover is showing.
+  var PILL_HIDE_MS = 5000;
+  var pillTimer = 0;
+  function pillShow(){
+    if (!document.body.classList){ return; }
+    clearTimeout(pillTimer);
+    document.body.classList.remove("pill-hidden");
+    pillTimer = setTimeout(pillHide, PILL_HIDE_MS);
+  }
+  function pillHide(){
+    if (avPopOpen()) return;                          // adjusting — keep it up
+    if (document.body.classList.contains("theater")) return;  // theater has its own 5 s
+    document.body.classList.add("pill-hidden");
+  }
+  ["pointerdown","keydown","touchstart","wheel"].forEach(function(ev){
+    document.addEventListener(ev, pillShow, {passive:true});
   });
 
   // ── Reset gestures: wordmark triple-tap, and the full-screen top-left corner ──
@@ -3621,6 +3650,8 @@ body.flat-mode .flatbadge{display:inline-block;}
   function enterTheater(){
     if (!state.channel || !(state.channel.video || state.channel.twitch)) return;
     document.body.classList.add("theater");
+    document.body.classList.remove("pill-hidden");   // theater controls own the pill now
+    clearTimeout(pillTimer);
     clearTimeout(state.idleTimer);
     theaterLabel();
     showTheaterUi();
@@ -3631,6 +3662,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     clearTimeout(theaterUiTimer);
     theaterLabel();
     show("player");
+    pillShow();
   }
   $("pl-theater").addEventListener("click", function(e){
     e.stopPropagation();
