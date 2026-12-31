@@ -2464,3 +2464,26 @@ matrix x = -51.7 after 1s, hero copy translateY 79.6 at scroll 900 and opacity
 triggers, `rv` opacity flips to 1 as blocks enter. No console errors.
 
 Deploy: `vendor/` added to the Cloudflare Pages staging copy.
+
+## Website motion, round 2: particles.js hero field + CTA shine (2026-12-30)
+
+From the same awesome-repositories list, two more repos wired in:
+
+**particles.js** (VincentGarreau) — vendored as `vendor/particles.min.js` (23 KB).
+A field of 34 accent-green dots with faint links drifts behind the hero copy
+(`#hero-particles`, opacity .55, pointer-events none, no hover/click handlers).
+It is skipped entirely under prefers-reduced-motion.
+
+Gotcha worth remembering: **the target element must be a plain container**, not
+a `<canvas>`. particlesJS appends its own `<canvas class="particles-js-canvas-el">`
+inside the element you name — putting that inside a `<canvas>` makes the new
+canvas fallback content and the library measures 0×0 (that was the first bug:
+`pJS.canvas.w === 0`, 0 particles). Switched `#hero-particles` to a `<div>` and
+it sizes correctly (2288×1276 backing store, 28 particles at 1280).
+
+**Hover.css-style shine** — a skewed white gradient sweeps across the primary
+`.btn` on hover (`::after`, left -120% → 130%, .55 s). Ghost buttons keep no
+shine. Pure CSS, no library needed for one effect.
+
+Verified live in a BrowserOS neo tab: 28 particles, canvas 2288×1276,
+22 ScrollTriggers still registered, ticker moving, `.btn::after` present.

@@ -58,6 +58,13 @@
     transition:transform .18s ease, filter .18s ease}
   .btn:hover{filter:brightness(1.1); transform:translateY(-1px)}
   .btn:active{transform:translateY(0)}
+  /* Hover.css-style shine sweep on the primary CTA */
+  .btn{position:relative; overflow:hidden}
+  .btn::after{content:""; position:absolute; top:0; left:-120%; width:60%; height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);
+    transform:skewX(-18deg); transition:left .55s ease; pointer-events:none}
+  .btn:hover::after{left:130%}
+  .btn.ghost::after{display:none}
   .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
 
   /* hero */
@@ -117,8 +124,11 @@
   summary{cursor:pointer; font-weight:650; font-size:16px}
   details p{color:var(--dim); margin:12px 0 0}
 
-  /* hero: copy left, screen right */
-  header.hero .wrap{display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+  /* hero: copy left, screen right; a particle field drifts behind it (particles.js) */
+  header.hero{position:relative; overflow:hidden}
+  #hero-particles{position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; opacity:.55}
+  #hero-particles canvas{display:block; width:100% !important; height:100% !important}
+  header.hero .wrap{position:relative; z-index:1; display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
     gap:clamp(24px,4vw,56px); align-items:center}
   header.hero .wrap > *{min-width:0}
   @media (max-width:880px){
@@ -201,6 +211,7 @@
 </nav>
 
 <header class="hero">
+  <div id="hero-particles" aria-hidden="true"></div>
   <div class="wrap">
     <div class="hero-copy">
       <span class="eyebrow">For rideshare drivers</span>
@@ -415,6 +426,7 @@
 
 
 
+<script src="/vendor/particles.min.js" defer></script>
 <script src="/vendor/gsap.min.js" defer></script>
 <script src="/vendor/ScrollTrigger.min.js" defer></script>
 <script>
@@ -428,6 +440,27 @@
      3. .rv blocks rise once (ScrollTrigger, once:true)
      4. the line-up ticker loops on GSAP's ticker instead of a CSS keyframe */
 window.addEventListener("load", function(){
+  // particle field behind the hero — accent dots, faint links, no interaction.
+  // Skipped outright for reduced-motion (it is decoration, not content).
+  var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (window.particlesJS && !reduceMotion){
+    try {
+      particlesJS("hero-particles", {
+        particles: {
+          number: { value: 34, density: { enable: true, value_area: 900 } },
+          color: { value: "#06c167" },
+          shape: { type: "circle" },
+          opacity: { value: 0.5, random: true, anim: { enable: true, speed: .6, opacity_min: .15 } },
+          size: { value: 2.2, random: true },
+          line_linked: { enable: true, distance: 130, color: "#06c167", opacity: 0.18, width: 1 },
+          move: { enable: true, speed: 1.1, direction: "none", random: true, straight: false, out_mode: "out" }
+        },
+        interactivity: { detect_on: "canvas", events: { onhover: { enable: false }, onclick: { enable: false }, resize: true } },
+        retina_detect: true
+      });
+    } catch(e){}
+  }
+
   if (!window.gsap || !window.ScrollTrigger) return;
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   gsap.registerPlugin(ScrollTrigger);
