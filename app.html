@@ -2495,8 +2495,14 @@ body.flat-mode .flatbadge{display:inline-block;}
   // screen. One tap cycles Max -> Medium -> Low -> Off -> Max.
   var LIGHT_LEVELS = { max: 0, medium: 0.35, low: 0.65, off: 1 };
   var LIGHT_ORDER  = ["max", "medium", "low", "off"];
+  // the popover's light bar reads left→right as dim→bright, same as the volume bar
+  var LIGHT_SLIDER = ["low", "medium", "max"];
   var LIGHT_NAMES  = { max: "Max", medium: "Medium", low: "Low", off: "Off" };
   function lightIndex(){ var i = LIGHT_ORDER.indexOf(settings.light); return i < 0 ? 0 : i; }
+  function lightSliderValue(){
+    var i = LIGHT_SLIDER.indexOf(settings.light);
+    return i < 0 ? 2 : i;                       // "off" parks at the bright end
+  }
   // what the Home card shows: light level + the live rider volume (mute wins)
   function lightCardText(){
     var ceiling = Math.max(0, Math.min(100, settings.masterVol));
@@ -2512,7 +2518,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     if (tp){ tp.classList.toggle("on", settings.light !== "max" || settings.muted); tp.setAttribute("data-light", settings.light); }
     // popover reflects state: light 0..2 (max..low), volume, mute, off
     var al = $("avp-light");
-    if (al){ al.value = String(Math.max(0, Math.min(2, lightIndex()))); }
+    if (al){ al.value = String(lightSliderValue()); }
     var alv = $("avp-light-v"); if (alv) alv.textContent = LIGHT_NAMES[settings.light] || "Max";
     var av = $("avp-vol");
     if (av){ av.max = String(ceiling); av.value = String(lvl); }
@@ -2641,15 +2647,15 @@ body.flat-mode .flatbadge{display:inline-block;}
   function toggleAvPop(anchor){ if (avPopOpen()) closeAvPop(); else openAvPop(anchor); }
   (function(){
     var pop = $("av-pop"); if (!pop) return;
-    // +/− on the light bar steps through max→medium→low
+    // +/− on the light bar: left − is dimmer, right + is brighter (via LIGHT_SLIDER)
     function lightStep(d){
-      var i = Math.max(0, Math.min(2, lightIndex() + d));
-      setLight(LIGHT_ORDER[i]);
+      var i = Math.max(0, Math.min(2, lightSliderValue() + d));
+      setLight(LIGHT_SLIDER[i]);
     }
-    $("avp-light-dn").addEventListener("click", function(e){ e.stopPropagation(); lightStep(1); });   // dimmer = further down the list
-    $("avp-light-up").addEventListener("click", function(e){ e.stopPropagation(); lightStep(-1); });
+    $("avp-light-dn").addEventListener("click", function(e){ e.stopPropagation(); lightStep(-1); });
+    $("avp-light-up").addEventListener("click", function(e){ e.stopPropagation(); lightStep(1); });
     $("avp-light").addEventListener("input", function(){
-      setLight(LIGHT_ORDER[Math.max(0, Math.min(2, parseInt(this.value, 10) || 0))]);
+      setLight(LIGHT_SLIDER[Math.max(0, Math.min(2, parseInt(this.value, 10) || 0))]);
     });
     // volume bar + its +/−
     function volStep(d){

@@ -2487,3 +2487,23 @@ shine. Pure CSS, no library needed for one effect.
 
 Verified live in a BrowserOS neo tab: 28 particles, canvas 2288×1276,
 22 ScrollTriggers still registered, ticker moving, `.btn::after` present.
+
+## Build -53 (rs-2026-12-30-53) — Light bar direction fixed
+
+The Light slider in the Light & sound popover was bound straight to
+`LIGHT_ORDER = [max, medium, low, off]`, so **dragging right dimmed the screen**
+and the `−` on the left made it brighter — the opposite of the volume bar sitting
+right below it. (This is the app-level popover, so it was wrong on every screen
+at once — that's the "backwards on all pages" report.)
+
+Fix: the slider gets its own order, `LIGHT_SLIDER = [low, medium, max]` — left is
+dim, right is bright, same as volume.
+
+- `lightSliderValue()` maps settings.light → 0/1/2 (max = 2); "off" shows at 2.
+- `−` (`avp-light-dn`) now steps down the value (dimmer); `+` (`avp-light-up`)
+  steps up (brighter).
+- Slider input maps index straight into LIGHT_SLIDER.
+- Left→right now: Low · Medium · Max, and the readout follows.
+
+Verified live in a neo tab on build -53: start Max/2 → dn Medium/1 → dn Low/0 →
+up Medium/1. Clamped at both ends, slider 0 = Low, slider 2 = Max.
