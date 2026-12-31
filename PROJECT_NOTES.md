@@ -2523,3 +2523,8 @@ up Medium/1. Clamped at both ends, slider 0 = Low, slider 2 = Max.
   return the landing page (Pages SPA fallback), not the file.
 - Cloudflare auth for local work: global key in `~/.cloudflare-token` +
   `cloudflare.conflict127@aleeas.com` (X-Auth-Email/X-Auth-Key).
+
+- **404 page** (`404.html`, 2026-12-31): dark theme matching the landing, `noindex,follow`,
+  title "Page not found — Back Seat", buttons back to `/`, `/guide`, `/app`. Staged in the
+  deploy; unknown paths now return a real **404** (Cloudflare Pages picks up `404.html`)
+  instead of 200-with-landing.
