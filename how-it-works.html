@@ -68,6 +68,9 @@
     font-size:13px; color:var(--dim)}
 
   /* sections */
+  .rv{opacity:0; transform:translateY(22px); transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1)}
+  .rv.in{opacity:1; transform:none}
+  @media (prefers-reduced-motion:reduce){ .rv{opacity:1; transform:none; transition:none} }
   section{padding:clamp(54px,9vh,96px) 0; border-top:1px solid var(--line)}
   h2{font-size:clamp(26px,3.4vw,40px); letter-spacing:-.02em; margin:0 0 10px}
   .lead{color:var(--dim); max-width:620px; margin:0 0 34px}
@@ -159,21 +162,21 @@
       hero card for whatever is playing. Riders can browse music, live TV, nearby places and the
       driver's own About page — then tap a channel and it simply plays.</p>
     <div class="shotgrid">
-      <div class="shotcard">
+      <div class="shotcard rv">
         <img src="/shots/web/music.webp" alt="Music screen — 86 hand-picked stations" width="1000" height="698" loading="lazy" decoding="async">
         <div class="body"><h3>Music</h3>
         <p>86 hand-picked stations across pop, hip-hop, country, jazz and more, plus open radio
         directories. Plays through your car's Bluetooth, like the car stereo itself.</p></div></div>
-      <div class="shotcard">
+      <div class="shotcard rv">
         <img src="/shots/web/watch.webp" alt="Watch screen — live TV channels" width="1000" height="698" loading="lazy" decoding="async">
         <div class="body"><h3>Watch</h3>
         <p>475 Pluto TV live channels across news, movies, sports and kids — a now/next guide,
         plus a Flip button to step through what's on.</p></div></div>
-      <div class="shotcard">
+      <div class="shotcard rv">
         <img src="/shots/web/map.webp" alt="Ride screen — trip tracker and map" width="1000" height="698" loading="lazy" decoding="async">
         <div class="body"><h3>Ride</h3>
         <p>Miles, minutes and live speed on the home screen, so riders watch the ride unfold.</p></div></div>
-      <div class="shotcard">
+      <div class="shotcard rv">
         <img src="/shots/web/discover.webp" alt="Discover screen — nearby places" width="1000" height="698" loading="lazy" decoding="async">
         <div class="body"><h3>Discover</h3>
         <p>Live from OpenStreetMap — museums, landmarks and parks within 15 miles of the car,
@@ -203,27 +206,35 @@
 
 
 <script>
-/* Subtle scroll-linked motion on the iPad frames: each one lifts and tips a
-   little as it crosses the viewport, then settles. Cheap (one rAF pass over a
-   short list), off for anyone who asked for reduced motion. */
+/* Motion for this page, same family as the landing:
+     - frames lift, tip and scale as they cross the viewport
+     - .rv blocks reveal once (IntersectionObserver)
+   Off for prefers-reduced-motion. */
 (function(){
-  var sel = ".ipad, .fig-ipad, .shotcard";
-  var els = [].slice.call(document.querySelectorAll(sel));
-  if (!els.length) return;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce) return;
+  var rv = [].slice.call(document.querySelectorAll(".rv"));
+  if ("IntersectionObserver" in window && rv.length){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    rv.forEach(function(el, i){ el.style.transitionDelay = Math.min(i % 4, 3) * 70 + "ms"; io.observe(el); });
+  } else { rv.forEach(function(el){ el.classList.add("in"); }); }
+
+  var frames = [].slice.call(document.querySelectorAll(".ipad, .fig-ipad, .shotcard"));
+  if (!frames.length) return;
   var ticking = false;
+  function clamp(v,a,b){ return v<a?a:v>b?b:v; }
   function paint(){
     ticking = false;
     var vh = window.innerHeight || 700;
-    for (var i = 0; i < els.length; i++){
-      var el = els[i], r = el.getBoundingClientRect();
+    for (var i=0;i<frames.length;i++){
+      var el=frames[i], r=el.getBoundingClientRect();
       if (r.bottom < -120 || r.top > vh + 120) continue;
-      var mid = (r.top + r.height / 2 - vh / 2) / vh;   // -0.5 .. 0.5 through the view
-      var d = Math.max(-1, Math.min(1, mid * 1.6));
-      el.style.transform = "translate3d(0," + (d * -14).toFixed(2) + "px,0) rotate(" +
-        (d * 0.9).toFixed(2) + "deg)";
-      el.style.transition = "transform 120ms linear";
+      var d = clamp(((r.top + r.height/2 - vh/2) / vh) * 1.6, -1, 1);
+      el.style.transform = "translate3d(0," + (d*-16).toFixed(2) + "px,0) rotate(" +
+        (d*1).toFixed(2) + "deg) scale(" + (1 - Math.abs(d)*0.012).toFixed(4) + ")";
+      el.style.transition = "transform .22s cubic-bezier(.2,.7,.2,1)";
       el.style.willChange = "transform";
     }
   }

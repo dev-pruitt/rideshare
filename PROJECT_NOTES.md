@@ -2413,3 +2413,26 @@ as it crosses the viewport; disabled under prefers-reduced-motion.
 Verified live: all five pages 200 with the footer + GitHub link, posts has 3
 visible articles and the anchor jump lands (`#post-loudness`), 0 horizontal
 overflow at 500/1280, JSON-LD parses on every page. App build unchanged at -52.
+
+## Website motion pass (2026-12-30)
+
+More life on the marketing pages, still zero dependencies and all of it off
+under prefers-reduced-motion:
+
+- **Ticker band** under the hero on the landing: a masked, CSS-only marquee of
+  real line-up names (Litt Live Yacht Rock, KEXP 90.3, Pluto TV Action, CNN
+  Headlines…), duplicated so the -50% loop is seamless. Decorative, aria-hidden.
+- **Reveal on scroll** (`.rv` + IntersectionObserver): section heads, the
+  showcase rows, the steps grid, the "no strings" grid, the final CTA, the
+  guide figures and the how-it-works shot cards lift in once, staggered 70 ms.
+  No opacity:0 in CSS without JS, so crawlers and no-JS keep the content.
+- **iPad frames**: translation ±16 px, rotation ±1°, scale ±1.2% as they cross
+  the viewport (was ±14 px / ±0.9°, no scale).
+- **Hero**: copy drifts +0.10 × scroll and fades out; art drifts -0.06 × scroll.
+- **Idle float**: the hero iPad bobs 9 px on a 7 s loop.
+- **Pill dot**: the "Free · no accounts" dot now pulses a green halo.
+- **Buttons**: lift 1 px on hover, settle on press.
+
+Verified at 1280: ticker animation running (left -1751 → -1794 in 900 ms), 4 of
+11 .rv revealed at 1200 px, hero copy transform 89.4 px at 1200, frame transform
+translate3d(0,16px,0) rotate(-1deg) scale(0.988), no horizontal overflow.

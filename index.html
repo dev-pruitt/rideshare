@@ -54,8 +54,10 @@
   }
 
   .btn{display:inline-block; padding:11px 22px; border-radius:999px; background:var(--accent);
-    color:#000; font-weight:700; text-decoration:none; font-size:14px}
-  .btn:hover{filter:brightness(1.1)}
+    color:#000; font-weight:700; text-decoration:none; font-size:14px;
+    transition:transform .18s ease, filter .18s ease}
+  .btn:hover{filter:brightness(1.1); transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
   .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
 
   /* hero */
@@ -67,9 +69,30 @@
   .pill{display:inline-flex; gap:8px; align-items:center; margin-top:26px; padding:7px 16px;
     border-radius:999px; border:1px solid var(--line); background:var(--surface);
     font-size:13px; color:var(--dim)}
+  .pill .dot{width:7px; height:7px; border-radius:50%; background:var(--accent);
+    box-shadow:0 0 0 0 rgba(6,193,103,.55); animation:pillPulse 2.6s ease-out infinite}
+  @keyframes pillPulse{0%{box-shadow:0 0 0 0 rgba(6,193,103,.55)} 70%{box-shadow:0 0 0 9px rgba(6,193,103,0)}
+    100%{box-shadow:0 0 0 0 rgba(6,193,103,0)}}
+
+  /* a slow band of what's actually on the screen — pure CSS marquee, pauses for
+     reduced motion, hidden from assistive tech (it's decoration, not content) */
+  #ticker{border-top:1px solid var(--line); padding:16px 0; overflow:hidden;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+  .tick{overflow:hidden; white-space:nowrap}
+  .tick-track{display:inline-flex; gap:44px; animation:tick 38s linear infinite; padding-right:44px; will-change:transform}
+  .tick-track span{font-size:13.5px; letter-spacing:.02em; color:var(--dim); white-space:nowrap}
+  .tick-track span::after{content:" ·"; color:var(--accent); margin-left:44px}
+  @keyframes tick{from{transform:translateX(0)} to{transform:translateX(-50%)}}
+  @media (prefers-reduced-motion:reduce){ .tick-track{animation:none} #ticker{display:none} }
 
   /* sections */
   section{padding:clamp(54px,9vh,96px) 0; border-top:1px solid var(--line)}
+  /* Scroll reveal: sections and cards lift in as they enter. The JS adds .in;
+     without JS they are simply visible (no opacity:0 baked into the CSS). */
+  .rv{opacity:0; transform:translateY(22px); transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1)}
+  .rv.in{opacity:1; transform:none}
+  @media (prefers-reduced-motion:reduce){ .rv{opacity:1; transform:none; transition:none} }
   h2{font-size:clamp(26px,3.4vw,40px); letter-spacing:-.02em; margin:0 0 10px}
   .lead{color:var(--dim); max-width:620px; margin:0 0 34px}
 
@@ -107,6 +130,9 @@
   }
 
   /* the iPad frame */
+  .hero-art .ipad{animation:idleFloat 7s ease-in-out infinite}
+  @keyframes idleFloat{0%,100%{translate:0 0} 50%{translate:0 -9px}}
+  @media (prefers-reduced-motion:reduce){ .hero-art .ipad{animation:none} }
   .ipad{position:relative; margin:0 auto; width:100%; border-radius:26px;
     background:linear-gradient(#1c1d20,#0a0a0c); padding:18px; border:1px solid rgba(255,255,255,.16);
     box-shadow:0 40px 90px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.05)}
@@ -189,7 +215,7 @@
         <a class="btn" href="/app">Open the app</a>
         <a class="btn ghost" href="/guide">Set it up in your car</a>
       </div>
-      <div class="pill">● Free · no accounts · runs in Safari on an iPad you already own</div>
+      <div class="pill"><span class="dot" aria-hidden="true"></span>Free · no accounts · runs in Safari on an iPad you already own</div>
     </div>
     <div class="hero-art">
       <div class="ipad"><img src="/shots/web/home.webp" alt="The Back Seat home screen on an iPad"
@@ -198,14 +224,23 @@
   </div>
 </header>
 
+<section id="ticker" aria-hidden="true">
+  <div class="tick">
+    <div class="tick-track" id="tick-track">
+      <span>Litt Live Yacht Rock</span><span>KEXP 90.3</span><span>Pluto TV Action</span><span>WQXR New York</span><span>CNN Headlines</span><span>LITT Dance</span><span>Litt Live Lofi</span><span>Comedy &amp; movies</span><span>80's</span><span>NASCAR</span>
+      <span>Litt Live Yacht Rock</span><span>KEXP 90.3</span><span>Pluto TV Action</span><span>WQXR New York</span><span>CNN Headlines</span><span>LITT Dance</span><span>Litt Live Lofi</span><span>Comedy &amp; movies</span><span>80's</span><span>NASCAR</span>
+    </div>
+  </div>
+</section>
+
 <section id="features">
   <div class="wrap">
-    <h2>Built for the 20 minutes that matter</h2>
-    <p class="lead">Everything a rider touches, and everything a driver controls, in one screen.</p>
+    <h2 class="rv">Built for the 20 minutes that matter</h2>
+    <p class="lead rv">Everything a rider touches, and everything a driver controls, in one screen.</p>
 
     <div class="showcase">
 
-      <div class="show">
+      <div class="show rv">
         <div class="show-art"><div class="ipad">
           <img src="/shots/web/music.webp" alt="Music screen — a grid of station tiles"
             width="1000" height="698" loading="lazy" decoding="async"></div></div>
@@ -219,7 +254,7 @@
         </div>
       </div>
 
-      <div class="show">
+      <div class="show rv">
         <div class="show-art"><div class="ipad">
           <img src="/shots/web/watch.webp" alt="Watch screen — live TV channels"
             width="1000" height="698" loading="lazy" decoding="async"></div></div>
@@ -232,7 +267,7 @@
         </div>
       </div>
 
-      <div class="show">
+      <div class="show rv">
         <div class="show-art"><div class="ipad">
           <img src="/shots/web/map.webp" alt="Ride screen — trip tracker and live map"
             width="1000" height="698" loading="lazy" decoding="async"></div></div>
@@ -245,7 +280,7 @@
         </div>
       </div>
 
-      <div class="show">
+      <div class="show rv">
         <div class="show-art"><div class="ipad">
           <img src="/shots/web/discover.webp" alt="Discover screen — nearby places from OpenStreetMap"
             width="1000" height="698" loading="lazy" decoding="async"></div></div>
@@ -259,7 +294,7 @@
         </div>
       </div>
 
-      <div class="show">
+      <div class="show rv">
         <div class="show-art"><div class="ipad">
           <img src="/shots/web/weather.webp" alt="Weather screen — current conditions and forecast"
             width="1000" height="698" loading="lazy" decoding="async"></div></div>
@@ -271,7 +306,7 @@
         </div>
       </div>
 
-      <div class="show">
+      <div class="show rv">
         <div class="show-art"><div class="ipad">
           <img src="/shots/web/about.webp" alt="About screen — the driver's own page"
             width="1000" height="698" loading="lazy" decoding="async"></div></div>
@@ -291,7 +326,7 @@
   <div class="wrap">
     <h2>One iPad. Four steps. Done.</h2>
     <p class="lead">No hardware kits to buy, no dash harnesses, no per-ride contracts.</p>
-    <ol class="steps">
+    <ol class="steps rv">
       <li><h3>Mount an iPad</h3><p>Any recent iPad on the seatback. The app installs to the Home
         Screen like a native app — full-screen, no browser chrome.</p></li>
       <li><h3>Pair the audio</h3><p>The iPad pairs to your car over Bluetooth like a phone would.
@@ -302,7 +337,7 @@
         A triple-tap on the wordmark wipes the session between rides.</p></li>
     </ol>
 
-    <div class="how-settings">
+    <div class="how-settings rv">
       <div class="how-settings-copy">
         <span class="kicker">Step 3, up close</span>
         <h3>Driver-only settings</h3>
@@ -324,7 +359,7 @@
     <p class="lead">Every incumbent in this space is an ad network that happens to own a screen.
       Back Seat inverts it: no accounts, no hardware, nothing sold to your passengers.
       (The streams themselves — radio and Pluto TV — carry their own ads; the app adds none.)</p>
-    <div class="nos">
+    <div class="nos rv">
       <div class="no">🔓 No accounts<span>Riders just tap and play</span></div>
       <div class="no">📦 No hardware kits<span>An iPad you already own</span></div>
       <div class="no">📉 No ride quotas<span>No 100-rides-a-month obligation</span></div>
@@ -385,28 +420,59 @@
 
 
 <script>
-/* Subtle scroll-linked motion on the iPad frames: each one lifts and tips a
-   little as it crosses the viewport, then settles. Cheap (one rAF pass over a
-   short list), off for anyone who asked for reduced motion. */
+/* Scroll motion, reworked to be a bit more alive but still cheap:
+     1. iPad frames lift, tip and scale slightly as they cross the viewport.
+     2. Cards/sections lift in once (IntersectionObserver) instead of
+        appearing flat — one-shot, so scrolling back doesn't replay it.
+     3. The hero copy and art drift at different rates (a small parallax).
+   Everything is off under prefers-reduced-motion. */
 (function(){
-  var sel = ".ipad, .fig-ipad, .shotcard";
-  var els = [].slice.call(document.querySelectorAll(sel));
-  if (!els.length) return;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce) return;
+
+  // ── 2) reveal-on-scroll ──────────────────────────────────────────────
+  var rv = [].slice.call(document.querySelectorAll(".rv"));
+  if ("IntersectionObserver" in window && rv.length){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    rv.forEach(function(el, i){
+      el.style.transitionDelay = Math.min(i % 4, 3) * 70 + "ms";
+      io.observe(el);
+    });
+  } else {
+    rv.forEach(function(el){ el.classList.add("in"); });
+  }
+
+  // ── 1) + 3) scroll-linked transforms ────────────────────────────────
+  var frames = [].slice.call(document.querySelectorAll(".ipad, .fig-ipad, .shotcard"));
+  var heroCopy = document.querySelector(".hero-copy");
+  var heroArt  = document.querySelector(".hero-art");
+  if (!frames.length && !heroCopy) return;
   var ticking = false;
+  function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
   function paint(){
     ticking = false;
     var vh = window.innerHeight || 700;
-    for (var i = 0; i < els.length; i++){
-      var el = els[i], r = el.getBoundingClientRect();
+    // frames
+    for (var i = 0; i < frames.length; i++){
+      var el = frames[i], r = el.getBoundingClientRect();
       if (r.bottom < -120 || r.top > vh + 120) continue;
-      var mid = (r.top + r.height / 2 - vh / 2) / vh;   // -0.5 .. 0.5 through the view
-      var d = Math.max(-1, Math.min(1, mid * 1.6));
-      el.style.transform = "translate3d(0," + (d * -14).toFixed(2) + "px,0) rotate(" +
-        (d * 0.9).toFixed(2) + "deg)";
-      el.style.transition = "transform 120ms linear";
+      var mid = (r.top + r.height / 2 - vh / 2) / vh;   // -0.5 .. 0.5
+      var d = clamp(mid * 1.6, -1, 1);
+      el.style.transform = "translate3d(0," + (d * -16).toFixed(2) + "px,0) rotate(" +
+        (d * 1.0).toFixed(2) + "deg) scale(" + (1 + Math.abs(d) * -0.012).toFixed(4) + ")";
+      el.style.transition = "transform .22s cubic-bezier(.2,.7,.2,1)";
       el.style.willChange = "transform";
+    }
+    // hero parallax (only while the hero is on screen)
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (heroCopy && y < vh * 1.2){
+      heroCopy.style.transform = "translate3d(0," + (y * 0.10).toFixed(1) + "px,0)";
+      heroCopy.style.opacity = String(clamp(1 - y / (vh * 0.85), 0, 1));
+      if (heroArt) heroArt.style.transform = "translate3d(0," + (y * -0.06).toFixed(1) + "px,0)";
     }
   }
   function onScroll(){ if (!ticking){ ticking = true; requestAnimationFrame(paint); } }
