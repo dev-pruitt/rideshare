@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-52">
+<meta name="build" content="rs-2026-12-30-53">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -2235,7 +2235,7 @@ body.flat-mode .flatbadge{display:inline-block;}
       '<span class="hc-k">Light &amp; sound</span>' +
       '<span class="hc-t" id="home-light-t">' + lightCardText() + '</span>' +
       '<span class="hc-s">Tap to adjust</span>';
-    lb.addEventListener("click", function(){ toggleAvPop(); });
+    lb.addEventListener("click", function(){ toggleAvPop(lb); });
     left.appendChild(lb);
     if (left.children.length) box.appendChild(left);
     if (big){
@@ -2575,7 +2575,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     } catch(e){}
   }
   (function(){
-    var tp = $("tp-light"); if (tp) tp.addEventListener("click", function(e){ e.stopPropagation(); toggleAvPop(); });
+    var tp = $("tp-light"); if (tp) tp.addEventListener("click", function(e){ e.stopPropagation(); toggleAvPop(tp); });
     // outside tap closes the light+sound popover
     document.addEventListener("click", function(e){
       if (!avPopOpen()) return;
@@ -2589,27 +2589,56 @@ body.flat-mode .flatbadge{display:inline-block;}
 
   // ── Light + sound popover (top-right pill, every screen except home) ──
   function avPopOpen(){ var p = $("av-pop"); return !!(p && p.classList.contains("open")); }
+  // The anchor is whichever control opened the popover: the pill on every
+  // screen, or the Home card. On Home the pill is display:none (rect all
+  // zeros), so measuring it would push the popover off-screen.
+  var avAnchor = null;
+  function avAnchorEl(){
+    if (avAnchor) return avAnchor;
+    var card = $("home-light"), pill = $("tp-light");
+    if (card && card.offsetParent !== null) return card;
+    return pill;
+  }
   function placeAvPop(){
-    var pop = $("av-pop"), b = $("tp-light");
+    var pop = $("av-pop"), b = avAnchorEl();
     if (!pop || !b) return;
     var r = b.getBoundingClientRect();
-    pop.style.top = Math.round(r.bottom + 8) + "px";
-    pop.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + "px";
-    pop.style.left = "auto";
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var w = pop.offsetWidth || 360, h = pop.offsetHeight || 178;
+    // Right-align to the anchor; if that would hang past the anchor's own left
+    // edge (Home card), left-align to the card instead so it stays clear of
+    // the rail. Never let it leave the viewport.
+    var rightAlignedLeft = Math.round(vw - (vw - r.right) - w);
+    var left = null, right = Math.max(8, Math.round(vw - r.right));
+    if (rightAlignedLeft < r.left && r.left + w <= vw - 8) left = Math.round(r.left);
+    if (left !== null) {
+      pop.style.right = "auto";
+      pop.style.left = Math.max(8, Math.min(left, vw - w - 8)) + "px";
+    } else {
+      pop.style.left = "auto";
+      pop.style.right = right + "px";
+    }
+    // below the anchor by default; flip above it when there is no room below
+    var top = Math.round(r.bottom + 8);
+    if (top + h > vh - 8 && r.top - h - 8 >= 8) top = Math.round(r.top - h - 8);
+    top = Math.max(8, Math.min(top, vh - h - 8));
+    pop.style.top = top + "px";
   }
-  function openAvPop(){
+  function openAvPop(anchor){
     var p = $("av-pop"); if (!p) return;
+    avAnchor = anchor || null;
     clearTimeout(pillTimer);
     document.body.classList.remove("pill-hidden");
-    placeAvPop();
     p.classList.add("open");
+    placeAvPop();
     syncPassengerUi();
   }
   function closeAvPop(){
     var p = $("av-pop"); if (p) p.classList.remove("open");
+    avAnchor = null;
     if (!document.body.classList.contains("theater")) pillShow();  // re-arm the fade
   }
-  function toggleAvPop(){ if (avPopOpen()) closeAvPop(); else openAvPop(); }
+  function toggleAvPop(anchor){ if (avPopOpen()) closeAvPop(); else openAvPop(anchor); }
   (function(){
     var pop = $("av-pop"); if (!pop) return;
     // +/− on the light bar steps through max→medium→low
