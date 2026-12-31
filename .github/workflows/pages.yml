@@ -26,7 +26,7 @@ jobs:
       - name: Stage site files
         run: |
           mkdir -p _site
-          cp index.html app.html guide.html faq.html how-it-works.html posts.html _site/
+          cp index.html app.html guide.html faq.html how-it-works.html posts.html 404.html _site/
           cp channels.js pluto.js gain.js manifest.webmanifest robots.txt sitemap.xml og-card.png _site/
           cp -R icons shots/web vendor _site/
           mkdir -p _site/shots
