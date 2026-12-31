@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Back Seat">
 <meta name="theme-color" content="#000000">
-<meta name="build" content="rs-2026-12-30-53">
+<meta name="build" content="rs-2026-12-30-54">
 <title>Back Seat — Passenger Screen</title>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -509,6 +509,12 @@
     border:1px solid rgba(255,255,255,.2);}
   body[data-theme="light"] #welcome .wlc-x{color:var(--wlc-card-fg); background:rgba(255,255,255,.92);
     border-color:rgba(17,18,20,.14); box-shadow:0 6px 22px rgba(17,18,20,.18);}
+
+  /* Reset hotspot — the same invisible top-left corner the full-screen player
+     has (#fs-reset). No colours to theme: it is transparent in both themes.
+     Three quick taps wipe the session; one tap on it must NOT advance the tour. */
+  #welcome .wlc-reset{position:absolute; top:0; left:0; width:120px; height:100px; z-index:6;
+    background:transparent; opacity:0; cursor:default; -webkit-tap-highlight-color:transparent;}
   @keyframes wlcIn{from{opacity:0; transform:translateY(14px) scale(.97);} to{opacity:1; transform:none;}}
   @keyframes wlcDim{from{opacity:0;} to{opacity:1;}}
   @keyframes wlcOut{from{opacity:1;} to{opacity:0;}}
@@ -1529,6 +1535,7 @@ body.flat-mode .flatbadge{display:inline-block;}
     <div class="wlc-tap">Tap anywhere to get started</div>
   </div>
   <button class="wlc-x" id="wlc-x" aria-label="Dismiss">✕</button>
+  <div class="wlc-reset" id="wlc-reset" aria-hidden="true"></div>
 </div>
 
 <script src="channels.js?v=12"></script>
@@ -3461,24 +3468,30 @@ body.flat-mode .flatbadge{display:inline-block;}
   // the wordmark's triple-tap does. It used to cover the whole picture, so a
   // rider tapping around could reset the app — it is 120x100 px now, out of
   // the way, and only reachable deliberately.
-  (function(){
-    var pad = $("fs-reset");
-    if (!pad) return;
+  // Shared triple-tap detector: N pointerdowns inside WINDOW_MS fires onFire.
+  // Each tap that does not fire calls onTap (e.g. wake the controls). Returns
+  // true when the most recent tap was absorbed by this hotspot, so a sibling
+  // "tap anywhere" handler can ignore it.
+  function tripleTap(el, onFire, onTap, guard){
+    if (!el) return null;
     var taps = [], WINDOW_MS = 1400, N = 3;
-    function tap(e){
-      if (!isTheater()) return;
+    function down(e){
+      if (guard && !guard()) return;
       var now = Date.now();
       taps.push(now);
       taps = taps.filter(function(t){ return now - t <= WINDOW_MS; });
-      if (taps.length >= N){
-        taps = [];
-        resetSession();
-        return;
-      }
-      showTheaterUi();          // a tap also wakes the bar
+      if (taps.length >= N){ taps = []; onFire(); return; }
+      if (onTap) onTap();
     }
-    pad.addEventListener("pointerdown", tap, {passive:true});
-    pad.addEventListener("click", function(e){ e.stopPropagation(); });
+    el.addEventListener("pointerdown", down, {passive:true});
+    el.addEventListener("click", function(e){ e.stopPropagation(); });
+    return el;
+  }
+  // full-screen player: the top-left corner resets, and also wakes the bar
+  (function(){
+    var pad = $("fs-reset");
+    if (!pad) return;
+    tripleTap(pad, resetSession, function(){ if (isTheater()) showTheaterUi(); }, isTheater);
   })();
 
   // ── Flip-through: channel up/down without leaving what's playing ──
@@ -3652,6 +3665,13 @@ body.flat-mode .flatbadge{display:inline-block;}
     });
   })();
   $("wlc-x").addEventListener("click", function(e){ e.stopPropagation(); dismissWelcome(); });
+  // The same top-left triple-tap reset the full-screen player has, while the
+  // welcome tour is up. A tap that is not part of the three still advances the
+  // tour (the tour's own tap-anywhere handler), so the corner does not feel dead.
+  tripleTap($("wlc-reset"), function(){ dismissWelcome(); resetSession(); }, null, function(){
+    return document.body.classList.contains("welcoming") &&
+           !document.body.classList.contains("welcoming-out");
+  });
 
   // ── Theater mode ─────────────────────────────────────────────────
   // Full-bleed picture for watching. The meta strip (title, Change channel,

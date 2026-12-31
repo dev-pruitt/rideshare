@@ -2528,3 +2528,20 @@ up Medium/1. Clamped at both ends, slider 0 = Low, slider 2 = Max.
   title "Page not found — Back Seat", buttons back to `/`, `/guide`, `/app`. Staged in the
   deploy; unknown paths now return a real **404** (Cloudflare Pages picks up `404.html`)
   instead of 200-with-landing.
+
+## Build -54 (rs-2026-12-30-54) — top-left triple-tap reset works on the welcome screen
+
+While the welcome tour is up, `#welcome` (fixed, inset 0, `z-index: 8000`) covered the
+whole screen, so the driver-level reset corner was unreachable: every tap hit the tour's
+own "tap anywhere" click handler and just advanced the tour.
+
+- New invisible hotspot `#welcome .wlc-reset` inside the welcome overlay: top-left,
+  120×100 px, `z-index: 6`, transparent (no theme tokens needed — nothing to theme).
+- The full-screen `#fs-reset` triple-tap logic was extracted into a shared
+  `tripleTap(el, onFire, onTap, guard)` helper (3 `pointerdown`s in a 1.4 s window).
+  `#fs-reset` keeps its old behaviour (reset + wake the theater bar); `#wlc-reset` calls
+  `dismissWelcome()` then `resetSession()`, guarded on `body.welcoming` (and not
+  `welcoming-out` so a tap during the fade does not double-fire).
+- A click on the hotspot stops propagation, so one tap there no longer advances the tour;
+  taps anywhere else still advance it exactly as before.
+- Verified: `node --check` clean, build stamp -54 serving live.
