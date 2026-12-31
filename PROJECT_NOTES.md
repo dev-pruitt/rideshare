@@ -2507,3 +2507,19 @@ dim, right is bright, same as volume.
 
 Verified live in a neo tab on build -53: start Max/2 → dn Medium/1 → dn Low/0 →
 up Medium/1. Clamped at both ends, slider 0 = Low, slider 2 = Max.
+
+## Deploy: Cloudflare Pages via GitHub Actions (2026-12-31)
+
+`Deploy Pages` now deploys to the **Cloudflare Pages** project `rideshare`
+(`www.rideshare.t64.org`) on every push to `main` — GitHub Pages is no longer a target.
+
+- Workflow `.github/workflows/pages.yml`: stages only the site files into `_site/`
+  (6 html, channels/pluto/gain.js, manifest, robots, sitemap, og-card, icons/,
+  shots/web/, vendor/) and runs `wrangler pages deploy _site --project-name=rideshare
+  --branch=main` via `cloudflare/wrangler-action@v4.1.3` (wrangler 4.177.0, Node 24).
+- Secrets: `CLOUDFLARE_API_TOKEN` (Pages:Edit on account 7415aa11…, created 2026-12-31,
+  name "GitHub Actions - rideshare pages deploy") and `CLOUDFLARE_ACCOUNT_ID`.
+- The repo is no longer published: `/PROJECT_NOTES.md`, `/tools/…`, `/worker/…` all
+  return the landing page (Pages SPA fallback), not the file.
+- Cloudflare auth for local work: global key in `~/.cloudflare-token` +
+  `cloudflare.conflict127@aleeas.com` (X-Auth-Email/X-Auth-Key).
