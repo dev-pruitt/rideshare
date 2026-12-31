@@ -14,6 +14,10 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://www.rideshare.t64.org/guide">
+<meta property="og:site_name" content="Back Seat">
+<meta name="twitter:title" content="Driver's Guide — Back Seat">
+<meta name="twitter:description" content="One iPad, four steps: mount, install, pair, drive.">
+<meta name="twitter:image" content="https://www.rideshare.t64.org/og-card.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2306c167'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%23000'%3EB%3C/text%3E%3C/svg%3E">
 <style>
   :root{
@@ -76,6 +80,7 @@
   .cta-final{border-top:1px solid var(--line); margin-top:3em; padding:2.5em 0 3em; text-align:center}
   footer{border-top:1px solid var(--line); padding:30px 0 60px; color:var(--dim); font-size:13.5px;
     display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap}
+  footer .madeby{flex:1 1 100%; color:var(--dim); font-size:12.5px}
   footer a{color:var(--dim)}
   nav .links{display:flex; gap:26px; align-items:center; font-size:14px}
   nav .links a{text-decoration:none; color:var(--dim)}
@@ -158,15 +163,17 @@
   <figure class="fig rev">
     <div class="fig-copy">
       <p style="margin-top:0">When a rider picks a channel, the player takes over the screen and
-        hands them one job: play, pause, change channel, volume.</p>
+        hands them one job: play, pause, change channel. Volume lives behind the <b>Light &amp;
+        sound</b> button in the corner, reachable from every screen.</p>
     </div>
     <div class="fig-art"><div class="fig-ipad">
-      <img src="/shots/web/player.webp" alt="The player screen with rider volume control" width="1000" height="698" loading="lazy" decoding="async">
-      <figcaption>Now playing — the volume slider here drives the rider's level, not your stereo's.</figcaption>
+      <img src="/shots/web/player.webp" alt="The player screen with the Light and sound button in the corner" width="1000" height="698" loading="lazy" decoding="async">
+      <figcaption>Now playing — the Light &amp; sound button drives the rider's volume and the screen brightness, not your stereo's.</figcaption>
     </div></div>
   </figure>
-  <div class="tip"><b>Volume etiquette:</b> the rider controls loudness on screen; the stereo's
-    master volume is yours. Set it before passengers board.</div>
+  <div class="tip"><b>Volume etiquette:</b> the rider controls loudness with the Light &amp; sound
+    button (slider, mute, and the screen's Off switch); the stereo's master volume is yours. Set
+    it before passengers board.</div>
 
   <h2><span class="step">STEP 4</span>Set your driver preferences</h2>
   <p>Settings are driver-only, hidden behind a long-press:</p>
@@ -185,8 +192,8 @@
   <figure class="fig">
     <div class="fig-copy">
       <p style="margin-top:0">The sheet riders can't reach: platform badge, which screens exist,
-        volume ceilings, the idle timer, and your About-me page. It closes the moment a ride
-        starts.</p>
+        the volume ceiling, the welcome tutorial, the station a reset lands on, the idle timer,
+        and your About-me page. It closes the moment a ride starts.</p>
     </div>
     <div class="fig-art"><div class="fig-ipad">
       <img src="/shots/web/settings.webp" alt="The driver-only settings sheet" width="1000" height="698" loading="lazy" decoding="async">
@@ -218,7 +225,8 @@
       channel and keep rolling; the channel list is maintained and verified regularly.</li>
     <li><b>Places or weather blank?</b> Those need GPS and data; they degrade quietly and come
       back on their own when the connection does.</li>
-    <li><b>Frozen or acting strange?</b> Ten quick taps resets the whole session.</li>
+    <li><b>Frozen or acting strange?</b> Triple-tap the wordmark (or the top-left corner in
+      full-screen video) to reset the session.</li>
   </ul>
 
   <div class="cta-final">
@@ -229,10 +237,64 @@
 
   <footer>
     <div>Back Seat — a passenger screen for rideshare. Open source, MIT.</div>
-    <div><a href="/">← Back to the site</a></div>
+    <div><a href="/">← Back to the site</a> · <a href="https://github.com/dev-pruitt/rideshare" rel="noopener">GitHub</a></div>
+    <div class="madeby">Made by Devin Pruitt</div>
   </footer>
 </div>
 </article>
 
+
+<script>
+/* Subtle scroll-linked motion on the iPad frames: each one lifts and tips a
+   little as it crosses the viewport, then settles. Cheap (one rAF pass over a
+   short list), off for anyone who asked for reduced motion. */
+(function(){
+  var sel = ".ipad, .fig-ipad, .shotcard";
+  var els = [].slice.call(document.querySelectorAll(sel));
+  if (!els.length) return;
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+  var ticking = false;
+  function paint(){
+    ticking = false;
+    var vh = window.innerHeight || 700;
+    for (var i = 0; i < els.length; i++){
+      var el = els[i], r = el.getBoundingClientRect();
+      if (r.bottom < -120 || r.top > vh + 120) continue;
+      var mid = (r.top + r.height / 2 - vh / 2) / vh;   // -0.5 .. 0.5 through the view
+      var d = Math.max(-1, Math.min(1, mid * 1.6));
+      el.style.transform = "translate3d(0," + (d * -14).toFixed(2) + "px,0) rotate(" +
+        (d * 0.9).toFixed(2) + "deg)";
+      el.style.transition = "transform 120ms linear";
+      el.style.willChange = "transform";
+    }
+  }
+  function onScroll(){ if (!ticking){ ticking = true; requestAnimationFrame(paint); } }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+  paint();
+})();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Set up Back Seat in your car",
+  "description": "Install and run Back Seat in your car: mount an iPad, install the app to the Home Screen, pair Bluetooth, set driver-only preferences, and keep sessions clean between rides.",
+  "inLanguage": "en-US",
+  "author": {
+    "@type": "Person",
+    "name": "Devin Pruitt",
+    "url": "https://github.com/dev-pruitt/rideshare"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Back Seat",
+    "url": "https://www.rideshare.t64.org/"
+  },
+  "mainEntityOfPage": "https://www.rideshare.t64.org/guide"
+}
+</script>
 </body>
 </html>

@@ -2353,3 +2353,63 @@ Verified: Ride screen pill at opacity 1 on entry → pill-hidden + opacity 0 aft
 pointerdown brings it back; opening the popover holds it past 6 s, outside-tap closes and
 it stays visible; theater: pill shows with theater-ui, hides at 5.6 s with
 pill-hidden=false; exiting theater lands the pill visible.
+
+## Build -53 (rs-2026-12-30-53) — Home Light & sound card opens the popover again
+
+Bug: tapping the Home "Light & sound" card toggled #av-pop open, but the popover
+appeared off-screen (x = -360 at 1194 px). placeAvPop() measured #tp-light, which is
+display:none on Home (home-screen hides #light-panel), so getBoundingClientRect()
+returned all zeros → top:8, right:1194.
+
+- openAvPop/toggleAvPop take an anchor element; the Home card passes `lb`, the pill passes
+  `tp`. avAnchor is cleared on close.
+- placeAvPop() uses avAnchorEl() (avAnchor → visible #home-light → #tp-light).
+- Placement is now viewport-aware: right-align to the anchor; if that would cross the
+  anchor's left edge (Home card at x=136), left-align to the anchor instead; flip above
+  when there is no room below; clamp inside 8 px margins.
+- openAvPop adds .open before placing so offsetWidth is measured while visible.
+
+Verified at 1194: Home card → pop: [136,487,496,665], card [136,673,378,739], fully in
+view; dark + light themes read correctly (glass/ink/border tokens). Mute → "Max · Muted",
+light − → "Medium · 90%", vol − → "Max · 85%", outside tap closes. Pill path on Weather
+still opens under the pill ([338,92,698,270], vw 1470), console clean.
+
+## Website refresh for the -52 app (2026-12-30)
+
+**Screenshots.** Re-ran `tools/capture-shots.py` — the WebP set in `shots/web/` was
+from before Light & sound, so the player still showed the old volume slider.
+`capture-shots.py` now also writes the 1000px WebP (was a manual step); all ten
+images refreshed (49 + 70 + 15 + 73 + 55 + 58 + 38 + 31 + 27 + 21 KB).
+
+**Copy brought up to date with the app.**
+- 86 stations (was 55) on index + how-it-works (channels.js: 86 music rows).
+- 475 Pluto TV channels (was "17 curated / 100+ Pluto"); the "YouTube tag" line is
+  gone — the tag is Twitch now, and the Flip button + now/next guide are named.
+- guide: volume is not on the player any more — it lives behind **Light & sound**
+  (slider, mute, off switch) on every screen. The "Ten quick taps" troubleshoot
+  line corrected to the real triple-tap reset.
+- Settings copy now lists the welcome tutorial + reset station rows.
+
+**Notes page fixed.** The "Read the post" cards linked to `<details>` blocks that
+were collapsed, so the jump did nothing visible and the article text was hidden
+from crawlers. Replaced with plain `<article class="post" id=…>` (always visible,
+`scroll-margin-top` for the sticky nav, `:target` accent border), a three-pill
+table of contents, and the card links removed. BlogPosting JSON-LD now carries
+`url`, `datePublished`/`dateModified` and an author.
+
+**SEO.** og:site_name + full Twitter card (title/description/image) on all five
+pages; `meta author` on the landing; JSON-LD added where missing — WebSite +
+Person + SoftwareApplication graph on index (free offer, licence, sameAs GitHub,
+featureList), HowTo on how-it-works, TechArticle on guide; FAQPage kept.
+sitemap.xml lastmods 2026-12-29 → 2026-12-30.
+
+**Footer.** "Made by Devin Pruitt" + GitHub link (github.com/dev-pruitt/rideshare)
+on all five pages.
+
+**iPad motion.** A small rAF scroll script on index/how-it-works/guide translates
+and rotates each `.ipad` / `.fig-ipad` / `.shotcard` by up to ±14 px and ±0.9°
+as it crosses the viewport; disabled under prefers-reduced-motion.
+
+Verified live: all five pages 200 with the footer + GitHub link, posts has 3
+visible articles and the anchor jump lands (`#post-loudness`), 0 horizontal
+overflow at 500/1280, JSON-LD parses on every page. App build unchanged at -52.

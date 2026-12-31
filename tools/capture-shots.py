@@ -15,6 +15,11 @@ import sys
 import time
 import urllib.request
 
+try:
+    from PIL import Image
+except ImportError:          # Pillow optional — PNGs are still written
+    Image = None
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 assert os.path.exists(os.path.join(ROOT, "app.html")), ROOT
 SHOTS = os.path.join(ROOT, "shots")
@@ -193,12 +198,23 @@ def main():
         time.sleep(wait)
         return r.get("result", {}).get("value")
 
+    WEBP = os.path.join(SHOTS, "web")
+
     def shot(name):
         r = ws.call("Page.captureScreenshot", format="png", captureBeyondViewport=False)
         path = os.path.join(SHOTS, name + ".png")
         with open(path, "wb") as f:
             f.write(base64.b64decode(r["data"]))
         print("wrote", path)
+        # the site references the 1000px WebP, not the PNG (which .gitignore keeps local)
+        if Image is not None:
+            os.makedirs(WEBP, exist_ok=True)
+            im = Image.open(path).convert("RGB")
+            w = 1000
+            im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+            out = os.path.join(WEBP, name + ".webp")
+            im.save(out, "WEBP", quality=86, method=6)
+            print("wrote", out, os.path.getsize(out) // 1024, "KB")
 
     js("document.querySelector('.railbtn[data-nav=\"home\"]').click()", 2.0)
 
